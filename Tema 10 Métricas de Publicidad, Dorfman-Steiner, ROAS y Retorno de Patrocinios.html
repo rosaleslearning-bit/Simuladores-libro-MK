@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Métricas de Publicidad y Patrocinios (Tema 10)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 13px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Avanzado Tema 10: Métricas de Publicidad y Patrocinios</h1>
+        <p class="subtitle">Herramienta Integral de Medios: GRPs, CPM, Alcance Efectivo (3+), Teorema Dorfman-Steiner, ROAS y Sponsorship ROI</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros de Medios y Campaña</h3>
+                <div class="input-group">
+                    <label>Población Objetivo Total (# personas):</label>
+                    <input type="number" id="pop_total" value="1000000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Impresiones Totales (OTS #):</label>
+                    <input type="number" id="ots_total" value="6000000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Alcance Neto Desduplicado (Reach #):</label>
+                    <input type="number" id="reach_net" value="600000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Población con Frecuencia Efectiva (3+ #):</label>
+                    <input type="number" id="reach_eff" value="200000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Gasto en Medios de la Campaña ($):</label>
+                    <input type="number" id="cost_media" value="120000" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Dorfman-Steiner y Rendimiento</h3>
+                <div class="input-group">
+                    <label>Margen de Contribución Unitario (%):</label>
+                    <input type="number" id="mcu_pct" value="40.0" step="1" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Elasticidad Publicitaria Demanda (AED):</label>
+                    <input type="number" id="aed_val" value="0.20" step="0.05" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Ventas Incrementales por Campaña ($):</label>
+                    <input type="number" id="rev_inc" value="400000" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>3. Patrocinios (Sponsorship)</h3>
+                <div class="input-group">
+                    <label>Costo del Patrocinio ($):</label>
+                    <input type="number" id="cost_spons" value="40000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Impresiones Generadas por Patrocinio (#):</label>
+                    <input type="number" id="ots_spons" value="800000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>CPM Equivalente de Mercado ($):</label>
+                    <input type="number" id="cpm_spons" value="25.00" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Margen Ventas Directas / Pouring ($):</label>
+                    <input type="number" id="direct_spons" value="10000" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Gross Rating Points</div>
+                    <div class="kpi-value" id="k_grp">600 GRPs</div>
+                    <span class="kpi-status">Frec. Media: 10.0x</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Alcance Efectivo (3+)</div>
+                    <div class="kpi-value" id="k_eff_reach" style="color:var(--primary);">20.0%</div>
+                    <span class="kpi-status">200K Personas</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">CPM Promedio</div>
+                    <div class="kpi-value" id="k_cpm">$20.00</div>
+                    <span class="kpi-status">Por 1.000 OTS</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">ROAS de Campaña</div>
+                    <div class="kpi-value" id="k_roas" style="color:var(--accent);">3.33x</div>
+                    <span class="kpi-status">333.3% s/ Gasto</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Auditoría de Medios y Teorema de Dorfman-Steiner</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Métrica Analítica</th>
+                            <th>Fórmula Aplicada</th>
+                            <th>Valor Obtenido</th>
+                            <th>Diagnóstico de Planificación</th>
+                        </tr>
+                    </thead>
+                    <tbody id="media_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h3>Evaluación Financiera de Patrocinios (EMV y ROI)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Concepto de Patrocinio</th>
+                            <th>Monto Monetario ($)</th>
+                            <th>% sobre Inversión</th>
+                            <th>Interpretación Financiera</th>
+                        </tr>
+                    </thead>
+                    <tbody id="spons_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const pop = parseFloat(document.getElementById('pop_total').value) || 1000000;
+        const ots = parseFloat(document.getElementById('ots_total').value) || 6000000;
+        const reach = parseFloat(document.getElementById('reach_net').value) || 600000;
+        const reachEff = parseFloat(document.getElementById('reach_eff').value) || 200000;
+        const costMedia = parseFloat(document.getElementById('cost_media').value) || 120000;
+
+        const mcuPct = (parseFloat(document.getElementById('mcu_pct').value) || 40) / 100;
+        const aed = parseFloat(document.getElementById('aed_val').value) || 0.20;
+        const revInc = parseFloat(document.getElementById('rev_inc').value) || 400000;
+
+        const costSpons = parseFloat(document.getElementById('cost_spons').value) || 40000;
+        const otsSpons = parseFloat(document.getElementById('ots_spons').value) || 800000;
+        const cpmSpons = parseFloat(document.getElementById('cpm_spons').value) || 25;
+        const dirSpons = parseFloat(document.getElementById('direct_spons').value) || 10000;
+
+        // Media calculations
+        const reachPct = pop > 0 ? (reach / pop) * 100 : 0;
+        const freqAvg = reach > 0 ? ots / reach : 0;
+        const grp = reachPct * freqAvg;
+        const cpm = ots > 0 ? (costMedia / (ots / 1000)) : 0;
+        const effReachPct = pop > 0 ? (reachEff / pop) * 100 : 0;
+
+        // Dorfman-Steiner
+        const optRatio = mcuPct * aed * 100; // in %
+        const roas = costMedia > 0 ? revInc / costMedia : 0;
+        const roasBreakEven = mcuPct > 0 ? 1 / mcuPct : 0;
+
+        // Sponsorship
+        const emv = (otsSpons / 1000) * cpmSpons;
+        const totalSponsBenefit = emv + dirSpons;
+        const sponsRoi = costSpons > 0 ? ((totalSponsBenefit - costSpons) / costSpons) * 100 : 0;
+
+        // Update KPIs
+        document.getElementById('k_grp').textContent = grp.toFixed(0) + ' GRPs';
+        document.getElementById('k_eff_reach').textContent = effReachPct.toFixed(1) + '%';
+        document.getElementById('k_cpm').textContent = '$' + cpm.toFixed(2);
+        document.getElementById('k_roas').textContent = roas.toFixed(2) + 'x';
+
+        // Media Table
+        const mTbody = document.getElementById('media_tbody');
+        mTbody.innerHTML = `
+            <tr>
+                <td><b>Gross Rating Points (GRPs)</b></td>
+                <td>Reach (%) × Frecuencia (#)</td>
+                <td style="color:var(--primary); font-weight:bold;">${grp.toFixed(1)} GRPs</td>
+                <td>Masa publicitaria bruta entregada a la población</td>
+            </tr>
+            <tr>
+                <td><b>Alcance Efectivo (3+)</b></td>
+                <td>Población con Frecuencia ≥ 3 / Población Total</td>
+                <td style="color:var(--accent); font-weight:bold;">${effReachPct.toFixed(1)}% (${reachEff.toLocaleString()} personas)</td>
+                <td>Audiencia con impactos suficientes para asimilar el mensaje</td>
+            </tr>
+            <tr>
+                <td><b>Ratio Dorfman-Steiner Óptimo (A/S*)</b></td>
+                <td>Margen Contribución % × AED</td>
+                <td style="color:var(--warning); font-weight:bold;">${optRatio.toFixed(2)}% de las Ventas</td>
+                <td>Intensidad presupuestaria que maximiza el beneficio operativo</td>
+            </tr>
+            <tr>
+                <td><b>ROAS de Campaña</b></td>
+                <td>Ingresos Incrementales / Gasto de Medios</td>
+                <td style="color:${roas >= roasBreakEven ? 'var(--accent)' : 'var(--danger)'}; font-weight:bold;">${roas.toFixed(2)}x (${(roas*100).toFixed(0)}%)</td>
+                <td>${roas >= roasBreakEven ? 'Rentable (Supera ROAS Breakeven de ' + roasBreakEven.toFixed(2) + 'x)' : 'Destruye valor (Bajo el umbral breakeven)'}</td>
+            </tr>
+        `;
+
+        // Spons Table
+        const sTbody = document.getElementById('spons_tbody');
+        sTbody.innerHTML = `
+            <tr>
+                <td><b>Costo Total del Patrocinio</b></td>
+                <td style="color:var(--danger); font-weight:bold;">$${costSpons.toLocaleString()}</td>
+                <td>100.0%</td>
+                <td>Desembolso por canon contractual y activación</td>
+            </tr>
+            <tr>
+                <td><b>Equivalent Media Value (EMV)</b></td>
+                <td style="color:var(--primary); font-weight:bold;">$${emv.toLocaleString()}</td>
+                <td>${((emv/costSpons)*100).toFixed(1)}%</td>
+                <td>Valorización de ${otsSpons.toLocaleString()} impactos a CPM de $${cpmSpons.toFixed(2)}</td>
+            </tr>
+            <tr>
+                <td><b>Margen Ventas Directas / Pouring</b></td>
+                <td style="color:var(--accent); font-weight:bold;">$${dirSpons.toLocaleString()}</td>
+                <td>${((dirSpons/costSpons)*100).toFixed(1)}%</td>
+                <td>Contribución directa de productos vendidos en el evento</td>
+            </tr>
+            <tr style="background:#EFF6FF; font-weight:bold;">
+                <td>BENEFICIO NETO Y SPONSORSHIP ROI</td>
+                <td style="color:${sponsRoi >= 0 ? 'var(--accent)' : 'var(--danger)'};">$${(totalSponsBenefit - costSpons).toLocaleString()}</td>
+                <td style="color:${sponsRoi >= 0 ? 'var(--accent)' : 'var(--danger)'};">${sponsRoi.toFixed(1)}%</td>
+                <td>${sponsRoi >= 0 ? 'Retorno positivo sobre inversión' : 'Déficit financiero frente al costo'}</td>
+            </tr>
+        `;
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

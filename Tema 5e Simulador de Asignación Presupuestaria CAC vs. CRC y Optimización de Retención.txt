@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Gasto en Adquisición (CAC) vs. Retención (CRC)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Financiero: Gasto en Adquisición (CAC) vs. Retención (CRC)</h1>
+        <p class="subtitle">Herramienta de Optimización de Capital Comercial y Modelado de Rendimientos Decrecientes en Fidelización</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros Comerciales</h3>
+            <div class="input-group">
+                <label>Margen Bruto Anual (m0) ($/BOB):</label>
+                <input type="number" id="m0" value="15000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Retención Orgánica Base (r0 %):</label>
+                <input type="number" id="r0" value="70" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo de Adquisición (CAC) ($/BOB):</label>
+                <input type="number" id="cac" value="18000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa de Descuento / WACC (d %):</label>
+                <input type="number" id="d" value="10" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Sensibilidad Programa CRC (k):</label>
+                <input type="number" id="k_sens" value="0.0008" step="0.0001" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Inversión Óptima CRC*</div>
+                    <div class="kpi-value" id="k_opt_crc">$2,500</div>
+                    <span class="kpi-status">Pico de CLV Neto</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Retención Máxima Eficiente</div>
+                    <div class="kpi-value" id="k_opt_r">91.6%</div>
+                    <span class="kpi-status">r(CRC*) Lograda</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">CLV Neto Máximo</div>
+                    <div class="kpi-value" id="k_max_clv">$56,810</div>
+                    <span class="kpi-status">CLV Bruto - CAC</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Relación LTV / CAC Óptima</div>
+                    <div class="kpi-value" id="k_ltv_cac">4.16x</div>
+                    <span class="kpi-status">Excelente (≥ 3.0x)</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Sensibilidad de CLV Neto a Niveles de Gasto CRC</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nivel Gasto CRC ($)</th>
+                            <th>Tasa Retención r(CRC)</th>
+                            <th>Margen Neto (m0 - CRC)</th>
+                            <th>CLV Bruto ($)</th>
+                            <th>CLV Neto ($)</th>
+                            <th>Ratio LTV / CAC</th>
+                        </tr>
+                    </thead>
+                    <tbody id="acq_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const m0 = parseFloat(document.getElementById('m0').value) || 0;
+        const r0 = (parseFloat(document.getElementById('r0').value) || 0) / 100;
+        const cac = parseFloat(document.getElementById('cac').value) || 0;
+        const d = (parseFloat(document.getElementById('d').value) || 0) / 100;
+        const k = parseFloat(document.getElementById('k_sens').value) || 0.0008;
+        const rMax = 0.95;
+
+        const tbody = document.getElementById('acq_tbody');
+        tbody.innerHTML = '';
+
+        let maxClvNet = -Infinity;
+        let optCrc = 0;
+        let optR = 0;
+
+        const crcLevels = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 5000];
+
+        crcLevels.forEach(crc => {
+            const r_crc = r0 + (rMax - r0) * (1 - Math.exp(-k * crc));
+            const netMargin = m0 - crc;
+            const denom = (1 + d - r_crc);
+            const clvGross = denom > 0 ? netMargin * (1 + d) / denom : 0;
+            const clvNet = clvGross - cac;
+            const ltvCac = cac > 0 ? clvGross / cac : 0;
+
+            if (clvNet > maxClvNet) {
+                maxClvNet = clvNet;
+                optCrc = crc;
+                optR = r_crc;
+            }
+
+            const tr = document.createElement('tr');
+            if (crc === 2500) tr.style.backgroundColor = '#EFF6FF';
+
+            tr.innerHTML = `
+                <td>$${crc.toLocaleString()}</td>
+                <td>${(r_crc * 100).toFixed(1)}%</td>
+                <td>$${netMargin.toLocaleString()}</td>
+                <td>$${Math.round(clvGross).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(clvNet).toLocaleString()}</td>
+                <td style="font-weight:bold; color:#15803D;">${ltvCac.toFixed(2)}x</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('k_opt_crc').textContent = '$' + optCrc.toLocaleString();
+        document.getElementById('k_opt_r').textContent = (optR * 100).toFixed(1) + '%';
+        document.getElementById('k_max_clv').textContent = '$' + Math.round(maxClvNet).toLocaleString();
+        document.getElementById('k_ltv_cac').textContent = (cac > 0 ? (maxClvNet + cac) / cac : 0).toFixed(2) + 'x';
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Elasticidades Propia, Cruzada y Residual</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Elasticidades Propia, Cruzada y Residual</h1>
+        <p class="subtitle">Herramienta Econométrica de Pricing: E_own ➔ E_rx ➔ E_cross ➔ Elasticidad Residual & Teoría de Juegos</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Interacción Competitiva</h3>
+            <div class="input-group">
+                <label>Elasticidad Propia Estática (E_own):</label>
+                <input type="number" id="v_eown" value="-2.20" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Elasticidad de Reacción Rival (E_rx):</label>
+                <input type="number" id="v_erx" value="0.50" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Elasticidad Cruzada Rival (E_cross):</label>
+                <input type="number" id="v_ecross" value="0.80" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Variación Simulada de Precio FANCESA (+%):</label>
+                <input type="number" id="v_pdelta" value="5.0" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Volumen Base FANCESA (Bolsas):</label>
+                <input type="number" id="v_qbase" value="1850000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Precio Base FANCESA ($ BOB):</label>
+                <input type="number" id="v_pbase" value="48.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario (VC $ BOB):</label>
+                <input type="number" id="v_vc" value="28.00" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Efecto Amortiguador</div>
+                    <div class="kpi-value" id="k_buff" style="color:var(--accent);">+0.40</div>
+                    <span class="kpi-status">E_rx · E_cross</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Elasticidad Residual</div>
+                    <div class="kpi-value" id="k_eres">-1.80</div>
+                    <span class="kpi-status">E_own + Buffer</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Impacto en Ventas Real</div>
+                    <div class="kpi-value" id="k_vdelta" style="color:var(--danger);">-9.0%</div>
+                    <span class="kpi-status">vs. -11.0% Estático</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Nueva Contribución</div>
+                    <div class="kpi-value" id="k_contrib" style="color:var(--secondary);">$37.7M</div>
+                    <span class="kpi-status">+BOB 828K vs Estático</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Sensibilidad de la Elasticidad Residual según Grado de Reacción Rival (E_rx)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nivel E_rx</th>
+                            <th>E_own Base</th>
+                            <th>Buffer (E_rx·E_cross)</th>
+                            <th>Elasticidad Residual</th>
+                            <th>Impacto en Ventas</th>
+                            <th>Contribución Total ($)</th>
+                            <th>Diagnóstico de Régimen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="res_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const eOwn = parseFloat(document.getElementById('v_eown').value) || -2.2;
+        const eRx = parseFloat(document.getElementById('v_erx').value) || 0.5;
+        const eCross = parseFloat(document.getElementById('v_ecross').value) || 0.8;
+        const pDelta = (parseFloat(document.getElementById('v_pdelta').value) || 5) / 100;
+        const qBase = parseFloat(document.getElementById('v_qbase').value) || 1850000;
+        const pBase = parseFloat(document.getElementById('v_pbase').value) || 48;
+        const vc = parseFloat(document.getElementById('v_vc').value) || 28;
+
+        const buffer = eRx * eCross;
+        const eRes = eOwn + buffer;
+        const vDelta = pDelta * eRes * 100;
+
+        const pNew = pBase * (1 + pDelta);
+        const qNew = qBase * (1 + (vDelta / 100));
+        const contribNew = qNew * (pNew - vc);
+
+        document.getElementById('k_buff').textContent = (buffer >= 0 ? '+' : '') + buffer.toFixed(2);
+        document.getElementById('k_eres').textContent = eRes.toFixed(2);
+        document.getElementById('k_vdelta').textContent = vDelta.toFixed(1) + '%';
+        document.getElementById('k_contrib').textContent = '$' + (contribNew / 1e6).toFixed(2) + 'M';
+
+        const tbody = document.getElementById('res_tbody');
+        tbody.innerHTML = '';
+
+        const erxList = [
+            { rx: 0.00, diag: "Competidor Pasivo (Mundo Estático)" },
+            { rx: 0.25, diag: "Reacción Débil" },
+            { rx: 0.50, diag: "Caso Base Santa Cruz (Seguimiento 50%)" },
+            { rx: 0.75, diag: "Seguimiento Fuerte" },
+            { rx: 1.00, diag: "Liderazgo de Precios Puro (Seguimiento 100%)" },
+            { rx: 1.25, diag: "Sobre-reacción de la Competencia" }
+        ];
+
+        erxList.forEach(item => {
+            const buf = item.rx * eCross;
+            const er = eOwn + buf;
+            const vd = pDelta * er * 100;
+            const qN = qBase * (1 + (vd / 100));
+            const cN = qN * (pNew - vc);
+
+            let bg = "";
+            let fg = "";
+            if (Math.abs(item.rx - eRx) < 0.01) { bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (item.rx === 0.0) { bg = "#FEE2E2"; fg = "#B91C1C"; }
+            else { bg = "#F8FAFC"; fg = "#1E293B"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:bold;">${item.rx.toFixed(2)}</td>
+                <td>${eOwn.toFixed(2)}</td>
+                <td style="color:var(--accent); font-weight:bold;">+${buf.toFixed(2)}</td>
+                <td style="font-weight:bold; color:var(--primary);">${er.toFixed(2)}</td>
+                <td style="color:var(--danger); font-weight:bold;">${vd.toFixed(1)}%</td>
+                <td style="font-weight:bold;">$${(cN / 1e6).toFixed(2)}M</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${item.diag}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

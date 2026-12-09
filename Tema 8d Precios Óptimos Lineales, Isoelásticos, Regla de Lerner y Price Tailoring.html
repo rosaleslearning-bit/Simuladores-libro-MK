@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Precios Óptimos y Funciones de Demanda</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Precios Óptimos y Funciones de Demanda</h1>
+        <p class="subtitle">Herramienta de Optimización: Teorema del Punto Medio ➔ Regla de Lerner ➔ Demanda Isoelástica ➔ Price Tailoring</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Demanda y Costos</h3>
+            <div class="input-group">
+                <label>Precio Máximo de Reserva (MRP $ BOB):</label>
+                <input type="number" id="v_mrp" value="75.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario (VC $ BOB):</label>
+                <input type="number" id="v_vc" value="28.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Capacidad Máxima de Mercado (MWB Unidades):</label>
+                <input type="number" id="v_mwb" value="3500000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Elasticidad Demanda Isoelástica (ELAS):</label>
+                <input type="number" id="v_elas" value="-2.0205" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>MRP Segmento 1 Minorista ($):</label>
+                <input type="number" id="v_mrp1" value="68.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>MRP Segmento 2 B2B Industrial ($):</label>
+                <input type="number" id="v_mrp2" value="86.00" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">P* Lineal (Punto Medio)</div>
+                    <div class="kpi-value" id="k_plin">$51.50</div>
+                    <span class="kpi-status">(MRP + VC) / 2</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen Lerner Lineal</div>
+                    <div class="kpi-value" id="k_mlin">45.6%</div>
+                    <span class="kpi-status">-1 / E(P*)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">P* Isoelástico (Lerner)</div>
+                    <div class="kpi-value" id="k_piso" style="color:var(--secondary);">$55.44</div>
+                    <span class="kpi-status">VC × [|E| / (|E| - 1)]</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ganancia Price Tailoring</div>
+                    <div class="kpi-value" id="k_tailor" style="color:var(--accent);">+$4.12M</div>
+                    <span class="kpi-status">+16.0% vs. Uniforme</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Sensibilidad de la Demanda Lineal y Parábola de Contribución</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Precio Cobrado P</th>
+                            <th>Demanda Q(P)</th>
+                            <th>MCU ($)</th>
+                            <th>Contribución Total ($)</th>
+                            <th>Elasticidad E(P)</th>
+                            <th>Margen Lerner (%)</th>
+                            <th>Diagnóstico Óptimo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="opt_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const mrp = parseFloat(document.getElementById('v_mrp').value) || 75;
+        const vc = parseFloat(document.getElementById('v_vc').value) || 28;
+        const mwb = parseFloat(document.getElementById('v_mwb').value) || 3500000;
+        const elas = parseFloat(document.getElementById('v_elas').value) || -2.0205;
+        const mrp1 = parseFloat(document.getElementById('v_mrp1').value) || 68;
+        const mrp2 = parseFloat(document.getElementById('v_mrp2').value) || 86;
+
+        const pOptLin = (mrp + vc) / 2;
+        const mcuLin = pOptLin - vc;
+        const marginLin = pOptLin > 0 ? (mcuLin / pOptLin) * 100 : 0;
+
+        const absElas = Math.abs(elas);
+        const pOptIso = absElas > 1 ? vc * (absElas / (absElas - 1)) : 0;
+
+        // Price Tailoring calculation
+        const p1 = (mrp1 + vc) / 2;
+        const p2 = (mrp2 + vc) / 2;
+        const q1 = 2200000 * Math.max(0, 1 - p1 / mrp1);
+        const q2 = 1300000 * Math.max(0, 1 - p2 / mrp2);
+        const c1 = q1 * (p1 - vc);
+        const c2 = q2 * (p2 - vc);
+        const totalTailored = c1 + c2;
+
+        const q1U = 2200000 * Math.max(0, 1 - pOptLin / mrp1);
+        const q2U = 1300000 * Math.max(0, 1 - pOptLin / mrp2);
+        const totalUniform = (q1U + q2U) * (pOptLin - vc);
+        const diffTailored = totalTailored - totalUniform;
+
+        document.getElementById('k_plin').textContent = '$' + pOptLin.toFixed(2);
+        document.getElementById('k_mlin').textContent = marginLin.toFixed(1) + '%';
+        document.getElementById('k_piso').textContent = '$' + pOptIso.toFixed(2);
+        document.getElementById('k_tailor').textContent = (diffTailored >= 0 ? '+$' : '-$') + (Math.abs(diffTailored) / 1e6).toFixed(2) + 'M';
+
+        const tbody = document.getElementById('opt_tbody');
+        tbody.innerHTML = '';
+
+        const samplePrices = [28.0, 35.0, 37.5, 42.0, 48.0, pOptLin, 55.0, 60.0, 70.0, mrp];
+
+        samplePrices.forEach(p => {
+            const q = Math.max(0, mwb * (1 - p / mrp));
+            const mcu = p - vc;
+            const contrib = q * mcu;
+            const eVal = p < mrp ? -p / (mrp - p) : -99;
+            const lerner = p > 0 ? (mcu / p) * 100 : 0;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (Math.abs(p - pOptLin) < 0.1) { st = "P* ÓPTIMO BENEFICIO"; bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (Math.abs(p - (mrp / 2)) < 0.1) { st = "MÁXIMO INGRESO (E=-1)"; bg = "#EFF6FF"; fg = "#1F4E79"; }
+            else if (p < pOptLin) { st = "ZONA SUB-PRECIO"; bg = "#F8FAFC"; fg = "#475569"; }
+            else { st = "ZONA SOBRE-PRECIO"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:bold;">$${p.toFixed(2)}</td>
+                <td>${Math.round(q).toLocaleString()}</td>
+                <td>$${mcu.toFixed(2)}</td>
+                <td style="font-weight:bold; color:var(--accent);">$${(contrib / 1e6).toFixed(2)}M</td>
+                <td style="font-weight:bold; color:var(--primary);">${eVal.toFixed(2)}</td>
+                <td>${lerner.toFixed(1)}%</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

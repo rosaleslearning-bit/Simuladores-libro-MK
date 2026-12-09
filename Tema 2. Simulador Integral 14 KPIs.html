@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Integral: 14 Métricas Clave de Marketing</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --warning: #D97706;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); overflow-x: auto; padding-bottom: 2px; }
+        .tab-btn { padding: 10px 18px; border: none; background: none; font-weight: 700; color: #64748B; cursor: pointer; border-bottom: 3px solid transparent; font-size: 13px; white-space: nowrap; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #EFF6FF; border-radius: 6px 6px 0 0; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; background: #F1F5F9; font-weight: 600; }
+        .input-group input:focus { outline: none; border-color: var(--primary); background: #FFF; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 6px 0; }
+        .kpi-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        .kpi-status.warn { background: #FEF3C7; color: #B45309; }
+        .kpi-status.danger { background: #FEE2E2; color: #B91C1C; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { padding: 9px 12px; border: 1px solid var(--border); text-align: left; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 11px; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+        
+        .badge { font-weight: 700; padding: 2px 6px; border-radius: 3px; font-size: 11px; }
+        .badge-blue { background: #DBEAFE; color: #1E40AF; }
+        .badge-green { background: #DCFCE7; color: #15803D; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Integral de las 14 Métricas Clave de Marketing</h1>
+        <p class="subtitle">Herramienta Cuantitativa de Posición Competitiva, Descomposición de Cuota, Lealtad y Biometría Neurocientífica</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(0)">1. Competitividad & Concentración</button>
+        <button class="tab-btn" onclick="switchTab(1)">2. Descomposición Cuota & BDI/CDI</button>
+        <button class="tab-btn" onclick="switchTab(2)">3. Embudo AAU, Satisfacción & NPS</button>
+        <button class="tab-btn" onclick="switchTab(3)">4. Neuro-marketing & Insistencia</button>
+    </div>
+
+    <!-- TAB 1: Competitividad & Concentración -->
+    <div class="tab-content active">
+        <div class="grid">
+            <div class="panel">
+                <h3>Ventas de Mercado y Competidores</h3>
+                <div class="input-group">
+                    <label>Unidades Vendidas Empresa A (Líder) (#):</label>
+                    <input type="number" id="t1_ua" value="450000" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Precio Promedio Empresa A ($/Unidad):</label>
+                    <input type="number" id="t1_pa" value="100" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Unidades Vendidas Empresa B (Retador) (#):</label>
+                    <input type="number" id="t1_ub" value="300000" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Precio Promedio Empresa B ($/Unidad):</label>
+                    <input type="number" id="t1_pb" value="95" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Unidades Vendidas Empresa C (#):</label>
+                    <input type="number" id="t1_uc" value="150000" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Precio Promedio Empresa C ($/Unidad):</label>
+                    <input type="number" id="t1_pc" value="90" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Unidades Resto del Mercado (#):</label>
+                    <input type="number" id="t1_ur" value="100000" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Precio Promedio Resto ($/Unidad):</label>
+                    <input type="number" id="t1_pr" value="85" oninput="calcTab1()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Unit Market Share (Líder A)</div>
+                        <div class="kpi-value" id="k1_ms_unit">45.0%</div>
+                        <span class="kpi-status" id="st1_unit">Cuota en Volumen</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Revenue Market Share (Líder A)</div>
+                        <div class="kpi-value" id="k1_ms_rev">46.4%</div>
+                        <span class="kpi-status" id="st1_rev">Cuota en Valor ($)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Precio Relativo (Price Premium A)</div>
+                        <div class="kpi-value" id="k1_prem">1.03x</div>
+                        <span class="kpi-status" id="st1_prem">Estrategia Premium</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Cuota Relativa Retador (B vs A)</div>
+                        <div class="kpi-value" id="k1_rms_b">0.63x</div>
+                        <span class="kpi-status warn" id="st1_rms">Retador (RMS < 1.0)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Concentración CR4</div>
+                        <div class="kpi-value" id="k1_cr4">100.0%</div>
+                        <span class="kpi-status" id="st1_cr4">Oligopolio</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Índice Herfindahl-Hirschman (HHI)</div>
+                        <div class="kpi-value" id="k1_hhi">3,375</div>
+                        <span class="kpi-status danger" id="st1_hhi">Alta Concentración</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Análisis Detallado de Estructura Competitiva</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Empresa / Competidor</th>
+                                <th>Ingresos ($ USD)</th>
+                                <th>Unit Share (%)</th>
+                                <th>Revenue Share (%)</th>
+                                <th>Precio Relativo</th>
+                                <th>Posición BCG</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tb1_body">
+                            <!-- Inyectado por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Descomposición Cuota & BDI/CDI -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Descomposición & Oportunidad Geográfica</h3>
+                <div class="input-group">
+                    <label>Población Total Mercado (# Hogares):</label>
+                    <input type="number" id="t2_pop_tot" value="1000000" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Compradores Categoría (# Hogares):</label>
+                    <input type="number" id="t2_cat_buy" value="700000" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Compradores Marca (# Hogares):</label>
+                    <input type="number" id="t2_brd_buy" value="350000" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Share of Requirements (SOR / Wallet Share %):</label>
+                    <input type="number" id="t2_sor" value="60" min="0" max="100" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Consumo Categoría de Clientes Marca (Unid/Año):</label>
+                    <input type="number" id="t2_use_brd" value="24" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Consumo Categoría Promedio Mercado (Unid/Año):</label>
+                    <input type="number" id="t2_use_mkt" value="20" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>% Ventas Marca en Región Target (ej. Santa Cruz):</label>
+                    <input type="number" id="t2_pct_brd_reg" value="40" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>% Ventas Categoría en Región Target:</label>
+                    <input type="number" id="t2_pct_cat_reg" value="35" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>% Población Región Target respecto al País:</label>
+                    <input type="number" id="t2_pct_pop_reg" value="25" oninput="calcTab2()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Market Penetration</div>
+                        <div class="kpi-value" id="k2_mpen">70.0%</div>
+                        <span class="kpi-status">Cobertura Categoría</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Brand Penetration</div>
+                        <div class="kpi-value" id="k2_bpen">35.0%</div>
+                        <span class="kpi-status">Penetración Marca</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Penetration Share</div>
+                        <div class="kpi-value" id="k2_pshare">50.0%</div>
+                        <span class="kpi-status">Amplitud de Base</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Usage Index (Weight Index I)</div>
+                        <div class="kpi-value" id="k2_usage">1.20x</div>
+                        <span class="kpi-status" id="st2_usage">Heavy Users (I > 1.0)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Brand Development Index (BDI)</div>
+                        <div class="kpi-value" id="k2_bdi">160.0</div>
+                        <span class="kpi-status" id="st2_bdi">Marca Sobresaliente</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Category Development Index (CDI)</div>
+                        <div class="kpi-value" id="k2_cdi">140.0</div>
+                        <span class="kpi-status" id="st2_cdi">Categoría Expansiva</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Síntesis de Descomposición de Cuota & Estrategia BDI/CDI</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Componente de Cuota</th>
+                                <th>Fórmula Aplicada</th>
+                                <th>Valor Calculado</th>
+                                <th>Impacto en Market Share</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Cuota de Mercado Sintética (SOM)</strong></td>
+                                <td>Penetration Share × SOR × Usage Index</td>
+                                <td id="t2_som_calc">36.0%</td>
+                                <td>Cuota resultante del comportamiento del cliente.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Diagnóstico de Matriz BDI / CDI</strong></td>
+                                <td>BDI: 160.0 | CDI: 140.0</td>
+                                <td id="t2_bdicdi_quad">Cuadrante Alto BDI / Alto CDI</td>
+                                <td>Mercado de alta oportunidad y consolidación. Defender posición.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Embudo AAU, Satisfacción & NPS -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Estudios AAU & Métricas de Lealtad</h3>
+                <div class="input-group">
+                    <label>Muestra Total Encuestada (# Personas):</label>
+                    <input type="number" id="t3_sample" value="1000" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Top-of-Mind Awareness (TOM) (#):</label>
+                    <input type="number" id="t3_tom" value="380" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Notoriedad Espontánea Total (Unaided) (#):</label>
+                    <input type="number" id="t3_unaided" value="650" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Notoriedad Asistida Total (Aided) (#):</label>
+                    <input type="number" id="t3_aided" value="880" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Customer Satisfaction Index (CSI %):</label>
+                    <input type="number" id="t3_csi" value="86.5" step="0.5" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Promotores NPS (Calificación 9-10) (#):</label>
+                    <input type="number" id="t3_prom" value="580" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Pasivos NPS (Calificación 7-8) (#):</label>
+                    <input type="number" id="t3_pas" value="270" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Detractores NPS (Calificación 0-6) (#):</label>
+                    <input type="number" id="t3_det" value="150" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Recomendaciones Enviadas por Cliente (i):</label>
+                    <input type="number" id="t3_rec_i" value="3.5" step="0.5" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa de Conversión de Recomendación (c %):</label>
+                    <input type="number" id="t3_rec_c" value="35" oninput="calcTab3()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Top of Mind (TOM)</div>
+                        <div class="kpi-value" id="k3_tom">38.0%</div>
+                        <span class="kpi-status">Saliencia Primera Opción</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Awareness (Aided)</div>
+                        <div class="kpi-value" id="k3_total_aw">88.0%</div>
+                        <span class="kpi-status">Notoriedad Conocimiento</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Customer Satisfaction (CSI)</div>
+                        <div class="kpi-value" id="k3_csi">86.5%</div>
+                        <span class="kpi-status">Cumplimiento Expectativas</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Net Promoter Score (NPS)</div>
+                        <div class="kpi-value" id="k3_nps">+43.0</div>
+                        <span class="kpi-status" id="st3_nps">Lealtad Alta</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Willingness to Recommend (K)</div>
+                        <div class="kpi-value" id="k3_k">1.23x</div>
+                        <span class="kpi-status" id="st3_k">Viralidad Exponencial (K > 1.0)</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Embudo de Notoriedad, Actitudes y Recomendación (AAU)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Etapa del Embudo AAU</th>
+                                <th>Volumen de Clientes / Encuestados</th>
+                                <th>Tasa de Conversión de Etapa</th>
+                                <th>Evaluación Diagnóstica</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>1. Notoriedad Asistida (Awareness)</strong></td>
+                                <td id="t3_val_aided">880 Personas</td>
+                                <td id="t3_pct_aided">88.0%</td>
+                                <td>Entrada al conjunto de consideración.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>2. Notoriedad Espontánea (Unaided)</strong></td>
+                                <td id="t3_val_unaided">650 Personas</td>
+                                <td id="t3_pct_unaided">65.0%</td>
+                                <td>Presencia activa en memoria de trabajo.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>3. Top of Mind (TOM)</strong></td>
+                                <td id="t3_val_tom">380 Personas</td>
+                                <td id="t3_pct_tom">38.0%</td>
+                                <td>Primera opción de la categoría.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>4. Coeficiente de Viralidad K</strong></td>
+                                <td id="t3_val_k">1.23 Nuevos Clientes / Cliente</td>
+                                <td id="t3_pct_k">122.5% Tasa de Expansión</td>
+                                <td>Crecimiento autofinanciado por boca a boca.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Neuro-marketing & Insistencia -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Prueba de Anaquel & Biometría Neuro</h3>
+                <div class="input-group">
+                    <label>Clientes Enfrentando Quiebre de Stock (#):</label>
+                    <input type="number" id="t4_oos_tot" value="500" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>Clientes que Rechazan Sustituto y Buscan (#):</label>
+                    <input type="number" id="t4_oos_srch" value="325" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>EEG Engagement Index (0 a 100):</label>
+                    <input type="number" id="t4_eeg" value="82.4" step="0.1" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>Eye Tracking Tiempo Fijación Foveal (Segundos):</label>
+                    <input type="number" id="t4_eye" value="2.8" step="0.1" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>FACS Valence Emocional (-1.0 a +1.0):</label>
+                    <input type="number" id="t4_facs" value="0.65" step="0.05" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>GSR Conductancia Cutánea Arousal (µS):</label>
+                    <input type="number" id="t4_gsr" value="4.2" step="0.1" oninput="calcTab4()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Willingness to Search</div>
+                        <div class="kpi-value" id="k4_wts">65.0%</div>
+                        <span class="kpi-status" id="st4_wts">Prueba Ácida de Anaquel</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">EEG Engagement Index</div>
+                        <div class="kpi-value" id="k4_eeg">82.4 / 100</div>
+                        <span class="kpi-status">Atención Cerebral Alta</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Eye Tracking Fixation</div>
+                        <div class="kpi-value" id="k4_eye">2.8 s</div>
+                        <span class="kpi-status">Atracción Visual Rápida</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">FACS Emotional Valence</div>
+                        <div class="kpi-value" id="k4_facs">+0.65</div>
+                        <span class="kpi-status" id="st4_facs">Reacción Positiva</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Diagnóstico de Insistencia de Marca & Evaluación Biométrica</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Dimensión Analítica</th>
+                                <th>Métrica Biométrica / Conductual</th>
+                                <th>Resultado Obtenido</th>
+                                <th>Diagnóstico Neurocientífico</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Insistencia en Anaquel</strong></td>
+                                <td>Willingness to Search (%)</td>
+                                <td id="t4_val_wts">65.0%</td>
+                                <td>El 65% rechaza sustitutos; la marca es obligatoria en el canal.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Atención Cerebral (EEG)</strong></td>
+                                <td>Ondas Alfa/Beta Ratio</td>
+                                <td id="t4_val_eeg">82.4 / 100</td>
+                                <td>Alta codificación en memoria de largo plazo.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Atracción Visual (Eye Tracking)</strong></td>
+                                <td>Segunda Fijación Foveal</td>
+                                <td id="t4_val_eye">2.8 Segundos</td>
+                                <td>Capta atención en menos del umbral de 3.0 segundos.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Respuesta Emocional (FACS / GSR)</strong></td>
+                                <td>Valencia Microexpresiva + Arousal</td>
+                                <td id="t4_val_facs">+0.65 (Arousal 4.2 µS)</td>
+                                <td>Activación emocional positiva en el núcleo accumbens.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(idx) {
+        document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('active', i === idx));
+    }
+
+    function calcTab1() {
+        const ua = parseFloat(document.getElementById('t1_ua').value) || 0;
+        const pa = parseFloat(document.getElementById('t1_pa').value) || 0;
+        const ub = parseFloat(document.getElementById('t1_ub').value) || 0;
+        const pb = parseFloat(document.getElementById('t1_pb').value) || 0;
+        const uc = parseFloat(document.getElementById('t1_uc').value) || 0;
+        const pc = parseFloat(document.getElementById('t1_pc').value) || 0;
+        const ur = parseFloat(document.getElementById('t1_ur').value) || 0;
+        const pr = parseFloat(document.getElementById('t1_pr').value) || 0;
+
+        const ra = ua * pa;
+        const rb = ub * pb;
+        const rc = uc * pc;
+        const rr = ur * pr;
+
+        const total_u = ua + ub + uc + ur;
+        const total_r = ra + rb + rc + rr;
+
+        if (total_u === 0 || total_r === 0) return;
+
+        const ms_u_a = (ua / total_u) * 100;
+        const ms_u_b = (ub / total_u) * 100;
+        const ms_u_c = (uc / total_u) * 100;
+        const ms_u_r = (ur / total_u) * 100;
+
+        const ms_r_a = (ra / total_r) * 100;
+        const ms_r_b = (rb / total_r) * 100;
+        const ms_r_c = (rc / total_r) * 100;
+        const ms_r_r = (rr / total_r) * 100;
+
+        const prem_a = ms_r_a / ms_u_a;
+        const prem_b = ms_r_b / ms_u_b;
+        const prem_c = ms_r_c / ms_u_c;
+        const prem_r = ms_r_r / ms_u_r;
+
+        const rms_b = ra > 0 ? (rb / ra) : 0;
+        const rms_a = rb > 0 ? (ra / rb) : 0;
+
+        const cr4 = ms_r_a + ms_r_b + ms_r_c + ms_r_r;
+        const hhi = Math.pow(ms_r_a, 2) + Math.pow(ms_r_b, 2) + Math.pow(ms_r_c, 2) + Math.pow(ms_r_r, 2);
+
+        document.getElementById('k1_ms_unit').textContent = ms_u_a.toFixed(1) + '%';
+        document.getElementById('k1_ms_rev').textContent = ms_r_a.toFixed(1) + '%';
+        document.getElementById('k1_prem').textContent = prem_a.toFixed(2) + 'x';
+        document.getElementById('k1_rms_b').textContent = rms_b.toFixed(2) + 'x';
+        document.getElementById('k1_cr4').textContent = cr4.toFixed(1) + '%';
+        document.getElementById('k1_hhi').textContent = Math.round(hhi).toLocaleString();
+
+        const stHhi = document.getElementById('st1_hhi');
+        if (hhi > 2500) {
+            stHhi.textContent = 'Alta Concentración';
+            stHhi.className = 'kpi-status danger';
+        } else if (hhi >= 1500) {
+            stHhi.textContent = 'Concentración Moderada';
+            stHhi.className = 'kpi-status warn';
+        } else {
+            stHhi.textContent = 'Mercado Competitivo';
+            stHhi.className = 'kpi-status';
+        }
+
+        const tbody = document.getElementById('tb1_body');
+        tbody.innerHTML = `
+            <tr>
+                <td><strong>Empresa A (Líder)</strong></td>
+                <td>$${ra.toLocaleString()}</td>
+                <td>${ms_u_a.toFixed(1)}%</td>
+                <td>${ms_r_a.toFixed(1)}%</td>
+                <td>${prem_a.toFixed(2)}x</td>
+                <td><span class="badge badge-green">Líder (Estrella / Vaca)</span></td>
+            </tr>
+            <tr>
+                <td><strong>Empresa B (Retador)</strong></td>
+                <td>$${rb.toLocaleString()}</td>
+                <td>${ms_u_b.toFixed(1)}%</td>
+                <td>${ms_r_b.toFixed(1)}%</td>
+                <td>${prem_b.toFixed(2)}x</td>
+                <td><span class="badge badge-blue">Retador (RMS ${rms_b.toFixed(2)}x)</span></td>
+            </tr>
+            <tr>
+                <td><strong>Empresa C</strong></td>
+                <td>$${rc.toLocaleString()}</td>
+                <td>${ms_u_c.toFixed(1)}%</td>
+                <td>${ms_r_c.toFixed(1)}%</td>
+                <td>${prem_c.toFixed(2)}x</td>
+                <td><span class="badge badge-blue">Seguidor</span></td>
+            </tr>
+            <tr>
+                <td><strong>Resto del Mercado</strong></td>
+                <td>$${rr.toLocaleString()}</td>
+                <td>${ms_u_r.toFixed(1)}%</td>
+                <td>${ms_r_r.toFixed(1)}%</td>
+                <td>${prem_r.toFixed(2)}x</td>
+                <td><span class="badge">Nicho / Atomizado</span></td>
+            </tr>
+        `;
+    }
+
+    function calcTab2() {
+        const pop_tot = parseFloat(document.getElementById('t2_pop_tot').value) || 1;
+        const cat_buy = parseFloat(document.getElementById('t2_cat_buy').value) || 0;
+        const brd_buy = parseFloat(document.getElementById('t2_brd_buy').value) || 0;
+        const sor = (parseFloat(document.getElementById('t2_sor').value) || 0) / 100;
+        const use_brd = parseFloat(document.getElementById('t2_use_brd').value) || 0;
+        const use_mkt = parseFloat(document.getElementById('t2_use_mkt').value) || 1;
+        const pct_brd_reg = parseFloat(document.getElementById('t2_pct_brd_reg').value) || 0;
+        const pct_cat_reg = parseFloat(document.getElementById('t2_pct_cat_reg').value) || 0;
+        const pct_pop_reg = parseFloat(document.getElementById('t2_pct_pop_reg').value) || 1;
+
+        const mpen = (cat_buy / pop_tot) * 100;
+        const bpen = (brd_buy / pop_tot) * 100;
+        const pshare = cat_buy > 0 ? (brd_buy / cat_buy) : 0;
+        const usage_idx = use_mkt > 0 ? (use_brd / use_mkt) : 1;
+
+        const som_syn = (pshare * sor * usage_idx) * 100;
+
+        const bdi = (pct_brd_reg / pct_pop_reg) * 100;
+        const cdi = (pct_cat_reg / pct_pop_reg) * 100;
+
+        document.getElementById('k2_mpen').textContent = mpen.toFixed(1) + '%';
+        document.getElementById('k2_bpen').textContent = bpen.toFixed(1) + '%';
+        document.getElementById('k2_pshare').textContent = (pshare * 100).toFixed(1) + '%';
+        document.getElementById('k2_usage').textContent = usage_idx.toFixed(2) + 'x';
+        document.getElementById('k2_bdi').textContent = bdi.toFixed(1);
+        document.getElementById('k2_cdi').textContent = cdi.toFixed(1);
+
+        document.getElementById('t2_som_calc').textContent = som_syn.toFixed(1) + '%';
+
+        const stUsage = document.getElementById('st2_usage');
+        if (usage_idx > 1.0) {
+            stUsage.textContent = 'Heavy Users (I > 1.0)';
+            stUsage.className = 'kpi-status';
+        } else {
+            stUsage.textContent = 'Light Users (I < 1.0)';
+            stUsage.className = 'kpi-status warn';
+        }
+
+        const tQuad = document.getElementById('t2_bdicdi_quad');
+        if (bdi >= 100 && cdi >= 100) {
+            tQuad.textContent = 'Alto BDI / Alto CDI (Mercado Consolidado)';
+        } else if (bdi < 100 && cdi >= 100) {
+            tQuad.textContent = 'Bajo BDI / Alto CDI (Alta Oportunidad de Expansión)';
+        } else if (bdi >= 100 && cdi < 100) {
+            tQuad.textContent = 'Alto BDI / Bajo CDI (Marca Fuerte en Categoría Débil)';
+        } else {
+            tQuad.textContent = 'Bajo BDI / Bajo CDI (Mercado Poco Atractivo)';
+        }
+    }
+
+    function calcTab3() {
+        const sample = parseFloat(document.getElementById('t3_sample').value) || 1;
+        const tom = parseFloat(document.getElementById('t3_tom').value) || 0;
+        const unaided = parseFloat(document.getElementById('t3_unaided').value) || 0;
+        const aided = parseFloat(document.getElementById('t3_aided').value) || 0;
+        const csi = parseFloat(document.getElementById('t3_csi').value) || 0;
+        const prom = parseFloat(document.getElementById('t3_prom').value) || 0;
+        const pas = parseFloat(document.getElementById('t3_pas').value) || 0;
+        const det = parseFloat(document.getElementById('t3_det').value) || 0;
+        const rec_i = parseFloat(document.getElementById('t3_rec_i').value) || 0;
+        const rec_c = (parseFloat(document.getElementById('t3_rec_c').value) || 0) / 100;
+
+        const pct_tom = (tom / sample) * 100;
+        const pct_unaided = (unaided / sample) * 100;
+        const pct_aided = (aided / sample) * 100;
+
+        const total_nps = prom + pas + det;
+        const nps = total_nps > 0 ? ((prom - det) / total_nps) * 100 : 0;
+
+        const k_val = rec_i * rec_c;
+
+        document.getElementById('k3_tom').textContent = pct_tom.toFixed(1) + '%';
+        document.getElementById('k3_total_aw').textContent = pct_aided.toFixed(1) + '%';
+        document.getElementById('k3_csi').textContent = csi.toFixed(1) + '%';
+        document.getElementById('k3_nps').textContent = (nps >= 0 ? '+' : '') + nps.toFixed(1);
+        document.getElementById('k3_k').textContent = k_val.toFixed(2) + 'x';
+
+        document.getElementById('t3_val_aided').textContent = aided.toLocaleString() + ' Personas';
+        document.getElementById('t3_pct_aided').textContent = pct_aided.toFixed(1) + '%';
+        document.getElementById('t3_val_unaided').textContent = unaided.toLocaleString() + ' Personas';
+        document.getElementById('t3_pct_unaided').textContent = pct_unaided.toFixed(1) + '%';
+        document.getElementById('t3_val_tom').textContent = tom.toLocaleString() + ' Personas';
+        document.getElementById('t3_pct_tom').textContent = pct_tom.toFixed(1) + '%';
+
+        document.getElementById('t3_val_k').textContent = k_val.toFixed(2) + ' Nuevos Clientes/Cliente';
+        document.getElementById('t3_pct_k').textContent = (k_val * 100).toFixed(1) + '% Tasa de Expansión';
+
+        const stK = document.getElementById('st3_k');
+        if (k_val > 1.0) {
+            stK.textContent = 'Viralidad Exponencial (K > 1.0)';
+            stK.className = 'kpi-status';
+        } else {
+            stK.textContent = 'Crecimiento Lineal (K < 1.0)';
+            stK.className = 'kpi-status warn';
+        }
+    }
+
+    function calcTab4() {
+        const oos_tot = parseFloat(document.getElementById('t4_oos_tot').value) || 1;
+        const oos_srch = parseFloat(document.getElementById('t4_oos_srch').value) || 0;
+        const eeg = parseFloat(document.getElementById('t4_eeg').value) || 0;
+        const eye = parseFloat(document.getElementById('t4_eye').value) || 0;
+        const facs = parseFloat(document.getElementById('t4_facs').value) || 0;
+        const gsr = parseFloat(document.getElementById('t4_gsr').value) || 0;
+
+        const wts = (oos_srch / oos_tot) * 100;
+
+        document.getElementById('k4_wts').textContent = wts.toFixed(1) + '%';
+        document.getElementById('k4_eeg').textContent = eeg.toFixed(1) + ' / 100';
+        document.getElementById('k4_eye').textContent = eye.toFixed(1) + ' s';
+        document.getElementById('k4_facs').textContent = (facs >= 0 ? '+' : '') + facs.toFixed(2);
+
+        document.getElementById('t4_val_wts').textContent = wts.toFixed(1) + '%';
+        document.getElementById('t4_val_eeg').textContent = eeg.toFixed(1) + ' / 100';
+        document.getElementById('t4_val_eye').textContent = eye.toFixed(1) + ' Segundos';
+        document.getElementById('t4_val_facs').textContent = (facs >= 0 ? '+' : '') + facs.toFixed(2) + ` (GSR: ${gsr.toFixed(1)} µS)`;
+    }
+
+    window.onload = function() {
+        calcTab1(); calcTab2(); calcTab3(); calcTab4();
+    };
+</script>
+</body>
+</html>
+

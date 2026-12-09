@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: Gestión de Canales y Retail Analytics</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Gestión de Canales y Retail Analytics</h1>
+        <p class="subtitle">Herramienta Integrada: Cobertura ACV/PCV ➔ GMROII ➔ Agotados (OOS) ➔ DPP y Sinergia Digital</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros del Producto / SKU</h3>
+            <div class="input-group">
+                <label>Ventas Anuales Totales ($ BOB):</label>
+                <input type="number" id="s_val" value="45000000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Margen Bruto (%):</label>
+                <input type="number" id="gm_pct" value="32" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Inventario Promedio a Costo ($ BOB):</label>
+                <input type="number" id="inv_val" value="3800000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Precio Venta Público (BOB/Bolsa):</label>
+                <input type="number" id="price_val" value="48" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Total Costos Directos Canal (BOB/Bolsa):</label>
+                <input type="number" id="cost_dir" value="5.00" step="0.1" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Rotación (Turns)</div>
+                    <div class="kpi-value" id="k_turns">8.05 Turns</div>
+                    <span class="kpi-status">COGS / Inventario</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">GMROII Ratio (x)</div>
+                    <div class="kpi-value" id="k_gmroii">3.79x</div>
+                    <span class="kpi-status">Margen $ / Inv. Costo</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">DPP por Bolsa ($ BOB)</div>
+                    <div class="kpi-value" id="k_dpp_val">$10.36</div>
+                    <span class="kpi-status">Margen Bruto - Costos Dir.</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen DPP (%)</div>
+                    <div class="kpi-value" id="k_dpp_pct">21.6%</div>
+                    <span class="kpi-status">DPP $ / Precio</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Resumen de Cobertura y Métricas de Retail por Canal</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Canal Comercial</th>
+                            <th>Dist. Numérica %</th>
+                            <th>Dist. ACV %</th>
+                            <th>Dist. PCV %</th>
+                            <th>Fill Rate %</th>
+                            <th>Tasa OOS %</th>
+                            <th>GMROII (x)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="channel_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const s = parseFloat(document.getElementById('s_val').value) || 0;
+        const gmPct = (parseFloat(document.getElementById('gm_pct').value) || 0) / 100;
+        const invCost = parseFloat(document.getElementById('inv_val').value) || 1;
+        const price = parseFloat(document.getElementById('price_val').value) || 1;
+        const cDir = parseFloat(document.getElementById('cost_dir').value) || 0;
+
+        const gmVal = s * gmPct;
+        const cogs = s - gmVal;
+        const turns = invCost > 0 ? cogs / invCost : 0;
+        const gmroii = invCost > 0 ? gmVal / invCost : 0;
+
+        const gmUnit = price * gmPct;
+        const dppVal = gmUnit - cDir;
+        const dppPct = price > 0 ? (dppVal / price) * 100 : 0;
+
+        document.getElementById('k_turns').textContent = turns.toFixed(2) + ' Turns';
+        document.getElementById('k_gmroii').textContent = gmroii.toFixed(2) + 'x';
+        document.getElementById('k_dpp_val').textContent = '$' + dppVal.toFixed(2);
+        document.getElementById('k_dpp_pct').textContent = dppPct.toFixed(1) + '%';
+
+        const tbody = document.getElementById('channel_tbody');
+        tbody.innerHTML = '';
+
+        const channels = [
+            { name: "Ferreterías Mayoristas (B2B)", num: 84.4, acv: 70.8, pcv: 81.8, fill: 94.0, oos: 6.0, gmroii: gmroii * 1.0 },
+            { name: "Retail Tradicional (Barracas)", num: 60.0, acv: 49.4, pcv: 67.9, fill: 88.0, oos: 12.0, gmroii: gmroii * 0.85 },
+            { name: "Home Centers (Construmart)", num: 88.0, acv: 85.7, pcv: 90.0, fill: 97.0, oos: 3.0, gmroii: gmroii * 1.15 },
+            { name: "Distribuidores Exclusivos", num: 100.0, acv: 100.0, pcv: 100.0, fill: 98.5, oos: 1.5, gmroii: gmroii * 1.25 }
+        ];
+
+        channels.forEach(ch => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${ch.name}</td>
+                <td>${ch.num.toFixed(1)}%</td>
+                <td>${ch.acv.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:var(--primary);">${ch.pcv.toFixed(1)}%</td>
+                <td>${ch.fill.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:${ch.oos > 8 ? 'var(--danger)' : 'var(--text)'};">${ch.oos.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:#15803D;">${ch.gmroii.toFixed(2)}x</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

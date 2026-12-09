@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Cascada de Gestión de Portafolio</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); overflow-x: auto; }
+        .tab-btn { padding: 10px 18px; border: none; background: none; font-weight: 700; color: #64748B; cursor: pointer; border-bottom: 3px solid transparent; font-size: 13px; white-space: nowrap; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #EFF6FF; border-radius: 6px 6px 0 0; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; background: #F1F5F9; font-weight: 600; }
+        .input-group input:focus { outline: none; border-color: var(--primary); background: #FFF; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 6px 0; }
+        .kpi-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { padding: 9px 12px; border: 1px solid var(--border); text-align: left; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 11px; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Cascada de Gestión de Portafolio</h1>
+        <p class="subtitle">Herramienta Integrada: Conjoint Logit ➔ Modelo BASES ➔ Canibalización ➔ ISO 10668 Brand Equity</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(0)">Fase 1: Conjoint Design</button>
+        <button class="tab-btn" onclick="switchTab(1)">Fase 2: BASES GTM Launch</button>
+        <button class="tab-btn" onclick="switchTab(2)">Fase 3: Canibalización</button>
+        <button class="tab-btn" onclick="switchTab(3)">Fase 4: CAGR & Equity</button>
+    </div>
+
+    <!-- TAB 1: Conjoint -->
+    <div class="tab-content active">
+        <div class="grid">
+            <div class="panel">
+                <h3>Utilidades de Prototipos</h3>
+                <div class="input-group">
+                    <label>Utilidad Total Prototipo Nuevo (U1):</label>
+                    <input type="number" id="u1" value="5.4" step="0.1" oninput="calc1()">
+                </div>
+                <div class="input-group">
+                    <label>Utilidad Competidor Líder (U2):</label>
+                    <input type="number" id="u2" value="4.8" step="0.1" oninput="calc1()">
+                </div>
+                <div class="input-group">
+                    <label>Utilidad Competidor Retador (U3):</label>
+                    <input type="number" id="u3" value="4.2" step="0.1" oninput="calc1()">
+                </div>
+            </div>
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Cuota Logit Prototipo</div>
+                        <div class="kpi-value" id="k1_s1">57.2%</div>
+                        <span class="kpi-status">Exp(U1) / Suma Exp</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Cuota Logit Líder</div>
+                        <div class="kpi-value" id="k1_s2">31.4%</div>
+                        <span class="kpi-status">Exp(U2) / Suma Exp</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: BASES -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Parámetros GTM (BASES)</h3>
+                <div class="input-group">
+                    <label>Mercado Target (N Hogares):</label>
+                    <input type="number" id="bases_n" value="250000" oninput="calc2()">
+                </div>
+                <div class="input-group">
+                    <label>Awareness Rate (%):</label>
+                    <input type="number" id="bases_aw" value="40" oninput="calc2()">
+                </div>
+                <div class="input-group">
+                    <label>Trial Rate (%):</label>
+                    <input type="number" id="bases_trial" value="25" oninput="calc2()">
+                </div>
+                <div class="input-group">
+                    <label>Repeat Rate (%):</label>
+                    <input type="number" id="bases_repeat" value="65" oninput="calc2()">
+                </div>
+            </div>
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Compradores de Prueba</div>
+                        <div class="kpi-value" id="k2_trialiers">25,000</div>
+                        <span class="kpi-status">N × Aw × Trial</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Clientes Activos Totales</div>
+                        <div class="kpi-value" id="k2_active">41,250</div>
+                        <span class="kpi-status">Trialiers + Repeaters</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Canibalizacion -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Análisis de Canibalización</h3>
+                <div class="input-group">
+                    <label>Volumen Nuevo SKU (Unid):</label>
+                    <input type="number" id="can_qnew" value="500000" oninput="calc3()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa Canibalización (%):</label>
+                    <input type="number" id="can_pct" value="35" oninput="calc3()">
+                </div>
+                <div class="input-group">
+                    <label>Margen Unitario Nuevo ($):</label>
+                    <input type="number" id="can_mnew" value="15.50" oninput="calc3()">
+                </div>
+                <div class="input-group">
+                    <label>Margen Unitario Existente ($):</label>
+                    <input type="number" id="can_mold" value="18.00" oninput="calc3()">
+                </div>
+            </div>
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Ventas Incrementales Netas</div>
+                        <div class="kpi-value" id="k3_qinc">325,000 Unid</div>
+                        <span class="kpi-status">Q_nuevo × (1 - Can %)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Margen Neto Incremental</div>
+                        <div class="kpi-value" id="k3_mnet">$4,600,000</div>
+                        <span class="kpi-status">Margen Ganado - Perdido</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Equity -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Brand Equity (ISO 10668)</h3>
+                <div class="input-group">
+                    <label>Ingresos Año 1 Proyectados ($):</label>
+                    <input type="number" id="eq_rev" value="135000000" oninput="calc4()">
+                </div>
+                <div class="input-group">
+                    <label>Royalty Rate Equivalente (%):</label>
+                    <input type="number" id="eq_roy" value="4.5" step="0.1" oninput="calc4()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa Descuento WACC (%):</label>
+                    <input type="number" id="eq_wacc" value="10.5" step="0.1" oninput="calc4()">
+                </div>
+            </div>
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Ahorro de Regalías Neto (Año 1)</div>
+                        <div class="kpi-value" id="k4_roy_net">$4,556,250</div>
+                        <span class="kpi-status">Ingresos × Royalty × (1 - 25%)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Valor Financiero de Marca</div>
+                        <div class="kpi-value" id="k4_equity">$28,520,000</div>
+                        <span class="kpi-status">VPN Flujos ISO 10668</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(idx) {
+        document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('active', i === idx));
+    }
+
+    function calc1() {
+        const u1 = parseFloat(document.getElementById('u1').value) || 0;
+        const u2 = parseFloat(document.getElementById('u2').value) || 0;
+        const u3 = parseFloat(document.getElementById('u3').value) || 0;
+        const e1 = Math.exp(u1), e2 = Math.exp(u2), e3 = Math.exp(u3);
+        const etot = e1 + e2 + e3;
+        document.getElementById('k1_s1').textContent = (etot > 0 ? (e1 / etot) * 100 : 0).toFixed(1) + '%';
+        document.getElementById('k1_s2').textContent = (etot > 0 ? (e2 / etot) * 100 : 0).toFixed(1) + '%';
+    }
+
+    function calc2() {
+        const n = parseFloat(document.getElementById('bases_n').value) || 0;
+        const aw = (parseFloat(document.getElementById('bases_aw').value) || 0) / 100;
+        const trial = (parseFloat(document.getElementById('bases_trial').value) || 0) / 100;
+        const repeat = (parseFloat(document.getElementById('bases_repeat').value) || 0) / 100;
+
+        const aware = n * aw;
+        const trialiers = aware * trial;
+        const repeaters = trialiers * repeat;
+        const active = trialiers + repeaters;
+
+        document.getElementById('k2_trialiers').textContent = Math.round(trialiers).toLocaleString();
+        document.getElementById('k2_active').textContent = Math.round(active).toLocaleString();
+    }
+
+    function calc3() {
+        const qnew = parseFloat(document.getElementById('can_qnew').value) || 0;
+        const can = (parseFloat(document.getElementById('can_pct').value) || 0) / 100;
+        const mnew = parseFloat(document.getElementById('can_mnew').value) || 0;
+        const mold = parseFloat(document.getElementById('can_mold').value) || 0;
+
+        const qcan = qnew * can;
+        const qinc = qnew - qcan;
+        const mnet = (qnew * mnew) - (qcan * mold);
+
+        document.getElementById('k3_qinc').textContent = Math.round(qinc).toLocaleString() + ' Unid';
+        document.getElementById('k3_mnet').textContent = '$' + Math.round(mnet).toLocaleString();
+    }
+
+    function calc4() {
+        const rev = parseFloat(document.getElementById('eq_rev').value) || 0;
+        const roy = (parseFloat(document.getElementById('eq_roy').value) || 0) / 100;
+        const wacc = (parseFloat(document.getElementById('eq_wacc').value) || 0) / 100;
+
+        const roy_gross = rev * roy;
+        const roy_net = roy_gross * (1 - 0.25);
+        const equity = roy_net / (wacc - 0.03); // Gordon Growth terminal value proxy
+
+        document.getElementById('k4_roy_net').textContent = '$' + Math.round(roy_net).toLocaleString();
+        document.getElementById('k4_equity').textContent = '$' + Math.round(equity).toLocaleString();
+    }
+
+    window.onload = function() { calc1(); calc2(); calc3(); calc4(); };
+</script>
+</body>
+</html>

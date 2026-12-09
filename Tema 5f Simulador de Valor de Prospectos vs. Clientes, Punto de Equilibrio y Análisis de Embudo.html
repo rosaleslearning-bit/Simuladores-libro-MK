@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Valor del Prospecto vs. Valor del Cliente Existente</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador: Valor del Prospecto vs. Valor del Cliente Existente</h1>
+        <p class="subtitle">Análisis de Valor Esperado Ajustado por Riesgo E[V_P] y Punto de Equilibrio de Conversión (p*)</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Evaluación</h3>
+            <div class="input-group">
+                <label>Margen Anual Cliente (m0) ($/BOB):</label>
+                <input type="number" id="m0" value="15000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa Retención Anual (r %):</label>
+                <input type="number" id="r" value="82" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa Descuento / WACC (d %):</label>
+                <input type="number" id="d" value="10" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo por Prospecto (CAC_p) ($/BOB):</label>
+                <input type="number" id="cac_p" value="1500" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa Conversión Estimada (p %):</label>
+                <input type="number" id="p_rate" value="15" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Valor Cliente Activo (V_C)</div>
+                    <div class="kpi-value" id="k_vc">$63,214</div>
+                    <span class="kpi-status">CLV Bruto Completo</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Valor Esperado Prospecto E[V_P]</div>
+                    <div class="kpi-value" id="k_evp">$7,982</div>
+                    <span class="kpi-status">p × V_C - CAC_p</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Conversión Equilibrio (p*)</div>
+                    <div class="kpi-value" id="k_pstar">2.37%</div>
+                    <span class="kpi-status">CAC_p / V_C</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Factor Superioridad Cliente</div>
+                    <div class="kpi-value" id="k_fsc">7.92x</div>
+                    <span class="kpi-status">V_C / E[V_P]</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Sensibilidad de E[V_P] ante Variaciones en Tasa de Conversión (p)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tasa Conversión (p %)</th>
+                            <th>Valor Bruto Ponderado ($)</th>
+                            <th>Costo Prospecto (CAC_p)</th>
+                            <th>Valor Esperado E[V_P] ($)</th>
+                            <th>Estatus Viabilidad</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prospect_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const m0 = parseFloat(document.getElementById('m0').value) || 0;
+        const r = (parseFloat(document.getElementById('r').value) || 0) / 100;
+        const d = (parseFloat(document.getElementById('d').value) || 0) / 100;
+        const cac_p = parseFloat(document.getElementById('cac_p').value) || 0;
+        const p_rate = (parseFloat(document.getElementById('p_rate').value) || 0) / 100;
+
+        const denom = (1 + d - r);
+        const vc = denom > 0 ? m0 * (1 + d) / denom : 0;
+        const evp = p_rate * vc - cac_p;
+        const pStar = vc > 0 ? (cac_p / vc) : 0;
+        const fsc = evp > 0 ? vc / evp : 0;
+
+        document.getElementById('k_vc').textContent = '$' + Math.round(vc).toLocaleString();
+        document.getElementById('k_evp').textContent = '$' + Math.round(evp).toLocaleString();
+        document.getElementById('k_pstar').textContent = (pStar * 100).toFixed(2) + '%';
+        document.getElementById('k_fsc').textContent = fsc.toFixed(2) + 'x';
+
+        const tbody = document.getElementById('prospect_tbody');
+        tbody.innerHTML = '';
+
+        const pSteps = [0.01, 0.0237, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30];
+
+        pSteps.forEach(p => {
+            const wVal = p * vc;
+            const ev = wVal - cac_p;
+            const isViable = ev >= 0;
+
+            const tr = document.createElement('tr');
+            if (Math.abs(p - p_rate) < 0.001) tr.style.backgroundColor = '#EFF6FF';
+
+            tr.innerHTML = `
+                <td>${(p * 100).toFixed(2)}%</td>
+                <td>$${Math.round(wVal).toLocaleString()}</td>
+                <td>$${cac_p.toLocaleString()}</td>
+                <td style="font-weight:bold; color:${isViable ? 'var(--primary)' : 'var(--danger)'};">$${Math.round(ev).toLocaleString()}</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${isViable ? '#DCFCE7' : '#FEE2E2'}; color:${isViable ? '#15803D' : '#B91C1C'};">${isViable ? 'VIABLE' : 'NO VIABLE'}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Métricas de Cadena de Suministro (SCOR & C2C)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Métricas de Cadena de Suministro (SCOR & C2C)</h1>
+        <p class="subtitle">Herramienta de Supply Chain Analytics: DIO ➔ DSO ➔ DPO ➔ Cash-to-Cash & Perfect Order Index</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros Financieros Operativos</h3>
+            <div class="input-group">
+                <label>Ventas Netas Totales ($ BOB):</label>
+                <input type="number" id="v_sales" value="45000000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Mercadería Válida (COGS $ BOB):</label>
+                <input type="number" id="v_cogs" value="30600000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Inventario Promedio ($ BOB):</label>
+                <input type="number" id="v_inv" value="3800000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Cuentas por Cobrar (CxC $ BOB):</label>
+                <input type="number" id="v_ar" value="4200000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Cuentas por Pagar (CxP $ BOB):</label>
+                <input type="number" id="v_ap" value="3500000" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">DIO (Inventario)</div>
+                    <div class="kpi-value" id="k_dio">45.3 Días</div>
+                    <span class="kpi-status">(Inv / COGS) × 365</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">DSO (Cobro Clientes)</div>
+                    <div class="kpi-value" id="k_dso">34.1 Días</div>
+                    <span class="kpi-status">(CxC / Ventas) × 365</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">DPO (Pago Proveedores)</div>
+                    <div class="kpi-value" id="k_dpo">41.8 Días</div>
+                    <span class="kpi-status">(CxP / COGS) × 365</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Cash-to-Cash (C2C)</div>
+                    <div class="kpi-value" id="k_c2c" style="color:var(--accent);">37.7 Días</div>
+                    <span class="kpi-status">DIO + DSO - DPO</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Evaluación de Perfect Order Index (POI %) por Canal</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Canal de Distribución</th>
+                            <th>A Tiempo (% OT)</th>
+                            <th>Completo (% IF)</th>
+                            <th>Sin Daños (% DF)</th>
+                            <th>Doc. Exacta (% AD)</th>
+                            <th>Perfect Order Index (%)</th>
+                            <th>Estatus Calidad</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scor_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const sales = parseFloat(document.getElementById('v_sales').value) || 1;
+        const cogs = parseFloat(document.getElementById('v_cogs').value) || 1;
+        const inv = parseFloat(document.getElementById('v_inv').value) || 0;
+        const ar = parseFloat(document.getElementById('v_ar').value) || 0;
+        const ap = parseFloat(document.getElementById('v_ap').value) || 0;
+
+        const dio = (inv / cogs) * 365;
+        const dso = (ar / sales) * 365;
+        const dpo = (ap / cogs) * 365;
+        const c2c = dio + dso - dpo;
+
+        document.getElementById('k_dio').textContent = dio.toFixed(1) + ' Días';
+        document.getElementById('k_dso').textContent = dso.toFixed(1) + ' Días';
+        document.getElementById('k_dpo').textContent = dpo.toFixed(1) + ' Días';
+        document.getElementById('k_c2c').textContent = c2c.toFixed(1) + ' Días';
+
+        const tbody = document.getElementById('scor_tbody');
+        tbody.innerHTML = '';
+
+        const channels = [
+            { name: "Home Centers (Construmart)", ot: 0.970, if: 0.975, df: 0.990, ad: 0.985 },
+            { name: "Ferreterías Mayoristas (B2B)", ot: 0.940, if: 0.950, df: 0.980, ad: 0.965 },
+            { name: "Retail Tradicional (Barracas)", ot: 0.890, if: 0.910, df: 0.965, ad: 0.930 },
+            { name: "Distribuidores Exclusivos", ot: 0.985, if: 0.980, df: 0.995, ad: 0.990 }
+        ];
+
+        channels.forEach(ch => {
+            const poi = ch.ot * ch.if * ch.df * ch.ad * 100;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (poi >= 90.0) { st = "EXCELENTE"; bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (poi >= 80.0) { st = "ACEPTABLE"; bg = "#EFF6FF"; fg = "#1F4E79"; }
+            else { st = "CRÍTICO"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${ch.name}</td>
+                <td>${(ch.ot * 100).toFixed(1)}%</td>
+                <td>${(ch.if * 100).toFixed(1)}%</td>
+                <td>${(ch.df * 100).toFixed(1)}%</td>
+                <td>${(ch.ad * 100).toFixed(1)}%</td>
+                <td style="font-weight:bold; color:var(--primary);">${poi.toFixed(1)}%</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

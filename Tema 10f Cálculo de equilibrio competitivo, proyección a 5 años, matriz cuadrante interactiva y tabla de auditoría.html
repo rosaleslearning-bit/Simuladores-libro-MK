@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador 10.6: Share of Voice (SOV), ESOV y Dinámica de Cuota de Mercado</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        
+        .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-preset { background: #E2E8F0; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.2s; }
+        .btn-preset:hover { background: var(--secondary); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 460px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; }
+        
+        .comp-card { background: #F8FAFC; border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+        .comp-header { display: flex; justify-content: space-between; font-weight: 700; font-size: 12px; margin-bottom: 6px; color: var(--primary); }
+        .comp-inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 11px; }
+        .comp-inputs label { font-weight: 600; color: #475569; display: block; margin-bottom: 2px; font-size: 10px; }
+        .comp-inputs input { width: 100%; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; font-weight: 600; background: #FFFFFF; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 260px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador Avanzado 10.6: Share of Voice (SOV) y Excess Share of Voice (ESOV)</h1>
+            <p class="subtitle">Auditoría Competitiva de Pauta de Medios, Eficiencia de Compra y Proyección Econométrica de Cuota a 5 Años</p>
+        </div>
+        <div class="preset-bar">
+            <button class="btn-preset" onclick="cargarPreset('fancesa')">Caso FANCESA (Santa Cruz)</button>
+            <button class="btn-preset" onclick="cargarPreset('cbn')">Caso CBN / Paceña (Asfixia)</button>
+            <button class="btn-preset" onclick="cargarPreset('cola')">Guerra de Colas (Suma Cero)</button>
+            <button class="btn-preset" onclick="cargarPreset('farris')">Ejercicio Farris 4 Marcas</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros de Sensibilidad y Mercado</h3>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                    <div>
+                        <label style="font-size:10px; font-weight:700; color:#475569;">Mercado Total ($ M):</label>
+                        <input type="number" id="mkt_sales" value="100" step="10" style="width:100%; padding:4px 6px; border:1px solid var(--border); border-radius:4px; font-weight:bold;" oninput="simular()">
+                    </div>
+                    <div>
+                        <label style="font-size:10px; font-weight:700; color:#475569;">Coeficiente ESOV (k):</label>
+                        <input type="number" id="k_factor" value="0.08" step="0.01" min="0.02" max="0.20" style="width:100%; padding:4px 6px; border:1px solid var(--border); border-radius:4px; font-weight:bold;" oninput="simular()">
+                    </div>
+                </div>
+                <div style="font-size:10px; color:#64748B;">
+                    *Regla Binet & Field: Cada +10 pp de ESOV genera <b>+(10 × k)%</b> de cuota de mercado anual.
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Estructura Competitiva (4 Marcas del Sector)</h3>
+                
+                <!-- Marca A (Focal) -->
+                <div class="comp-card" style="border-left:4px solid #0072B2;">
+                    <div class="comp-header">
+                        <span id="name_A">Marca A (Focal)</span>
+                        <span style="color:#0072B2;">Competidor Principal</span>
+                    </div>
+                    <div class="comp-inputs">
+                        <div>
+                            <label>Ventas ($ M):</label>
+                            <input type="number" id="v_a" value="32" step="1" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>Inversión ($ M):</label>
+                            <input type="number" id="s_a" value="4.5" step="0.5" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>GRPs Entregados:</label>
+                            <input type="number" id="g_a" value="1800" step="100" oninput="simular()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Marca B -->
+                <div class="comp-card" style="border-left:4px solid #E69F00;">
+                    <div class="comp-header">
+                        <span id="name_B">Marca B (Rival 1)</span>
+                        <span style="color:#E69F00;">Competidor 2</span>
+                    </div>
+                    <div class="comp-inputs">
+                        <div>
+                            <label>Ventas ($ M):</label>
+                            <input type="number" id="v_b" value="38" step="1" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>Inversión ($ M):</label>
+                            <input type="number" id="s_b" value="3.6" step="0.5" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>GRPs Entregados:</label>
+                            <input type="number" id="g_b" value="1600" step="100" oninput="simular()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Marca C -->
+                <div class="comp-card" style="border-left:4px solid #009E73;">
+                    <div class="comp-header">
+                        <span id="name_C">Marca C (Rival 2)</span>
+                        <span style="color:#009E73;">Competidor 3</span>
+                    </div>
+                    <div class="comp-inputs">
+                        <div>
+                            <label>Ventas ($ M):</label>
+                            <input type="number" id="v_c" value="20" step="1" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>Inversión ($ M):</label>
+                            <input type="number" id="s_c" value="2.4" step="0.5" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>GRPs Entregados:</label>
+                            <input type="number" id="g_c" value="1100" step="100" oninput="simular()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Marca D -->
+                <div class="comp-card" style="border-left:4px solid #D55E00;">
+                    <div class="comp-header">
+                        <span id="name_D">Marca D (Nicho / Otros)</span>
+                        <span style="color:#D55E00;">Competidor 4</span>
+                    </div>
+                    <div class="comp-inputs">
+                        <div>
+                            <label>Ventas ($ M):</label>
+                            <input type="number" id="v_d" value="10" step="1" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>Inversión ($ M):</label>
+                            <input type="number" id="s_d" value="1.5" step="0.5" oninput="simular()">
+                        </div>
+                        <div>
+                            <label>GRPs Entregados:</label>
+                            <input type="number" id="g_d" value="500" step="100" oninput="simular()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <!-- KPIs Marca Focal -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Cuota de Voz Físico (SOV GRP)</div>
+                    <div class="kpi-value" id="k_sov">36.0%</div>
+                    <span class="kpi-sub" id="k_sos_sub">Cuota Gasto: 37.5%</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Excess Share of Voice (ESOV)</div>
+                    <div class="kpi-value" id="k_esov" style="color:var(--accent);">+4.0 pp</div>
+                    <span class="kpi-sub" id="k_esov_state">Crecimiento Proyectado</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Índice Eficiencia de Compra</div>
+                    <div class="kpi-value" id="k_eff" style="color:var(--secondary);">0.96x</div>
+                    <span class="kpi-sub" id="k_eff_sub">SOV(GRP) / SOS($)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Cuota Proyectada (Año 5)</div>
+                    <div class="kpi-value" id="k_som5" style="color:var(--primary);">33.6%</div>
+                    <span class="kpi-sub" id="k_som5_sub">+1.6 pp Ganancia</span>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="chart-grid">
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Matriz Cuadrante Schroeder / Binet (ESOV vs SOM)</h3>
+                    <canvas id="matrixCanvas" width="400" height="260"></canvas>
+                </div>
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Proyección de Cuota de Mercado a 5 Años</h3>
+                    <canvas id="forecastCanvas" width="400" height="260"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla de Auditoría -->
+            <div class="panel" style="margin-top:20px;">
+                <h3>Auditoría Causal Competitiva de Share of Voice y Cuota</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Competidor</th>
+                            <th>Ventas (SOM %)</th>
+                            <th>Gasto (SOS %)</th>
+                            <th>Impacto (SOV %)</th>
+                            <th>Eficiencia Compra</th>
+                            <th>ESOV (pp)</th>
+                            <th>Cuota Año 5 (%)</th>
+                            <th>Diagnóstico Estratégico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit_tbody">
+                        <!-- JS inyectado -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const k = parseFloat(document.getElementById('k_factor').value) || 0.08;
+
+        const va = parseFloat(document.getElementById('v_a').value) || 0;
+        const vb = parseFloat(document.getElementById('v_b').value) || 0;
+        const vc = parseFloat(document.getElementById('v_c').value) || 0;
+        const vd = parseFloat(document.getElementById('v_d').value) || 0;
+        const totV = va + vb + vc + vd || 1;
+
+        const sa = parseFloat(document.getElementById('s_a').value) || 0;
+        const sb = parseFloat(document.getElementById('s_b').value) || 0;
+        const sc = parseFloat(document.getElementById('s_c').value) || 0;
+        const sd = parseFloat(document.getElementById('s_d').value) || 0;
+        const totS = sa + sb + sc + sd || 1;
+
+        const ga = parseFloat(document.getElementById('g_a').value) || 0;
+        const gb = parseFloat(document.getElementById('g_b').value) || 0;
+        const gc = parseFloat(document.getElementById('g_c').value) || 0;
+        const gd = parseFloat(document.getElementById('g_d').value) || 0;
+        const totG = ga + gb + gc + gd || 1;
+
+        // Cálculos porcentuales
+        const comps = [
+            { id: 'A', name: document.getElementById('name_A').textContent, v: va, som: (va/totV)*100, s: sa, sos: (sa/totS)*100, g: ga, sov: (ga/totG)*100, color: '#0072B2' },
+            { id: 'B', name: document.getElementById('name_B').textContent, v: vb, som: (vb/totV)*100, s: sb, sos: (sb/totS)*100, g: gb, sov: (gb/totG)*100, color: '#E69F00' },
+            { id: 'C', name: document.getElementById('name_C').textContent, v: vc, som: (vc/totV)*100, s: sc, sos: (sc/totS)*100, g: gc, sov: (gc/totG)*100, color: '#009E73' },
+            { id: 'D', name: document.getElementById('name_D').textContent, v: vd, som: (vd/totV)*100, s: sd, sos: (sd/totS)*100, g: gd, sov: (gd/totG)*100, color: '#D55E00' }
+        ];
+
+        comps.forEach(c => {
+            c.eff = c.sos > 0 ? c.sov / c.sos : 1.0;
+            c.esov = c.sov - c.som;
+            c.deltaAnual = k * c.esov;
+            
+            // Simulación a 5 años sin normalizar
+            c.somHist = [c.som];
+            let cur = c.som;
+            for (let t = 1; t <= 5; t++) {
+                cur = Math.max(0, cur + c.deltaAnual);
+                c.somHist.push(cur);
+            }
+        });
+
+        // Normalización anual a 100%
+        for (let t = 1; t <= 5; t++) {
+            let sumT = comps.reduce((acc, c) => acc + c.somHist[t], 0);
+            if (sumT > 0) {
+                comps.forEach(c => { c.somHist[t] = (c.somHist[t] / sumT) * 100; });
+            }
+        }
+
+        // Actualizar KPIs de Marca Focal (A)
+        const cA = comps[0];
+        document.getElementById('k_sov').textContent = cA.sov.toFixed(1) + '%';
+        document.getElementById('k_sos_sub').textContent = 'Cuota Gasto: ' + cA.sos.toFixed(1) + '%';
+        document.getElementById('k_esov').textContent = (cA.esov >= 0 ? '+' : '') + cA.esov.toFixed(1) + ' pp';
+        document.getElementById('k_esov').style.color = cA.esov >= 0 ? '#15803D' : '#DC2626';
+        document.getElementById('k_esov_state').textContent = cA.esov >= 0 ? 'Crecimiento Proyectado' : 'Erosión Proyectada';
+        document.getElementById('k_esov_state').style.background = cA.esov >= 0 ? '#DCFCE7' : '#FEE2E2';
+        document.getElementById('k_esov_state').style.color = cA.esov >= 0 ? '#15803D' : '#B91C1C';
+        document.getElementById('k_eff').textContent = cA.eff.toFixed(2) + 'x';
+        document.getElementById('k_eff').style.color = cA.eff >= 1.0 ? '#15803D' : '#D97706';
+        document.getElementById('k_eff_sub').textContent = cA.eff >= 1.0 ? 'Compra Eficiente' : 'Sobreprecio en Tarifas';
+        document.getElementById('k_som5').textContent = cA.somHist[5].toFixed(1) + '%';
+        const diff5 = cA.somHist[5] - cA.som;
+        document.getElementById('k_som5_sub').textContent = (diff5 >= 0 ? '+' : '') + diff5.toFixed(1) + ' pp Ganancia';
+
+        // Render Canvas
+        dibujarMatriz(comps);
+        dibujarForecast(comps);
+
+        // Tabla
+        const tb = document.getElementById('audit_tbody');
+        tb.innerHTML = '';
+        comps.forEach(c => {
+            let diag = '';
+            if (c.som > 25 && c.esov > 0) diag = '<b>Dominancia Total:</b> Líder ganando cuota agresivamente';
+            else if (c.som > 25 && c.esov <= 0) diag = '<b>Cosecha:</b> Líder vulnerable con subinversión publicitaria';
+            else if (c.som <= 25 && c.esov > 0) diag = '<b>Retador Agresivo:</b> Challenger atacando para ganar escala';
+            else diag = '<b>Marginación:</b> Marca atrapada en el ruido publicitario';
+
+            tb.innerHTML += `
+                <tr>
+                    <td style="color:${c.color};">■ ${c.name}</td>
+                    <td>${c.som.toFixed(1)}%</td>
+                    <td>${c.sos.toFixed(1)}%</td>
+                    <td style="font-weight:bold;">${c.sov.toFixed(1)}%</td>
+                    <td style="color:${c.eff >= 1.0 ? 'var(--accent)' : 'var(--danger)'}; font-weight:bold;">${c.eff.toFixed(2)}x</td>
+                    <td style="color:${c.esov >= 0 ? 'var(--accent)' : 'var(--danger)'}; font-weight:bold;">${(c.esov >= 0 ? '+' : '') + c.esov.toFixed(1)} pp</td>
+                    <td style="font-weight:bold; color:${c.color};">${c.somHist[5].toFixed(1)}%</td>
+                    <td style="text-align:left;">${diag}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function dibujarMatriz(comps) {
+        const cvs = document.getElementById('matrixCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        // Ejes
+        const midX = padL + pW / 2; // ESOV = 0
+        const midY = padT + pH / 2; // SOM = 25%
+
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(midX, padT); ctx.lineTo(midX, padT + pH);
+        ctx.moveTo(padL, midY); ctx.lineTo(padL + pW, midY);
+        ctx.stroke();
+
+        // Cuadrantes etiquetas
+        ctx.font = '8px system-ui';
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText('COSECHA (Líder ESOV < 0)', padL + 6, padT + 12);
+        ctx.fillText('DOMINANCIA (Líder ESOV > 0)', midX + 6, padT + 12);
+        ctx.fillText('MARGINACIÓN (ESOV < 0)', padL + 6, midY + 14);
+        ctx.fillText('RETADOR (Challenger ESOV > 0)', midX + 6, midY + 14);
+
+        // Puntos
+        comps.forEach(c => {
+            // Mapeo x: ESOV [-20, +20] -> [padL, padL + pW]
+            const clampEsov = Math.max(-20, Math.min(20, c.esov));
+            const xPix = midX + (clampEsov / 20) * (pW / 2);
+            // Mapeo y: SOM [0, 50] -> [padT + pH, padT]
+            const clampSom = Math.max(0, Math.min(50, c.som));
+            const yPix = padT + pH - (clampSom / 50) * pH;
+
+            ctx.fillStyle = c.color;
+            ctx.beginPath();
+            ctx.arc(xPix, yPix, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 9px system-ui';
+            ctx.fillText(c.id, xPix + 8, yPix + 3);
+        });
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '9px system-ui';
+        ctx.fillText('← ESOV Negativo (pp) | ESOV Positivo (pp) →', padL + pW / 2 - 80, padT + pH + 20);
+    }
+
+    function dibujarForecast(comps) {
+        const cvs = document.getElementById('forecastCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        // Grilla Y (0 a 50%)
+        ctx.strokeStyle = '#F1F5F9';
+        ctx.lineWidth = 1;
+        for (let y = 0; y <= 50; y += 10) {
+            const yp = padT + pH - (y / 50) * pH;
+            ctx.beginPath();
+            ctx.moveTo(padL, yp); ctx.lineTo(padL + pW, yp);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94A3B8';
+            ctx.font = '9px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText(y + '%', padL - 5, yp + 3);
+        }
+
+        // Ticks X (Año 0 a 5)
+        for (let t = 0; t <= 5; t++) {
+            const xp = padL + (t / 5) * pW;
+            ctx.fillStyle = '#94A3B8';
+            ctx.font = '9px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('A' + t, xp, padT + pH + 15);
+        }
+
+        // Líneas
+        comps.forEach(c => {
+            ctx.strokeStyle = c.color;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let t = 0; t <= 5; t++) {
+                const xp = padL + (t / 5) * pW;
+                const yp = padT + pH - (c.somHist[t] / 50) * pH;
+                if (t === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+            }
+            ctx.stroke();
+
+            // Punto final
+            const endX = padL + pW;
+            const endY = padT + pH - (c.somHist[5] / 50) * pH;
+            ctx.fillStyle = c.color;
+            ctx.beginPath();
+            ctx.arc(endX, endY, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = c.color;
+            ctx.font = 'bold 9px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(c.id + ` (${c.somHist[5].toFixed(1)}%)`, endX - 35, endY - 6);
+        });
+    }
+
+    function cargarPreset(tipo) {
+        if (tipo === 'fancesa') {
+            document.getElementById('name_A').textContent = 'FANCESA (Ofensiva)';
+            document.getElementById('name_B').textContent = 'SOBOCE (Warnes)';
+            document.getElementById('name_C').textContent = 'ITACAMBA';
+            document.getElementById('name_D').textContent = 'Otras / Importado';
+            document.getElementById('v_a').value = 32; document.getElementById('s_a').value = 4.5; document.getElementById('g_a').value = 2200;
+            document.getElementById('v_b').value = 38; document.getElementById('s_b').value = 3.2; document.getElementById('g_b').value = 1400;
+            document.getElementById('v_c').value = 22; document.getElementById('s_c').value = 2.0; document.getElementById('g_c').value = 1000;
+            document.getElementById('v_d').value = 8;  document.getElementById('s_d').value = 0.5; document.getElementById('g_d').value = 300;
+            document.getElementById('k_factor').value = 0.08;
+        } else if (tipo === 'cbn') {
+            document.getElementById('name_A').textContent = 'CBN (Paceña)';
+            document.getElementById('name_B').textContent = 'Heineken / Global';
+            document.getElementById('name_C').textContent = 'Cervezas Artesanales';
+            document.getElementById('name_D').textContent = 'Contrabando / Otros';
+            document.getElementById('v_a').value = 75; document.getElementById('s_a').value = 8.5; document.getElementById('g_a').value = 4500;
+            document.getElementById('v_b').value = 15; document.getElementById('s_b').value = 1.2; document.getElementById('g_b').value = 500;
+            document.getElementById('v_c').value = 6;  document.getElementById('s_c').value = 0.4; document.getElementById('g_c').value = 150;
+            document.getElementById('v_d').value = 4;  document.getElementById('s_d').value = 0.1; document.getElementById('g_d').value = 50;
+            document.getElementById('k_factor').value = 0.06;
+        } else if (tipo === 'cola') {
+            document.getElementById('name_A').textContent = 'Pepsi (Challenger)';
+            document.getElementById('name_B').textContent = 'Coca-Cola (Líder)';
+            document.getElementById('name_C').textContent = 'Dr Pepper / 7Up';
+            document.getElementById('name_D').textContent = 'Marcas Propias (Retail)';
+            document.getElementById('v_a').value = 30; document.getElementById('s_a').value = 5.0; document.getElementById('g_a').value = 2500;
+            document.getElementById('v_b').value = 45; document.getElementById('s_b').value = 5.0; document.getElementById('g_b').value = 2500;
+            document.getElementById('v_c').value = 15; document.getElementById('s_c').value = 1.5; document.getElementById('g_c').value = 700;
+            document.getElementById('v_d').value = 10; document.getElementById('s_d').value = 0.5; document.getElementById('g_d').value = 200;
+            document.getElementById('k_factor').value = 0.09;
+        } else if (tipo === 'farris') {
+            document.getElementById('name_A').textContent = 'Marca Alfa (Líder)';
+            document.getElementById('name_B').textContent = 'Marca Beta (Retador)';
+            document.getElementById('name_C').textContent = 'Marca Gamma';
+            document.getElementById('name_D').textContent = 'Marca Delta';
+            document.getElementById('v_a').value = 40; document.getElementById('s_a').value = 4.5; document.getElementById('g_a').value = 1800;
+            document.getElementById('v_b').value = 25; document.getElementById('s_b').value = 3.6; document.getElementById('g_b').value = 1600;
+            document.getElementById('v_c').value = 20; document.getElementById('s_c').value = 2.4; document.getElementById('g_c').value = 1100;
+            document.getElementById('v_d').value = 15; document.getElementById('s_d').value = 1.5; document.getElementById('g_d').value = 500;
+            document.getElementById('k_factor').value = 0.08;
+        }
+        simular();
+    }
+
+    window.onload = function() { cargarPreset('fancesa'); };
+</script>
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador 10.5: Alcance Efectivo, Frecuencia Efectiva y CPERP</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        
+        .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-preset { background: #E2E8F0; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.2s; }
+        .btn-preset:hover { background: var(--secondary); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 440px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 18px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input[type="range"] { width: 100%; accent-color: var(--primary); }
+        .input-group input[type="number"], .input-group select { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 320px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador Avanzado 10.5: Alcance Efectivo, Frecuencia Efectiva y CPERP</h1>
+            <p class="subtitle">Auditoría Cuantitativa de Cohortes de Exposición, Desperdicio Sub-Umbral y Encarecimiento Financiero de Medios</p>
+        </div>
+        <div class="preset-bar">
+            <button class="btn-preset" onclick="cargarPreset('farris')">Experimento Farris (Tabla 10.4)</button>
+            <button class="btn-preset" onclick="cargarPreset('fancesa')">Caso FANCESA (Santa Cruz)</button>
+            <button class="btn-preset" onclick="cargarPreset('cbn')">Caso CBN / Huari (Ostrow Alto)</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros del Mercado y Presupuesto</h3>
+                <div class="input-group">
+                    <label><span>Población Total del Universo (N):</span> <span id="v_pop">340,000</span></label>
+                    <input type="number" id="pop_size" value="340000" step="10000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Inversión Total en Pauta ($):</span> <span id="v_spend">$50,000</span></label>
+                    <input type="number" id="spend" value="50000" step="5000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Umbral Frecuencia Efectiva Manual (F*):</span> <span id="v_fstar">3.0x</span></label>
+                    <input type="range" id="fstar_input" min="1" max="6" step="1" value="3" oninput="actualizarFstarManual()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Calibración Dinámica de Ostrow</h3>
+                <div class="input-group">
+                    <label>Factores de Marketing (Marca y Lealtad):</label>
+                    <select id="ostrow_mkt" onchange="calcularOstrow()">
+                        <option value="-0.5">Marca Líder Establecida / Alta Lealtad (-0.5)</option>
+                        <option value="0.0" selected>Marca Promedio de Mercado (0.0)</option>
+                        <option value="+0.5">Marca Nueva / Alta Deserción (+0.5)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Factores del Mensaje (Creatividad y Complejidad):</label>
+                    <select id="ostrow_msg" onchange="calcularOstrow()">
+                        <option value="-0.5">Mensaje Simple / Continuidad (-0.5)</option>
+                        <option value="0.0" selected>Mensaje Estándar (0.0)</option>
+                        <option value="+0.5">Mensaje Técnico / Nuevo Beneficio (+0.5)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Factores del Entorno de Medios (Ad Clutter):</label>
+                    <select id="ostrow_med" onchange="calcularOstrow()">
+                        <option value="-0.5">Bajo Ruido / Alta Atención (-0.5)</option>
+                        <option value="0.0" selected>Entorno Estándar de Medios (0.0)</option>
+                        <option value="+0.5">Alto Ad Clutter / Entorno Digital Ruidoso (+0.5)</option>
+                    </select>
+                </div>
+                <div style="font-size:11px; font-weight:700; color:var(--secondary); margin-top:4px;">
+                    Frecuencia Efectiva Calibrada por Ostrow: <span id="ostrow_result">3.0x</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>3. Distribución Paramétrica de Cohortes (%)</h3>
+                <div class="input-group">
+                    <label><span>Sin Exposición [0 impactos]:</span> <span id="v_p0">41.2%</span></label>
+                    <input type="range" id="p0" min="0" max="80" step="1" value="41" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Cohorte [1 impacto]:</span> <span id="v_p1">30.0%</span></label>
+                    <input type="range" id="p1" min="0" max="60" step="1" value="30" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Cohorte [2 impactos]:</span> <span id="v_p2">18.8%</span></label>
+                    <input type="range" id="p2" min="0" max="40" step="1" value="19" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Cohorte [3 impactos]:</span> <span id="v_p3">6.8%</span></label>
+                    <input type="range" id="p3" min="0" max="30" step="1" value="7" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Cohorte [4+ impactos]:</span> <span id="v_p4">3.2%</span></label>
+                    <input type="range" id="p4" min="0" max="30" step="1" value="3" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Alcance Bruto (Reach 1+)</div>
+                    <div class="kpi-value" id="k_r1">58.8%</div>
+                    <span class="kpi-sub" id="k_r1_num" style="background:#EFF6FF; color:#1E40AF;">200.000 pers.</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Alcance Efectivo (F ≥ F*)</div>
+                    <div class="kpi-value" id="k_er" style="color:var(--accent);">10.0%</div>
+                    <span class="kpi-sub" id="k_er_num">34.000 pers.</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ratio de Calidad (EQR)</div>
+                    <div class="kpi-value" id="k_eqr" style="color:var(--warning);">17.0%</div>
+                    <span class="kpi-sub" id="k_waste_sub" style="background:#FEE2E2; color:#B91C1C;">83% Desperdicio</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Costo / Punto Efectivo</div>
+                    <div class="kpi-value" id="k_cperp" style="color:var(--primary);">$5,000</div>
+                    <span class="kpi-sub" id="k_cpp_comp">CPP Nominal: $655</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Distribución de Frecuencia con Línea de Corte Efectiva (F*)</h3>
+                <canvas id="cohortCanvas" width="800" height="320"></canvas>
+            </div>
+
+            <div class="panel">
+                <h3>Auditoría Causal de Medios y Métricas de Rendimiento</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Métrica Analizada</th>
+                            <th>Fórmula Formal</th>
+                            <th>Valor Evaluado</th>
+                            <th>Diagnóstico de Planificación de Medios</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit_tbody">
+                        <!-- Inyectado dinámicamente -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let F_star = 3.0;
+
+    function calcularOstrow() {
+        const mkt = parseFloat(document.getElementById('ostrow_mkt').value);
+        const msg = parseFloat(document.getElementById('ostrow_msg').value);
+        const med = parseFloat(document.getElementById('ostrow_med').value);
+        
+        F_star = Math.max(1.0, Math.min(6.0, 3.0 + mkt + msg + med));
+        document.getElementById('ostrow_result').textContent = F_star.toFixed(1) + 'x';
+        document.getElementById('fstar_input').value = Math.round(F_star);
+        document.getElementById('v_fstar').textContent = F_star.toFixed(1) + 'x';
+        simular();
+    }
+
+    function actualizarFstarManual() {
+        F_star = parseFloat(document.getElementById('fstar_input').value);
+        document.getElementById('v_fstar').textContent = F_star.toFixed(1) + 'x';
+        document.getElementById('ostrow_result').textContent = F_star.toFixed(1) + 'x (Manual)';
+        simular();
+    }
+
+    function simular() {
+        const pop = parseFloat(document.getElementById('pop_size').value) || 340000;
+        const spend = parseFloat(document.getElementById('spend').value) || 50000;
+
+        let w0 = parseFloat(document.getElementById('p0').value);
+        let w1 = parseFloat(document.getElementById('p1').value);
+        let w2 = parseFloat(document.getElementById('p2').value);
+        let w3 = parseFloat(document.getElementById('p3').value);
+        let w4 = parseFloat(document.getElementById('p4').value);
+
+        // Normalización a 100%
+        const sumW = w0 + w1 + w2 + w3 + w4;
+        if (sumW > 0) {
+            w0 = (w0 / sumW) * 100;
+            w1 = (w1 / sumW) * 100;
+            w2 = (w2 / sumW) * 100;
+            w3 = (w3 / sumW) * 100;
+            w4 = (w4 / sumW) * 100;
+        }
+
+        document.getElementById('v_pop').textContent = Math.round(pop).toLocaleString();
+        document.getElementById('v_spend').textContent = '$' + spend.toLocaleString();
+        document.getElementById('v_p0').textContent = w0.toFixed(1) + '%';
+        document.getElementById('v_p1').textContent = w1.toFixed(1) + '%';
+        document.getElementById('v_p2').textContent = w2.toFixed(1) + '%';
+        document.getElementById('v_p3').textContent = w3.toFixed(1) + '%';
+        document.getElementById('v_p4').textContent = w4.toFixed(1) + '%';
+
+        // Poblaciones de cohortes
+        const n0 = pop * (w0 / 100);
+        const n1 = pop * (w1 / 100);
+        const n2 = pop * (w2 / 100);
+        const n3 = pop * (w3 / 100);
+        const n4 = pop * (w4 / 100);
+
+        // Alcance Bruto (1+)
+        const reach1_pct = w1 + w2 + w3 + w4;
+        const reach1_num = n1 + n2 + n3 + n4;
+
+        // Impresiones Totales (asumiendo 1x, 2x, 3x y 4.8x en 4+)
+        const totalImpressions = (n1 * 1) + (n2 * 2) + (n3 * 3) + (n4 * 4.8);
+        const grps = (totalImpressions / pop) * 100;
+        const avgFreq = reach1_num > 0 ? totalImpressions / reach1_num : 0;
+
+        // Alcance Efectivo según F*
+        let effective_num = 0;
+        let effective_pct = 0;
+
+        if (F_star <= 1.0) {
+            effective_pct = reach1_pct;
+            effective_num = reach1_num;
+        } else if (F_star <= 2.0) {
+            effective_pct = w2 + w3 + w4;
+            effective_num = n2 + n3 + n4;
+        } else if (F_star <= 3.0) {
+            effective_pct = w3 + w4;
+            effective_num = n3 + n4;
+        } else {
+            effective_pct = w4;
+            effective_num = n4;
+        }
+
+        const waste_num = reach1_num - effective_num;
+        const waste_pct = reach1_pct - effective_pct;
+        const eqr = reach1_pct > 0 ? (effective_pct / reach1_pct) * 100 : 0;
+
+        // Finanzas
+        const cpp = grps > 0 ? spend / grps : 0;
+        const cperp = effective_pct > 0 ? spend / effective_pct : 0;
+        const ratioCost = cpp > 0 ? cperp / cpp : 0;
+
+        // Actualizar KPIs
+        document.getElementById('k_r1').textContent = reach1_pct.toFixed(1) + '%';
+        document.getElementById('k_r1_num').textContent = Math.round(reach1_num).toLocaleString() + ' pers.';
+        document.getElementById('k_er').textContent = effective_pct.toFixed(1) + '%';
+        document.getElementById('k_er_num').textContent = Math.round(effective_num).toLocaleString() + ' pers.';
+        document.getElementById('k_eqr').textContent = eqr.toFixed(1) + '%';
+        document.getElementById('k_waste_sub').textContent = (100 - eqr).toFixed(0) + '% Desperdicio Sub-Umbral';
+        document.getElementById('k_cperp').textContent = '$' + Math.round(cperp).toLocaleString();
+        document.getElementById('k_cpp_comp').textContent = 'CPP: $' + Math.round(cpp) + ' (' + ratioCost.toFixed(1) + 'x más caro)';
+
+        // Render Canvas
+        dibujarHistograma(w0, w1, w2, w3, w4, F_star, pop);
+
+        // Actualizar Tabla
+        const tb = document.getElementById('audit_tbody');
+        tb.innerHTML = `
+            <tr>
+                <td><b>Alcance Bruto / Tradicional (Reach 1+)</b></td>
+                <td>Σ N(f) [f ≥ 1]</td>
+                <td style="color:var(--primary); font-weight:bold;">${reach1_pct.toFixed(1)}% (${Math.round(reach1_num).toLocaleString()} pers.)</td>
+                <td>Población expuesta al menos una vez; incluye contactos inertes de baja asimilación</td>
+            </tr>
+            <tr style="background:#F0FDF4;">
+                <td><b>Alcance Efectivo (Effective Reach F*)</b></td>
+                <td>Σ N(f) [f ≥ F*]</td>
+                <td style="color:var(--accent); font-weight:bold;">${effective_pct.toFixed(1)}% (${Math.round(effective_num).toLocaleString()} pers.)</td>
+                <td><b>Audiencia con capacidad persuasiva real:</b> Superó el umbral crítico de ${F_star.toFixed(1)} impactos</td>
+            </tr>
+            <tr style="background:#FEF2F2;">
+                <td><b>Desperdicio Sub-Umbral (Ad Waste)</b></td>
+                <td>Reach 1+ - Effective Reach</td>
+                <td style="color:var(--danger); font-weight:bold;">${waste_pct.toFixed(1)}% (${Math.round(waste_num).toLocaleString()} pers.)</td>
+                <td>Contactos que se disiparon en el ruido mediático sin generar recuerdo ni acción</td>
+            </tr>
+            <tr>
+                <td><b>Ratio de Calidad de Cobertura (EQR)</b></td>
+                <td>(Effective Reach / Reach 1+) × 100</td>
+                <td style="font-weight:bold;">${eqr.toFixed(1)}%</td>
+                <td>Porcentaje de la cobertura total que califica como impacto útil (Meta recomendada: > 40%)</td>
+            </tr>
+            <tr>
+                <td><b>Costo por Punto Efectivo (CPERP)</b></td>
+                <td>Inversión / Effective Reach (%)</td>
+                <td style="color:var(--primary); font-weight:bold;">$${Math.round(cperp).toLocaleString()}</td>
+                <td>El costo real por cada punto porcentual de audiencia influida es <b>${ratioCost.toFixed(1)} veces superior</b> al CPP nominal</td>
+            </tr>
+        `;
+    }
+
+    function dibujarHistograma(w0, w1, w2, w3, w4, fStar, pop) {
+        const cvs = document.getElementById('cohortCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width;
+        const h = cvs.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 60, padR = 30, padT = 30, padB = 40;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const maxVal = Math.max(w0, w1, w2, w3, w4, 45);
+        const data = [
+            { label: '0 Exp', val: w0, f: 0 },
+            { label: '1 Exp', val: w1, f: 1 },
+            { label: '2 Exp', val: w2, f: 2 },
+            { label: '3 Exp', val: w3, f: 3 },
+            { label: '4+ Exp', val: w4, f: 4 }
+        ];
+
+        // Ejes y grilla
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let yVal = 0; yVal <= maxVal; yVal += 10) {
+            const yPix = padT + plotH - (yVal / maxVal) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(padL, yPix);
+            ctx.lineTo(w - padR, yPix);
+            ctx.stroke();
+
+            ctx.fillStyle = '#64748B';
+            ctx.font = '10px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText(yVal + '%', padL - 8, yPix + 3);
+        }
+
+        const barW = (plotW / data.length) * 0.65;
+        const gap = plotW / data.length;
+
+        // Dibujar barras
+        data.forEach((d, i) => {
+            const xPix = padL + (i * gap) + (gap - barW) / 2;
+            const barH = (d.val / maxVal) * plotH;
+            const yPix = padT + plotH - barH;
+
+            // Color según si es sub-umbral o efectivo
+            if (d.f === 0) {
+                ctx.fillStyle = '#94A3B8'; // Sin contacto
+            } else if (d.f < fStar) {
+                ctx.fillStyle = '#EF4444'; // Sub-umbral (desperdicio)
+            } else {
+                ctx.fillStyle = '#16A34A'; // Alcance efectivo
+            }
+
+            ctx.fillRect(xPix, yPix, barW, barH);
+
+            // Textos
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 11px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(d.val.toFixed(1) + '%', xPix + barW / 2, yPix - 6);
+
+            ctx.fillStyle = '#64748B';
+            ctx.font = '10px system-ui';
+            ctx.fillText(d.label, xPix + barW / 2, padT + plotH + 16);
+            ctx.fillText(`(${Math.round(pop * (d.val / 100)).toLocaleString()})`, xPix + barW / 2, padT + plotH + 28);
+        });
+
+        // Línea de corte F*
+        const cutoffIdx = Math.min(4, Math.max(1, fStar));
+        const cutoffX = padL + (cutoffIdx * gap);
+
+        ctx.strokeStyle = '#D97706';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cutoffX, padT);
+        ctx.lineTo(cutoffX, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#D97706';
+        ctx.font = 'bold 11px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Línea de Corte F* = ${fStar.toFixed(1)}x`, cutoffX + 6, padT + 15);
+    }
+
+    function cargarPreset(tipo) {
+        if (tipo === 'farris') {
+            document.getElementById('pop_size').value = 340000;
+            document.getElementById('spend').value = 50000;
+            document.getElementById('p0').value = 41;
+            document.getElementById('p1').value = 30;
+            document.getElementById('p2').value = 19;
+            document.getElementById('p3').value = 7;
+            document.getElementById('p4').value = 3;
+            document.getElementById('ostrow_mkt').value = "0.0";
+            document.getElementById('ostrow_msg').value = "0.0";
+            document.getElementById('ostrow_med').value = "0.0";
+        } else if (tipo === 'fancesa') {
+            document.getElementById('pop_size').value = 2000000;
+            document.getElementById('spend').value = 85000;
+            document.getElementById('p0').value = 30;
+            document.getElementById('p1').value = 42;
+            document.getElementById('p2').value = 16;
+            document.getElementById('p3').value = 8;
+            document.getElementById('p4').value = 4;
+            document.getElementById('ostrow_mkt').value = "-0.5";
+            document.getElementById('ostrow_msg').value = "0.0";
+            document.getElementById('ostrow_med').value = "0.0";
+        } else if (tipo === 'cbn') {
+            document.getElementById('pop_size').value = 1500000;
+            document.getElementById('spend').value = 120000;
+            document.getElementById('p0').value = 25;
+            document.getElementById('p1').value = 20;
+            document.getElementById('p2').value = 25;
+            document.getElementById('p3').value = 18;
+            document.getElementById('p4').value = 12;
+            document.getElementById('ostrow_mkt').value = "+0.5";
+            document.getElementById('ostrow_msg').value = "+0.5";
+            document.getElementById('ostrow_med').value = "+0.5";
+        }
+        calcularOstrow();
+    }
+
+    window.onload = calcularOstrow;
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Cobertura de Fuerza de Ventas y Territorios</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Diseño y Cobertura de Territorios</h1>
+        <p class="subtitle">Herramienta de Balanceo de Carga de Trabajo (Talley), Tiempos de Viaje y Capacidad de Vendedores</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Operación</h3>
+            <div class="input-group">
+                <label>Clientes Cat. A (Grandes Cuentas):</label>
+                <input type="number" id="c_a" value="80" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Clientes Cat. B (Medianos):</label>
+                <input type="number" id="c_b" value="250" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Clientes Cat. C (Pequeños):</label>
+                <input type="number" id="c_c" value="600" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Horas Útiles Disponibles / Vendedor / Año:</label>
+                <input type="number" id="cap_h" value="1056" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Fijo Anual por Vendedor ($/BOB):</label>
+                <input type="number" id="cost_rep" value="180000" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Carga de Trabajo Total</div>
+                    <div class="kpi-value" id="k_tot_work">11,940 Horas</div>
+                    <span class="kpi-status">Sumatoria Requerida</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Vendedores Requeridos</div>
+                    <div class="kpi-value" id="k_num_reps">12 Vendedores</div>
+                    <span class="kpi-status">ROUNDUP(Carga / Cap)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Costo Fuerza Ventas</div>
+                    <div class="kpi-value" id="k_tot_cost">$2,160,000</div>
+                    <span class="kpi-status">Inversión Fija Anual</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Capacidad Utilización</div>
+                    <div class="kpi-value" id="k_util">94.2%</div>
+                    <span class="kpi-status">Eficiencia Global</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Desglose de Carga de Trabajo por Categoría de Cliente</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Categoría Cliente</th>
+                            <th>Nº Clientes</th>
+                            <th>Frecuencia (Visitas/Año)</th>
+                            <th>Duración (Horas/Visita)</th>
+                            <th>Carga Horas Total</th>
+                            <th>% Carga Trabajo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="terr_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const ca = parseFloat(document.getElementById('c_a').value) || 0;
+        const cb = parseFloat(document.getElementById('c_b').value) || 0;
+        const cc = parseFloat(document.getElementById('c_c').value) || 0;
+        const cap = parseFloat(document.getElementById('cap_h').value) || 1056;
+        const costRep = parseFloat(document.getElementById('cost_rep').value) || 0;
+
+        const hA = ca * 24 * 2.0;
+        const hB = cb * 12 * 1.5;
+        const hC = cc * 6 * 1.0;
+
+        const totHours = hA + hB + hC;
+        const exactReps = cap > 0 ? totHours / cap : 0;
+        const numReps = Math.ceil(exactReps);
+        const totCost = numReps * costRep;
+        const util = (numReps * cap) > 0 ? (totHours / (numReps * cap)) * 100 : 0;
+
+        document.getElementById('k_tot_work').textContent = Math.round(totHours).toLocaleString() + ' Horas';
+        document.getElementById('k_num_reps').textContent = numReps + ' Vendedores';
+        document.getElementById('k_tot_cost').textContent = '$' + Math.round(totCost).toLocaleString();
+        document.getElementById('k_util').textContent = util.toFixed(1) + '%';
+
+        const tbody = document.getElementById('terr_tbody');
+        tbody.innerHTML = '';
+
+        const rows = [
+            { cat: "Categoría A (Grandes Cuentas)", count: ca, freq: 24, dur: 2.0, h: hA },
+            { cat: "Categoría B (Medianos)", count: cb, freq: 12, dur: 1.5, h: hB },
+            { cat: "Categoría C (Pequeños)", count: cc, freq: 6, dur: 1.0, h: hC }
+        ];
+
+        rows.forEach(r => {
+            const pct = totHours > 0 ? (r.h / totHours) * 100 : 0;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${r.cat}</td>
+                <td>${r.count}</td>
+                <td>${r.freq} Visitas/Año</td>
+                <td>${r.dur.toFixed(1)} h</td>
+                <td style="font-weight:bold; color:var(--primary);">${Math.round(r.h).toLocaleString()} h</td>
+                <td style="font-weight:bold; color:#15803D;">${pct.toFixed(1)}%</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

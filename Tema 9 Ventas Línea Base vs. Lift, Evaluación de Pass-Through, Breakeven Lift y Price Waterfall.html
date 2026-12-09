@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Avanzado: Métricas de Promoción y Price Waterfall</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Métricas de Promoción y Price Waterfall</h1>
+        <p class="subtitle">Herramienta de Trade Analytics: Línea Base ➔ Promotional Lift ➔ Pass-Through ➔ Price Waterfall & Pocket Margin</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de la Promoción Evaluada</h3>
+            <div class="input-group">
+                <label>Precio Regular de Lista (P_reg $ BOB):</label>
+                <input type="number" id="v_preg" value="48.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario (VC $ BOB):</label>
+                <input type="number" id="v_vc" value="28.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Ventas Línea Base Mensual (Q_base Bolsas):</label>
+                <input type="number" id="v_qbase" value="150000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Descuento al Canal Fabricante (D $ BOB):</label>
+                <input type="number" id="v_disc" value="4.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Descuento Trasladado por Trade al Cliente ($ BOB):</label>
+                <input type="number" id="v_dtrade" value="3.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Inversión Fija en Pauta y POP ($ BOB):</label>
+                <input type="number" id="v_fmkt" value="50000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Ventas Totales Logradas en Promoción (Q_tot):</label>
+                <input type="number" id="v_qtot" value="220000" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Promotional Lift Real</div>
+                    <div class="kpi-value" id="k_lift" style="color:var(--accent);">+46.7%</div>
+                    <span class="kpi-status">Q_inc / Q_base</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Breakeven Lift Mínimo</div>
+                    <div class="kpi-value" id="k_belift">+27.1%</div>
+                    <span class="kpi-status">Umbral de Ganancia</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Pass-Through del Canal</div>
+                    <div class="kpi-value" id="k_pt">75.0%</div>
+                    <span class="kpi-status">D_trade / D_mfg</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Beneficio Neto Incremental</div>
+                    <div class="kpi-value" id="k_pnet" style="color:var(--primary);">+$470K</div>
+                    <span class="kpi-status">Contribución Creada</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Descomposición Financiera y Cascada de Precios</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Concepto Financiero</th>
+                            <th>Fórmula / Métrica</th>
+                            <th>Monto Unitario</th>
+                            <th>Total Período ($ BOB)</th>
+                            <th>Diagnóstico de Eficiencia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="promo_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const pReg = parseFloat(document.getElementById('v_preg').value) || 48;
+        const vc = parseFloat(document.getElementById('v_vc').value) || 28;
+        const qBase = parseFloat(document.getElementById('v_qbase').value) || 150000;
+        const dMfg = parseFloat(document.getElementById('v_disc').value) || 4;
+        const dTrade = parseFloat(document.getElementById('v_dtrade').value) || 3;
+        const fMkt = parseFloat(document.getElementById('v_fmkt').value) || 50000;
+        const qTot = parseFloat(document.getElementById('v_qtot').value) || 220000;
+
+        const qInc = qTot - qBase;
+        const liftPct = qBase > 0 ? (qInc / qBase) * 100 : 0;
+        const passThrough = dMfg > 0 ? (dTrade / dMfg) * 100 : 0;
+
+        const mcuReg = pReg - vc;
+        const pPromo = pReg - dMfg;
+        const mcuPromo = pPromo - vc;
+
+        const contribBase = qBase * mcuReg;
+        const qTotBE = mcuPromo > 0 ? (contribBase + fMkt) / mcuPromo : 0;
+        const qIncBE = qTotBE - qBase;
+        const beLiftPct = qBase > 0 ? (qIncBE / qBase) * 100 : 0;
+
+        const contribPromoReal = (qTot * mcuPromo) - fMkt;
+        const netPromoProfit = contribPromoReal - contribBase;
+
+        document.getElementById('k_lift').textContent = (liftPct >= 0 ? '+' : '') + liftPct.toFixed(1) + '%';
+        document.getElementById('k_belift').textContent = '+' + beLiftPct.toFixed(1) + '%';
+        document.getElementById('k_pt').textContent = passThrough.toFixed(1) + '%';
+        document.getElementById('k_pnet').textContent = (netPromoProfit >= 0 ? '+$' : '-$') + Math.round(Math.abs(netPromoProfit) / 1000) + 'K';
+
+        const tbody = document.getElementById('promo_tbody');
+        tbody.innerHTML = '';
+
+        const rows = [
+            { name: "Ventas Línea Base (Contrafactual)", form: "Q_base × MCU_reg", u: "$" + mcuReg.toFixed(2), t: contribBase, st: "Ventas Sin Descuento" },
+            { name: "Margen Cedido en Línea Base", form: "-Q_base × Descuento", u: "-$" + dMfg.toFixed(2), t: -(qBase * dMfg), st: "Subsidio Innecesario" },
+            { name: "Margen Ganado por Volumen Lift", form: "+Q_inc × MCU_promo", u: "$" + mcuPromo.toFixed(2), t: (qInc * mcuPromo), st: "Tracción Promocional" },
+            { name: "Inversión Publicitaria y POP", form: "Costos Fijos Promo", u: "-", t: -fMkt, st: "Gasto de Activación" },
+            { name: "Beneficio Neto Creado por la Promo", form: "Lift Gain - Base Loss - Gasto", u: "-", t: netPromoProfit, st: netPromoProfit >= 0 ? "PROMOCIÓN RENTABLE" : "DESTRUCCIÓN MARGEN" }
+        ];
+
+        rows.forEach(r => {
+            const isProfit = r.name.includes("Beneficio Neto");
+            const tr = document.createElement('tr');
+            let bg = isProfit ? (r.t >= 0 ? "#DCFCE7" : "#FEE2E2") : "#F8FAFC";
+            let fg = isProfit ? (r.t >= 0 ? "#15803D" : "#B91C1C") : "#1E293B";
+
+            tr.innerHTML = `
+                <td style="font-weight:${isProfit ? 'bold' : 'normal'};">${r.name}</td>
+                <td><code>${r.form}</code></td>
+                <td>${r.u}</td>
+                <td style="font-weight:bold; color:${r.t >= 0 ? 'var(--accent)' : 'var(--danger)'};">$${Math.round(r.t).toLocaleString()}</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${r.st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

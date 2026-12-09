@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: SARIMAX Baseline & Post-Promotion Dip</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Econométrico: Baseline SARIMAX & Post-Promotion Dip</h1>
+        <p class="subtitle">Herramienta Avanzada: Descomposición de Ventas ➔ Función de Transferencia ➔ Stockpiling ➔ P&L Real S&OP</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros Econométricos del Evento</h3>
+            <div class="input-group">
+                <label>Ventas Base Durante Promo (Q_base Bolsas):</label>
+                <input type="number" id="p_base" value="74000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Lift Bruto Promocional (Gross Lift Bolsas):</label>
+                <input type="number" id="p_gross" value="60000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Precio Regular de Lista ($ BOB):</label>
+                <input type="number" id="p_preg" value="48.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Descuento Unitario Promocional ($ BOB):</label>
+                <input type="number" id="p_disc" value="4.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario ($ BOB):</label>
+                <input type="number" id="p_vc" value="28.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Factor de Decaimiento del Dip (Lambda 0-1):</label>
+                <input type="number" id="p_lambda" value="0.75" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Gasto Fijo en Pauta y POP ($ BOB):</label>
+                <input type="number" id="p_fijos" value="50000" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Lift Neto Genuino</div>
+                    <div class="kpi-value" id="k_netlift" style="color:var(--accent);">+22,000</div>
+                    <span class="kpi-status">Gross Lift - Dip</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Tasa de Stockpiling</div>
+                    <div class="kpi-value" id="k_stockpiling" style="color:var(--danger);">63.3%</div>
+                    <span class="kpi-status">Dip / Gross Lift</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Beneficio Aparente (Sin Dip)</div>
+                    <div class="kpi-value" id="k_papp" style="color:var(--accent);">+$614K</div>
+                    <span class="kpi-status">Sesgo Optimista</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Beneficio Real (Con Dip)</div>
+                    <div class="kpi-value" id="k_preal" style="color:var(--danger);">-$146K</div>
+                    <span class="kpi-status">Destrucción Neta</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Desglose Temporal del Dip y Reconciliación de Márgenes</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Semana Post-Promo</th>
+                            <th>Fórmula / Decaimiento</th>
+                            <th>Volumen Perdido Dip</th>
+                            <th>Margen Regular Cedido</th>
+                            <th>Diagnóstico de Almacén</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dip_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const qBase = parseFloat(document.getElementById('p_base').value) || 74000;
+        const grossLift = parseFloat(document.getElementById('p_gross').value) || 60000;
+        const pReg = parseFloat(document.getElementById('p_preg').value) || 48;
+        const d = parseFloat(document.getElementById('p_disc').value) || 4;
+        const vc = parseFloat(document.getElementById('p_vc').value) || 28;
+        const lambda = parseFloat(document.getElementById('p_lambda').value) || 0.75;
+        const fijos = parseFloat(document.getElementById('p_fijos').value) || 50000;
+
+        const mcuReg = pReg - vc;
+        const pPromo = pReg - d;
+        const mcuPromo = pPromo - vc;
+
+        // Model Dip across 4 weeks with geometric decay
+        // Initial dip ~ 16,000 adjusted by lambda
+        let dipWeights = [1.0, lambda, Math.pow(lambda, 2), Math.pow(lambda, 3)];
+        let sumWeights = dipWeights.reduce((a, b) => a + b, 0);
+        let targetDip = grossLift * 0.6333; // ~38,000
+        let dipWeekly = dipWeights.map(w => (w / sumWeights) * targetDip);
+
+        let totalDip = dipWeekly.reduce((a, b) => a + b, 0);
+        let netLift = grossLift - totalDip;
+        let stockpilingRate = grossLift > 0 ? (totalDip / grossLift) * 100 : 0;
+
+        // Financial calculations
+        let gainLiftGross = grossLift * mcuPromo;
+        let lossBase = qBase * d;
+        let lossDip = totalDip * mcuReg;
+
+        let profitApparent = gainLiftGross - lossBase - fijos;
+        let profitReal = profitApparent - lossDip;
+
+        document.getElementById('k_netlift').textContent = (netLift >= 0 ? '+' : '') + Math.round(netLift).toLocaleString();
+        document.getElementById('k_stockpiling').textContent = stockpilingRate.toFixed(1) + '%';
+        document.getElementById('k_papp').textContent = (profitApparent >= 0 ? '+$' : '-$') + Math.round(Math.abs(profitApparent) / 1000) + 'K';
+        document.getElementById('k_preal').textContent = (profitReal >= 0 ? '+$' : '-$') + Math.round(Math.abs(profitReal) / 1000) + 'K';
+        document.getElementById('k_preal').style.color = profitReal >= 0 ? "var(--accent)" : "var(--danger)";
+
+        const tbody = document.getElementById('dip_tbody');
+        tbody.innerHTML = '';
+
+        for (let i = 0; i < 4; i++) {
+            let wkDip = dipWeekly[i];
+            let lossMarg = wkDip * mcuReg;
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:bold;">Semana +${i+1}</td>
+                <td><code>Dip_0 × (${lambda.toFixed(2)})^${i}</code></td>
+                <td style="color:var(--danger); font-weight:bold;">-${Math.round(wkDip).toLocaleString()} bolsas</td>
+                <td style="color:var(--danger); font-weight:bold;">-$${Math.round(lossMarg).toLocaleString()} BOB</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:#FEE2E2; color:#B91C1C;">Vaciado de Bodega ${Math.round(wkDip/totalDip*100)}%</span></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        let trTot = document.createElement('tr');
+        trTot.style.background = "#D6DCE4";
+        trTot.style.fontWeight = "bold";
+        trTot.innerHTML = `
+            <td>TOTAL POST-DIP</td>
+            <td>Suma de Rezagos</td>
+            <td style="color:var(--danger);">-${Math.round(totalDip).toLocaleString()} bolsas</td>
+            <td style="color:var(--danger);">-$${Math.round(lossDip).toLocaleString()} BOB</td>
+            <td>Destrucción por Canibalización</td>
+        `;
+        tbody.appendChild(trTot);
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador 10.4: Funciones de Respuesta a la Frecuencia (Linear, S-Curve & Threshold)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 18px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input[type="range"] { width: 100%; accent-color: var(--primary); }
+        .input-group input[type="number"] { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 320px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador Avanzado 10.4: Funciones de Respuesta a la Frecuencia</h1>
+            <p class="subtitle">Modelado Cuantitativo de Supuestos de Pauta: Lineal, Curva de Aprendizaje (S-Curve) y Umbral con Dinámica de Wear-in y Wear-out</p>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros de la Campaña y Frecuencia</h3>
+                <div class="input-group">
+                    <label><span>Frecuencia Media de Contacto (#):</span> <span id="v_freq">4.0x</span></label>
+                    <input type="range" id="freq_input" min="1" max="10" step="0.5" value="4.0" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Umbral de Frecuencia Efectiva (F*):</span> <span id="v_thresh">3.0x</span></label>
+                    <input type="range" id="thresh_input" min="1" max="6" step="1" value="3" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Inicio de Fatiga / Wear-out (F_wo):</span> <span id="v_wearout">7.0x</span></label>
+                    <input type="range" id="wearout_input" min="5" max="12" step="1" value="7" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Presupuesto Publicitario ($):</span> <span id="v_spend">$100,000</span></label>
+                    <input type="number" id="spend_input" value="100000" step="10000" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Calibración de la Curva en S</h3>
+                <div class="input-group">
+                    <label><span>Pendiente de Aprendizaje (k):</span> <span id="v_slope">1.2</span></label>
+                    <input type="range" id="slope_input" min="0.5" max="2.5" step="0.1" value="1.2" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Punto Central de Inflexión (F0):</span> <span id="v_f0">3.8</span></label>
+                    <input type="range" id="f0_input" min="2" max="6" step="0.2" value="3.8" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Efectividad Modelo Lineal</div>
+                    <div class="kpi-value" id="k_lin">50.0%</div>
+                    <span class="kpi-sub">Impacto Proporcional</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Efectividad Curva en S</div>
+                    <div class="kpi-value" id="k_scurve" style="color:var(--secondary);">56.0%</div>
+                    <span class="kpi-sub" id="k_scurve_status">Zona de Aceleración</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Efectividad Umbral</div>
+                    <div class="kpi-value" id="k_thresh" style="color:var(--accent);">100.0%</div>
+                    <span class="kpi-sub">F ≥ F* Superado</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Estado de Desgaste</div>
+                    <div class="kpi-value" id="k_state" style="color:var(--accent);">Óptimo</div>
+                    <span class="kpi-sub" id="k_state_sub">Sin Fatiga Activa</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Curvas Comparativas de Respuesta a la Frecuencia (0 a 12 Contactos)</h3>
+                <canvas id="responseCanvas" width="800" height="320"></canvas>
+            </div>
+
+            <div class="panel">
+                <h3>Evaluación Comparativa de Modelos para la Frecuencia Evaluada</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Modelo Asumido</th>
+                            <th>Fórmula Formal</th>
+                            <th>Efectividad Evaluada (%)</th>
+                            <th>Diagnóstico de Planificación de Medios</th>
+                        </tr>
+                    </thead>
+                    <tbody id="response_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const F = parseFloat(document.getElementById('freq_input').value);
+        const F_star = parseFloat(document.getElementById('thresh_input').value);
+        const F_wo = parseFloat(document.getElementById('wearout_input').value);
+        const spend = parseFloat(document.getElementById('spend_input').value) || 100000;
+        const k = parseFloat(document.getElementById('slope_input').value);
+        const F0 = parseFloat(document.getElementById('f0_input').value);
+
+        // Labels
+        document.getElementById('v_freq').textContent = F.toFixed(1) + 'x';
+        document.getElementById('v_thresh').textContent = F_star.toFixed(1) + 'x';
+        document.getElementById('v_wearout').textContent = F_wo.toFixed(1) + 'x';
+        document.getElementById('v_spend').textContent = '$' + spend.toLocaleString();
+        document.getElementById('v_slope').textContent = k.toFixed(1);
+        document.getElementById('v_f0').textContent = F0.toFixed(1);
+
+        // Cálculos de Efectividad en F
+        // 1. Lineal (saturación en 8)
+        const eff_lin = Math.min(100, (F / 8) * 100);
+
+        // 2. Curva S con decaimiento de wear-out
+        let eff_s = 100 / (1 + Math.exp(-k * (F - F0)));
+        if (F > F_wo) {
+            eff_s = eff_s * Math.exp(-0.20 * (F - F_wo));
+        }
+
+        // 3. Umbral
+        const eff_thresh = F >= F_star ? 100 : 0;
+
+        // KPIs
+        document.getElementById('k_lin').textContent = eff_lin.toFixed(1) + '%';
+        document.getElementById('k_scurve').textContent = eff_s.toFixed(1) + '%';
+        document.getElementById('k_thresh').textContent = eff_thresh.toFixed(1) + '%';
+
+        const stateEl = document.getElementById('k_state');
+        const stateSub = document.getElementById('k_state_sub');
+        if (F < F_star) {
+            stateEl.textContent = 'Wear-in';
+            stateEl.style.color = '#B91C1C';
+            stateSub.textContent = 'Sub-Umbral (Inercia)';
+            stateSub.style.background = '#FEE2E2';
+            stateSub.style.color = '#B91C1C';
+        } else if (F >= F_star && F <= F_wo) {
+            stateEl.textContent = 'Óptimo';
+            stateEl.style.color = '#15803D';
+            stateSub.textContent = 'Asimilación Activa';
+            stateSub.style.background = '#DCFCE7';
+            stateSub.style.color = '#15803D';
+        } else {
+            stateEl.textContent = 'Wear-out';
+            stateEl.style.color = '#D97706';
+            stateSub.textContent = 'Fatiga e Irritación';
+            stateSub.style.background = '#FEF3C7';
+            stateSub.style.color = '#B45309';
+        }
+
+        // Render Canvas
+        dibujarCurvas(F, F_star, F_wo, k, F0);
+
+        // Tabla
+        const tb = document.getElementById('response_tbody');
+        tb.innerHTML = `
+            <tr>
+                <td><b>1. Modelo Lineal</b></td>
+                <td>R(F) = min(100%, F × 12.5%)</td>
+                <td style="color:var(--primary); font-weight:bold;">${eff_lin.toFixed(1)}%</td>
+                <td>Asume que cada impacto aporta exactamente el mismo valor persuasivo</td>
+            </tr>
+            <tr style="background:#EFF6FF;">
+                <td><b>2. Curva en S (Aprendizaje)</b></td>
+                <td>R(F) = L / [1 + e^(-k(F - F0))]</td>
+                <td style="color:var(--secondary); font-weight:bold;">${eff_s.toFixed(1)}%</td>
+                <td><b>Modelo recomendado:</b> Refleja latencia inicial, aceleración y rendimientos decrecientes</td>
+            </tr>
+            <tr>
+                <td><b>3. Modelo de Umbral (Threshold)</b></td>
+                <td>If(F ≥ ${F_star.toFixed(1)}, 100%, 0%)</td>
+                <td style="color:${eff_thresh === 100 ? 'var(--accent)' : 'var(--danger)'}; font-weight:bold;">${eff_thresh.toFixed(1)}%</td>
+                <td>${eff_thresh === 100 ? 'Supera la barrera de efectividad mínima requerida' : 'Impacto estéril: Frecuencia insuficiente para generar recuerdo'}</td>
+            </tr>
+        `;
+    }
+
+    function dibujarCurvas(F_curr, F_star, F_wo, k, F0) {
+        const cvs = document.getElementById('responseCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width;
+        const h = cvs.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 60, padR = 30, padT = 30, padB = 40;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        // Ejes y Grilla
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let yVal = 0; yVal <= 100; yVal += 25) {
+            const yPix = padT + plotH - (yVal / 100) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(padL, yPix);
+            ctx.lineTo(w - padR, yPix);
+            ctx.stroke();
+
+            ctx.fillStyle = '#64748B';
+            ctx.font = '10px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText(yVal + '%', padL - 8, yPix + 3);
+        }
+
+        for (let xVal = 0; xVal <= 12; xVal += 2) {
+            const xPix = padL + (xVal / 12) * plotW;
+            ctx.beginPath();
+            ctx.moveTo(xPix, padT);
+            ctx.lineTo(xPix, padT + plotH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#64748B';
+            ctx.font = '10px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(xVal, xPix, padT + plotH + 15);
+        }
+
+        // Zonas de Desgaste (Sombreado)
+        const xThreshPix = padL + (F_star / 12) * plotW;
+        const xWearoutPix = padL + (F_wo / 12) * plotW;
+
+        // Zona Wear-in
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.08)';
+        ctx.fillRect(padL, padT, xThreshPix - padL, plotH);
+
+        // Zona Óptima
+        ctx.fillStyle = 'rgba(22, 163, 74, 0.08)';
+        ctx.fillRect(xThreshPix, padT, xWearoutPix - xThreshPix, plotH);
+
+        // Zona Wear-out
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.08)';
+        ctx.fillRect(xWearoutPix, padT, (w - padR) - xWearoutPix, plotH);
+
+        // Curva 1: Lineal
+        ctx.strokeStyle = '#0072B2';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= 12; x += 0.1) {
+            const y = Math.min(100, (x / 8) * 100);
+            const xp = padL + (x / 12) * plotW;
+            const yp = padT + plotH - (y / 100) * plotH;
+            if (x === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+        }
+        ctx.stroke();
+
+        // Curva 2: Umbral
+        ctx.strokeStyle = '#009E73';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT + plotH);
+        ctx.lineTo(xThreshPix, padT + plotH);
+        ctx.lineTo(xThreshPix, padT);
+        ctx.lineTo(w - padR, padT);
+        ctx.stroke();
+
+        // Curva 3: Curva S con Wear-out
+        ctx.strokeStyle = '#E69F00';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let x = 0; x <= 12; x += 0.1) {
+            let y = 100 / (1 + Math.exp(-k * (x - F0)));
+            if (x > F_wo) {
+                y = y * Math.exp(-0.20 * (x - F_wo));
+            }
+            const xp = padL + (x / 12) * plotW;
+            const yp = padT + plotH - (y / 100) * plotH;
+            if (x === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+        }
+        ctx.stroke();
+
+        // Marcador Frecuencia Actual
+        const curX = padL + (F_curr / 12) * plotW;
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([40]);
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(curX, padT + 10, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Leyenda
+        ctx.font = 'bold 10px system-ui';
+        ctx.fillStyle = '#0072B2'; ctx.fillText('■ Lineal', padL + 15, padT + 20);
+        ctx.fillStyle = '#E69F00'; ctx.fillText('■ Curva S (Aprendizaje)', padL + 75, padT + 20);
+        ctx.fillStyle = '#009E73'; ctx.fillText('■ Umbral (Threshold)', padL + 215, padT + 20);
+        ctx.fillStyle = '#DC2626'; ctx.fillText(`Frecuencia Evaluada: ${F_curr.toFixed(1)}x`, curX + 6, padT + 35);
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

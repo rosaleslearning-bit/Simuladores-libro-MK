@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Avanzado 10.1: Átomos de Medios (GRPs vs. TRPs)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 13px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Avanzado 10.1: Átomos de Medios (GRPs vs. TRPs)</h1>
+        <p class="subtitle">Herramienta de Planificación Cuantitativa: Cálculo de Impresiones, Ratings, Isocurvas de Contacto, Afinidad y Desperdicio</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros Poblacionales y Target</h3>
+                <div class="input-group">
+                    <label>Población Total Universo (# personas):</label>
+                    <input type="number" id="pop_total" value="2500000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Población Objetivo / Target (# personas):</label>
+                    <input type="number" id="pop_target" value="250000" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Vehículo 1: Televisión Regional (Masiva)</h3>
+                <div class="input-group">
+                    <label>Número de Inserciones / Spots (#):</label>
+                    <input type="number" id="v1_spots" value="20" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Rating Población General (% por spot):</label>
+                    <input type="number" id="v1_r_gen" value="6.0" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Rating Grupo Target (% por spot):</label>
+                    <input type="number" id="v1_r_tar" value="3.0" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Inversión Total Vehículo 1 ($):</label>
+                    <input type="number" id="v1_cost" value="60000" step="5000" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>3. Vehículo 2: Radio Especializada</h3>
+                <div class="input-group">
+                    <label>Número de Inserciones / Cuñas (#):</label>
+                    <input type="number" id="v2_spots" value="40" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Rating Población General (% por cuña):</label>
+                    <input type="number" id="v2_r_gen" value="1.0" step="0.2" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Rating Grupo Target (% por cuña):</label>
+                    <input type="number" id="v2_r_tar" value="8.0" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Inversión Total Vehículo 2 ($):</label>
+                    <input type="number" id="v2_cost" value="24000" step="2000" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Gross Rating Points</div>
+                    <div class="kpi-value" id="k_grp">160 GRPs</div>
+                    <span class="kpi-status">4.0M Impresiones</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Target Rating Points</div>
+                    <div class="kpi-value" id="k_trp" style="color:var(--secondary);">380 TRPs</div>
+                    <span class="kpi-status">950K Impresiones Target</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Índice Afinidad Global</div>
+                    <div class="kpi-value" id="k_afi" style="color:var(--accent);">237.5%</div>
+                    <span class="kpi-status">Alta Concentración</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Desperdicio de Presupuesto</div>
+                    <div class="kpi-value" id="k_waste" style="color:var(--danger);">35.7%</div>
+                    <span class="kpi-status">$30.000 No Target</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Comparativa de Eficiencia: Medios Individuales vs. Plan Consolidado</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Vehículo de Medios</th>
+                            <th>Inversión ($)</th>
+                            <th>GRPs Brutos</th>
+                            <th>TRPs Target</th>
+                            <th>Afinidad (AFI %)</th>
+                            <th>CPP Nominal ($)</th>
+                            <th>CPRP Target ($)</th>
+                            <th>Desperdicio (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="med_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h3>Descomposición de Alcance y Frecuencia (Auditoría Desduplicada)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dimensión de Medición</th>
+                            <th>Población Definida</th>
+                            <th>Impresiones Generadas</th>
+                            <th>Alcance Neto (#)</th>
+                            <th>Alcance Neto (%)</th>
+                            <th>Frecuencia Promedio (#)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rf_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const popTot = parseFloat(document.getElementById('pop_total').value) || 2500000;
+        const popTar = parseFloat(document.getElementById('pop_target').value) || 250000;
+
+        const v1Spots = parseFloat(document.getElementById('v1_spots').value) || 20;
+        const v1RGen = parseFloat(document.getElementById('v1_r_gen').value) || 6.0;
+        const v1RTar = parseFloat(document.getElementById('v1_r_tar').value) || 3.0;
+        const v1Cost = parseFloat(document.getElementById('v1_cost').value) || 60000;
+
+        const v2Spots = parseFloat(document.getElementById('v2_spots').value) || 40;
+        const v2RGen = parseFloat(document.getElementById('v2_r_gen').value) || 1.0;
+        const v2RTar = parseFloat(document.getElementById('v2_r_tar').value) || 8.0;
+        const v2Cost = parseFloat(document.getElementById('v2_cost').value) || 24000;
+
+        // V1 Calculations
+        const v1Grp = v1Spots * v1RGen;
+        const v1Trp = v1Spots * v1RTar;
+        const v1Afi = v1Grp > 0 ? (v1Trp / v1Grp) * 100 : 0;
+        const v1Cpp = v1Grp > 0 ? v1Cost / v1Grp : 0;
+        const v1Cprp = v1Trp > 0 ? v1Cost / v1Trp : 0;
+        const v1Waste = Math.max(0, 100 - v1Afi);
+
+        // V2 Calculations
+        const v2Grp = v2Spots * v2RGen;
+        const v2Trp = v2Spots * v2RTar;
+        const v2Afi = v2Grp > 0 ? (v2Trp / v2Grp) * 100 : 0;
+        const v2Cpp = v2Grp > 0 ? v2Cost / v2Grp : 0;
+        const v2Cprp = v2Trp > 0 ? v2Cost / v2Trp : 0;
+        const v2Waste = Math.max(0, 100 - (v2Afi > 100 ? 100 : v2Afi));
+
+        // Total Plan
+        const totCost = v1Cost + v2Cost;
+        const totGrp = v1Grp + v2Grp;
+        const totTrp = v1Trp + v2Trp;
+        const totAfi = totGrp > 0 ? (totTrp / totGrp) * 100 : 0;
+        const totCpp = totGrp > 0 ? totCost / totGrp : 0;
+        const totCprp = totTrp > 0 ? totCost / totTrp : 0;
+
+        const totImprGen = popTot * (totGrp / 100);
+        const totImprTar = popTar * (totTrp / 100);
+
+        // Simulated reach assuming 40% in gen, 60% in target
+        const reachGenCount = 1000000;
+        const reachTarCount = 150000;
+        const reachGenPct = (reachGenCount / popTot) * 100;
+        const reachTarPct = (reachTarCount / popTar) * 100;
+        const freqGen = reachGenCount > 0 ? totImprGen / reachGenCount : 0;
+        const freqTar = reachTarCount > 0 ? totImprTar / reachTarCount : 0;
+
+        const wastePctBudget = totCost > 0 ? ((v1Cost * (v1Waste/100)) / totCost) * 100 : 0;
+
+        // Update KPIs
+        document.getElementById('k_grp').textContent = totGrp.toFixed(0) + ' GRPs';
+        document.getElementById('k_trp').textContent = totTrp.toFixed(0) + ' TRPs';
+        document.getElementById('k_afi').textContent = totAfi.toFixed(1) + '%';
+        document.getElementById('k_waste').textContent = wastePctBudget.toFixed(1) + '%';
+
+        // Table Medios
+        const mBody = document.getElementById('med_tbody');
+        mBody.innerHTML = `
+            <tr>
+                <td><b>1. Televisión Abierta (Masiva)</b></td>
+                <td>$${v1Cost.toLocaleString()}</td>
+                <td>${v1Grp.toFixed(1)}</td>
+                <td style="color:var(--secondary); font-weight:bold;">${v1Trp.toFixed(1)}</td>
+                <td style="color:${v1Afi >= 100 ? 'var(--accent)' : 'var(--danger)'}; font-weight:bold;">${v1Afi.toFixed(1)}%</td>
+                <td>$${v1Cpp.toFixed(2)}</td>
+                <td style="color:var(--danger); font-weight:bold;">$${v1Cprp.toFixed(2)}</td>
+                <td style="color:var(--danger);">${v1Waste.toFixed(1)}%</td>
+            </tr>
+            <tr>
+                <td><b>2. Radio Especializada (Técnica)</b></td>
+                <td>$${v2Cost.toLocaleString()}</td>
+                <td>${v2Grp.toFixed(1)}</td>
+                <td style="color:var(--secondary); font-weight:bold;">${v2Trp.toFixed(1)}</td>
+                <td style="color:var(--accent); font-weight:bold;">${v2Afi.toFixed(1)}%</td>
+                <td>$${v2Cpp.toFixed(2)}</td>
+                <td style="color:var(--accent); font-weight:bold;">$${v2Cprp.toFixed(2)}</td>
+                <td style="color:var(--accent);">${v2Waste.toFixed(1)}%</td>
+            </tr>
+            <tr style="background:#EFF6FF; font-weight:bold;">
+                <td>TOTAL PLAN CONSOLIDADO</td>
+                <td>$${totCost.toLocaleString()}</td>
+                <td>${totGrp.toFixed(1)} GRPs</td>
+                <td style="color:var(--secondary);">${totTrp.toFixed(1)} TRPs</td>
+                <td style="color:var(--accent);">${totAfi.toFixed(1)}%</td>
+                <td>$${totCpp.toFixed(2)}</td>
+                <td style="color:var(--secondary);">$${totCprp.toFixed(2)}</td>
+                <td>${wastePctBudget.toFixed(1)}%</td>
+            </tr>
+        `;
+
+        // Table Reach/Freq
+        const rfBody = document.getElementById('rf_tbody');
+        rfBody.innerHTML = `
+            <tr>
+                <td><b>Población General (Mundo GRP)</b></td>
+                <td>${popTot.toLocaleString()} pers.</td>
+                <td>${totImprGen.toLocaleString()} OTS</td>
+                <td>${reachGenCount.toLocaleString()}</td>
+                <td style="font-weight:bold;">${reachGenPct.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:var(--primary);">${freqGen.toFixed(2)}x</td>
+            </tr>
+            <tr style="background:#F0FDF4;">
+                <td><b>Audiencia Objetivo (Mundo TRP)</b></td>
+                <td>${popTar.toLocaleString()} técnicos</td>
+                <td>${totImprTar.toLocaleString()} OTS útiles</td>
+                <td>${reachTarCount.toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--accent);">${reachTarPct.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:var(--accent);">${freqTar.toFixed(2)}x</td>
+            </tr>
+        `;
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

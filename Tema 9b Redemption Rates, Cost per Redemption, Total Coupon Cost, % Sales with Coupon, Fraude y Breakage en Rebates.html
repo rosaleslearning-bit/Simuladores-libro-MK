@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Economía de Cupones, Breakage y Rentabilidad 9.2</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 13px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Avanzado 9.2: Redención, Costos de Cupones y Breakage en Rebates</h1>
+        <p class="subtitle">Herramienta Cuantitativa de Trade Analytics: Fórmulas de Farris et al., Fricción de Canje y Auditoría de P&L Incremental</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros de Cupones Minoristas</h3>
+                <div class="input-group">
+                    <label>Cupones Distribuidos (#):</label>
+                    <input type="number" id="c_dist" value="300000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Cupones Canjeados (#):</label>
+                    <input type="number" id="c_redem" value="15000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Valor Facial del Cupón ($):</label>
+                    <input type="number" id="c_face" value="3.50" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Cargos de Procesamiento ($ handling):</label>
+                    <input type="number" id="c_proc" value="0.35" step="0.05" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Costos Fijos Impresión y Pauta ($):</label>
+                    <input type="number" id="c_fijos" value="45000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa de Fraude / Mal-redención (%):</label>
+                    <input type="number" id="c_fraud" value="6.0" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Proporción Canje en Clientes Base (%):</label>
+                    <input type="number" id="c_pbase" value="70.0" step="5" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Parámetros de Mail-in Rebates</h3>
+                <div class="input-group">
+                    <label>Unidades Elegibles Vendidas (#):</label>
+                    <input type="number" id="r_units" value="50000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Valor Facial del Rebate ($ / unidad):</label>
+                    <input type="number" id="r_face" value="5.00" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa de Rotura / Breakage (% no reclaman):</label>
+                    <input type="number" id="r_break" value="42.0" step="1" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Costo de Emisión de Cheque ($):</label>
+                    <input type="number" id="r_check" value="0.80" step="0.1" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Coupon Redemption Rate</div>
+                    <div class="kpi-value" id="k_crr">5.00%</div>
+                    <span class="kpi-status">Canjeados / Distribuidos</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Total Cost per Redemption</div>
+                    <div class="kpi-value" id="k_tcpr" style="color:var(--danger);">$6.85</div>
+                    <span class="kpi-status">Incluye Costos Fijos</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen Retenido Breakage</div>
+                    <div class="kpi-value" id="k_mbreak" style="color:var(--accent);">$105K</div>
+                    <span class="kpi-status">No-Canje en Rebates</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">P&L Neto Campaña Cupones</div>
+                    <div class="kpi-value" id="k_pnet" style="color:var(--danger);">-$59.5K</div>
+                    <span class="kpi-status">La Trampa de Base</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Descomposición Financiera del Programa de Cupones (Fórmulas 9.2)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Métrica Canónica</th>
+                            <th>Fórmula Formal</th>
+                            <th>Valor Calculado</th>
+                            <th>Interpretación Financiera</th>
+                        </tr>
+                    </thead>
+                    <tbody id="c_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h3>Descomposición y Economía de Mail-in Rebates</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Métrica de Rebate</th>
+                            <th>Fórmula Formal</th>
+                            <th>Valor Calculado</th>
+                            <th>Impacto Contable</th>
+                        </tr>
+                    </thead>
+                    <tbody id="r_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const cDist = parseFloat(document.getElementById('c_dist').value) || 300000;
+        const cRedem = parseFloat(document.getElementById('c_redem').value) || 15000;
+        const cFace = parseFloat(document.getElementById('c_face').value) || 3.50;
+        const cProc = parseFloat(document.getElementById('c_proc').value) || 0.35;
+        const cFijos = parseFloat(document.getElementById('c_fijos').value) || 45000;
+        const cFraud = (parseFloat(document.getElementById('c_fraud').value) || 6.0) / 100;
+        const cPBase = (parseFloat(document.getElementById('c_pbase').value) || 70.0) / 100;
+
+        const rUnits = parseFloat(document.getElementById('r_units').value) || 50000;
+        const rFace = parseFloat(document.getElementById('r_face').value) || 5.00;
+        const rBreak = (parseFloat(document.getElementById('r_break').value) || 42.0) / 100;
+        const rCheck = parseFloat(document.getElementById('r_check').value) || 0.80;
+
+        // Cupones
+        const crr = cDist > 0 ? (cRedem / cDist) * 100 : 0;
+        const cpr = cFace + cProc;
+        const totalCouponCost = (cRedem * cpr) + cFijos;
+        const totalCostPerRedem = cRedem > 0 ? (totalCouponCost / cRedem) : 0;
+
+        // Auditoria P&L Cupones (asumiendo 120,000 unidades totales, P=30, VC=18, MCU_promo=8.15)
+        const qFraud = cRedem * cFraud;
+        const qLegit = cRedem - qFraud;
+        const qBaseCanje = qLegit * cPBase;
+        const qLiftCanje = qLegit - qBaseCanje;
+
+        const gainLift = qLiftCanje * 8.15;
+        const lossBase = qBaseCanje * cFace;
+        const lossHandlingBase = qBaseCanje * cProc;
+        const lossFraud = qFraud * cpr;
+        const netCouponProfit = gainLift - lossBase - lossHandlingBase - lossFraud - cFijos;
+
+        // Rebates
+        const rRedemRate = (1 - rBreak) * 100;
+        const rUnitsClaimed = rUnits * (1 - rBreak);
+        const rUnitsBreakage = rUnits * rBreak;
+        const retainedBreakage = rUnitsBreakage * rFace;
+
+        // Actualizar KPIs
+        document.getElementById('k_crr').textContent = crr.toFixed(2) + '%';
+        document.getElementById('k_tcpr').textContent = '$' + totalCostPerRedem.toFixed(2);
+        document.getElementById('k_mbreak').textContent = '$' + Math.round(retainedBreakage / 1000) + 'K';
+        document.getElementById('k_pnet').textContent = (netCouponProfit >= 0 ? '+$' : '-$') + Math.round(Math.abs(netCouponProfit) / 1000) + 'K';
+        document.getElementById('k_pnet').style.color = netCouponProfit >= 0 ? "var(--accent)" : "var(--danger)";
+
+        // Tabla Cupones
+        const cTbody = document.getElementById('c_tbody');
+        cTbody.innerHTML = `
+            <tr>
+                <td><b>Coupon Redemption Rate</b></td>
+                <td><code>Canjeados / Distribuidos</code></td>
+                <td style="font-weight:bold; color:var(--primary);">${crr.toFixed(2)}%</td>
+                <td>Proporción de alcance activo</td>
+            </tr>
+            <tr>
+                <td><b>Cost per Redemption (CPR)</b></td>
+                <td><code>Face Amount + Charges</code></td>
+                <td style="font-weight:bold;">$${cpr.toFixed(2)}</td>
+                <td>Costo variable directo por canje</td>
+            </tr>
+            <tr>
+                <td><b>Total Coupon Cost</b></td>
+                <td><code>(Canjeados × CPR) + Fijos</code></td>
+                <td style="font-weight:bold; color:var(--danger);">$${Math.round(totalCouponCost).toLocaleString()}</td>
+                <td>Inversión total del fabricante</td>
+            </tr>
+            <tr>
+                <td><b>Total Cost per Redemption</b></td>
+                <td><code>Total Cost / Canjeados</code></td>
+                <td style="font-weight:bold; color:var(--danger);">$${totalCostPerRedem.toFixed(2)}</td>
+                <td>Costo real unitario prorrateado</td>
+            </tr>
+            <tr>
+                <td><b>Pérdida por Fraude (Mal-redención)</b></td>
+                <td><code>Q_fraude × CPR</code></td>
+                <td style="color:var(--danger); font-weight:bold;">-$${Math.round(lossFraud).toLocaleString()}</td>
+                <td>Cupones cobrados sin venta</td>
+            </tr>
+            <tr>
+                <td><b>Subsidio en Línea Base</b></td>
+                <td><code>Q_base × Face Amount</code></td>
+                <td style="color:var(--danger); font-weight:bold;">-$${Math.round(lossBase).toLocaleString()}</td>
+                <td>Canibalización de clientes leales</td>
+            </tr>
+            <tr>
+                <td><b>Margen Ganado por Lift</b></td>
+                <td><code>Q_lift × MCU_promo</code></td>
+                <td style="color:var(--accent); font-weight:bold;">+$${Math.round(gainLift).toLocaleString()}</td>
+                <td>Contribución de demanda nueva</td>
+            </tr>
+        `;
+
+        // Tabla Rebates
+        const rTbody = document.getElementById('r_tbody');
+        rTbody.innerHTML = `
+            <tr>
+                <td><b>Rebate Redemption Rate</b></td>
+                <td><code>Reclamados / Elegibles</code></td>
+                <td style="font-weight:bold; color:var(--primary);">${rRedemRate.toFixed(1)}%</td>
+                <td>Tasa efectiva de solicitud</td>
+            </tr>
+            <tr>
+                <td><b>Breakage Rate (%)</b></td>
+                <td><code>100% - Redemption Rate</code></td>
+                <td style="font-weight:bold; color:var(--accent);">${(rBreak * 100).toFixed(1)}%</td>
+                <td>Compradores que no reclaman</td>
+            </tr>
+            <tr>
+                <td><b>Unidades con Breakage</b></td>
+                <td><code>Unidades × Breakage %</code></td>
+                <td style="font-weight:bold;">${Math.round(rUnitsBreakage).toLocaleString()} unidades</td>
+                <td>Ventas a precio pleno de lista</td>
+            </tr>
+            <tr>
+                <td><b>Margen Retenido por Breakage</b></td>
+                <td><code>Unidades Breakage × Face Value</code></td>
+                <td style="font-weight:bold; color:var(--accent);">+$${Math.round(retainedBreakage).toLocaleString()}</td>
+                <td>Ganancia pura sin desembolso</td>
+            </tr>
+        `;
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

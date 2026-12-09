@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Precio de Reserva (WTP) y Percent Good Value</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Precios de Reserva (WTP) y % Good Value</h1>
+        <p class="subtitle">Herramienta de Pricing Analytics: MRP ➔ MWB ➔ Percent Good Value ➔ Excedente del Consumidor & Contribución</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Demanda y Valoración</h3>
+            <div class="input-group">
+                <label>Precio Máximo de Reserva (MRP $ BOB):</label>
+                <input type="number" id="p_mrp" value="75.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Capacidad Máxima de Mercado (MWB Unidades):</label>
+                <input type="number" id="p_mwb" value="3500000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario (VC $ BOB):</label>
+                <input type="number" id="p_vc" value="28.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Precio Evaluado en Simulación (P $ BOB):</label>
+                <input type="number" id="p_eval" value="48.00" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Percent Good Value (%GV)</div>
+                    <div class="kpi-value" id="k_gv">36.0%</div>
+                    <span class="kpi-status">WTP >= P</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Excedente Consumidor (CS)</div>
+                    <div class="kpi-value" id="k_cs">$17.0M</div>
+                    <span class="kpi-status">0.5 × (MRP - P) × Q</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Contribución Empresa</div>
+                    <div class="kpi-value" id="k_contrib" style="color:var(--accent);">$25.2M</div>
+                    <span class="kpi-status">(P - VC) × Q</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Precio Óptimo Teórico (P*)</div>
+                    <div class="kpi-value" id="k_popt">$51.50</div>
+                    <span class="kpi-status">(MRP + VC) / 2</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Sensibilidad de Adopción, Excedente y Margen según Precio</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Precio Cobrado P</th>
+                            <th>Demanda Q(P)</th>
+                            <th>Percent Good Value</th>
+                            <th>Excedente Cliente ($)</th>
+                            <th>Margen FANCESA ($)</th>
+                            <th>Bienestar Total ($)</th>
+                            <th>Diagnóstico de Precio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="wtp_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const mrp = parseFloat(document.getElementById('p_mrp').value) || 75;
+        const mwb = parseFloat(document.getElementById('p_mwb').value) || 3500000;
+        const vc = parseFloat(document.getElementById('p_vc').value) || 28;
+        const pEval = parseFloat(document.getElementById('p_eval').value) || 48;
+
+        const pOpt = (mrp + vc) / 2;
+        const qEval = Math.max(0, mwb * (1 - pEval / mrp));
+        const gvEval = mrp > 0 ? Math.max(0, (1 - pEval / mrp) * 100) : 0;
+        const csEval = 0.5 * Math.max(0, mrp - pEval) * qEval;
+        const contribEval = Math.max(0, pEval - vc) * qEval;
+
+        document.getElementById('k_gv').textContent = gvEval.toFixed(1) + '%';
+        document.getElementById('k_cs').textContent = '$' + (csEval / 1e6).toFixed(1) + 'M';
+        document.getElementById('k_contrib').textContent = '$' + (contribEval / 1e6).toFixed(1) + 'M';
+        document.getElementById('k_popt').textContent = '$' + pOpt.toFixed(2);
+
+        const tbody = document.getElementById('wtp_tbody');
+        tbody.innerHTML = '';
+
+        const testPrices = [35.0, 40.0, 45.0, 48.0, pOpt, 55.0, 60.0, 65.0];
+
+        testPrices.forEach(p => {
+            const q = Math.max(0, mwb * (1 - p / mrp));
+            const gv = mrp > 0 ? Math.max(0, (1 - p / mrp) * 100) : 0;
+            const cs = 0.5 * Math.max(0, mrp - p) * q;
+            const pr = Math.max(0, p - vc) * q;
+            const totalW = cs + pr;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (Math.abs(p - pOpt) < 0.1) { st = "P* ÓPTIMO BENEFICIO"; bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (p < pOpt) { st = "ALTO EXCEDENTE CLIENTE"; bg = "#EFF6FF"; fg = "#1F4E79"; }
+            else { st = "PREMIUM / SKIMMING"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:bold;">$${p.toFixed(2)}</td>
+                <td>${Math.round(q).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">${gv.toFixed(1)}%</td>
+                <td>$${(cs / 1e6).toFixed(2)}M</td>
+                <td style="font-weight:bold; color:var(--accent);">$${(pr / 1e6).toFixed(2)}M</td>
+                <td>$${(totalW / 1e6).toFixed(2)}M</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

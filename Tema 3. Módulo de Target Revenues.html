@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Target Revenues y Márgenes Financieros</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; background: #F1F5F9; font-weight: 600; }
+        .input-group input:focus { outline: none; border-color: var(--primary); background: #FFF; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 6px 0; }
+        .kpi-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { padding: 9px 12px; border: 1px solid var(--border); text-align: left; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 11px; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Target Revenues (Facturación Meta)</h1>
+        <p class="subtitle">Modelo de Cálculo de Ingresos Objetivo con Impuestos (IUE 25%) y Restricción de Target ROS %</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros Financieros</h3>
+            <div class="input-group">
+                <label>Precio de Venta Unitario (P) ($/BOB):</label>
+                <input type="number" id="p" value="48.00" step="0.50" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario (CVU) ($/BOB):</label>
+                <input type="number" id="cvu" value="32.50" step="0.50" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label>Costos Fijos Totales (CF) ($/BOB):</label>
+                <input type="number" id="cf" value="3100000" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label>Utilidad Neta Meta Deseada (Net Income) ($):</label>
+                <input type="number" id="net_income" value="3750000" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa Impuesto Utilidades (T - IUE %):</label>
+                <input type="number" id="tax" value="25" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label>Target Return on Sales (Target ROS %):</label>
+                <input type="number" id="target_ros" value="15" oninput="calcular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen Contribución (MCU)</div>
+                    <div class="kpi-value" id="k_mcu">$15.50</div>
+                    <span class="kpi-status">P - CVU</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ratio Margen Contribución (R_mc)</div>
+                    <div class="kpi-value" id="k_rmc">32.29%</div>
+                    <span class="kpi-status">MCU / P</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">EBIT Objetivo (Antes Impuestos)</div>
+                    <div class="kpi-value" id="k_ebit">$5,000,000</div>
+                    <span class="kpi-status">Net Income / (1 - T)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">FACTURACIÓN META (Target Revenue)</div>
+                    <div class="kpi-value" id="k_tr">$25,084,000</div>
+                    <span class="kpi-status">(CF + Target EBIT) / R_mc</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Resumen de Unidades y Facturación Meta por Escenarios</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Concepto / Escenario</th>
+                            <th>Fórmula Aplicada</th>
+                            <th>Resultado Calculado</th>
+                            <th>Interpretación Financiera</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Volumen Objetivo (Q_target)</strong></td>
+                            <td>(CF + Target EBIT) / MCU</td>
+                            <td id="t_qtarget">522,583 Unidades</td>
+                            <td>Bolsas físicas de 50 kg a vender.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Facturación Meta ($target)</strong></td>
+                            <td>Q_target × Precio (P)</td>
+                            <td id="t_tr">$25,084,000</td>
+                            <td>Ingresos totales requeridos con IUE del 25%.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Target Revenue para Target ROS 15%</strong></td>
+                            <td>CF / (R_mc - Target ROS)</td>
+                            <td id="t_tr_ros">$17,929,480</td>
+                            <td>Facturación necesaria para logar un ROS del 15%.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calcular() {
+        const p = parseFloat(document.getElementById('p').value) || 0;
+        const cvu = parseFloat(document.getElementById('cvu').value) || 0;
+        const cf = parseFloat(document.getElementById('cf').value) || 0;
+        const net_income = parseFloat(document.getElementById('net_income').value) || 0;
+        const tax = (parseFloat(document.getElementById('tax').value) || 0) / 100;
+        const target_ros = (parseFloat(document.getElementById('target_ros').value) || 0) / 100;
+
+        const mcu = p - cvu;
+        const rmc = p > 0 ? mcu / p : 0;
+        const target_ebit = tax < 1 ? net_income / (1 - tax) : net_income;
+
+        const tr = rmc > 0 ? (cf + target_ebit) / rmc : 0;
+        const qtarget = p > 0 ? tr / p : 0;
+
+        const denom_ros = rmc - target_ros;
+        const tr_ros = denom_ros > 0 ? cf / denom_ros : 0;
+
+        document.getElementById('k_mcu').textContent = '$' + mcu.toFixed(2);
+        document.getElementById('k_rmc').textContent = (rmc * 100).toFixed(2) + '%';
+        document.getElementById('k_ebit').textContent = '$' + Math.round(target_ebit).toLocaleString();
+        document.getElementById('k_tr').textContent = '$' + Math.round(tr).toLocaleString();
+
+        document.getElementById('t_qtarget').textContent = Math.round(qtarget).toLocaleString() + ' Unidades';
+        document.getElementById('t_tr').textContent = '$' + Math.round(tr).toLocaleString();
+        document.getElementById('t_tr_ros').textContent = '$' + Math.round(tr_ros).toLocaleString();
+    }
+
+    window.onload = calcular;
+</script>
+</body>
+</html>

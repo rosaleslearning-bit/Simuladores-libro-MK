@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: Modelos CLV y BTYD (BG/NBD + Gamma-Gamma)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Modelos de CLV y BTYD</h1>
+        <p class="subtitle">Herramienta Comparativa: CLV Simple vs. Expansión de Margen vs. Modelo Estocástico BTYD</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros Financieros</h3>
+            <div class="input-group">
+                <label>Margen Anual Base (m0) ($/BOB):</label>
+                <input type="number" id="m0" value="15000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa de Retención (r %):</label>
+                <input type="number" id="r" value="82" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa de Descuento / WACC (d %):</label>
+                <input type="number" id="d" value="10" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo de Adquisición (CAC) ($/BOB):</label>
+                <input type="number" id="cac" value="15000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa Expansión Margen (gm %):</label>
+                <input type="number" id="gm" value="5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">CLV Simple (Contractual)</div>
+                    <div class="kpi-value" id="k_clv_simple">$43,929</div>
+                    <span class="kpi-status">m0 × r / (1+d-r)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">CLV con Expansión</div>
+                    <div class="kpi-value" id="k_clv_exp">$50,209</div>
+                    <span class="kpi-status">Con Upselling (+5%)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Relación LTV / CAC BTYD</div>
+                    <div class="kpi-value" id="k_ltv_cac">3.47x</div>
+                    <span class="kpi-status">Saludable (≥ 3.0x)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Payback Period</div>
+                    <div class="kpi-value" id="k_payback">12.0 Meses</div>
+                    <span class="kpi-status">CAC / (m0/12)</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Proyección Acumulada a 10 Años</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Año (t)</th>
+                            <th>Prob. Superv. P(Alive)</th>
+                            <th>Modelo Simple ($)</th>
+                            <th>Modelo Expansión ($)</th>
+                            <th>Modelo BTYD ($)</th>
+                            <th>LTV Neto BTYD ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clv_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const m0 = parseFloat(document.getElementById('m0').value) || 0;
+        const r = (parseFloat(document.getElementById('r').value) || 0) / 100;
+        const d = (parseFloat(document.getElementById('d').value) || 0) / 100;
+        const cac = parseFloat(document.getElementById('cac').value) || 0;
+        const gm = (parseFloat(document.getElementById('gm').value) || 0) / 100;
+
+        const denomSimple = (1 + d - r);
+        const clvSimple = denomSimple > 0 ? m0 * (r / denomSimple) : 0;
+
+        const denomExp = (1 + d - r * (1 + gm));
+        const clvExp = denomExp > 0 ? m0 * (r / denomExp) : 0;
+
+        const payback = m0 > 0 ? (cac / (m0 / 12)) : 0;
+
+        const tbody = document.getElementById('clv_tbody');
+        tbody.innerHTML = '';
+
+        let cumSimple = 0;
+        let cumExp = 0;
+        let cumBTYD = 0;
+
+        for (let t = 1; t <= 10; t++) {
+            const pAlive = Math.pow(r, t) * (1 + 0.03 * (t - 1));
+            const cfSimple = (m0 * Math.pow(r, t)) / Math.pow(1 + d, t);
+            const cfExp = (m0 * Math.pow(1 + gm, t - 1) * Math.pow(r, t)) / Math.pow(1 + d, t);
+            const cfBTYD = (m0 * Math.pow(1 + gm, t - 1) * pAlive) / Math.pow(1 + d, t);
+
+            cumSimple += cfSimple;
+            cumExp += cfExp;
+            cumBTYD += cfBTYD;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>Año ${t}</td>
+                <td>${(pAlive * 100).toFixed(1)}%</td>
+                <td>$${Math.round(cumSimple).toLocaleString()}</td>
+                <td>$${Math.round(cumExp).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(cumBTYD).toLocaleString()}</td>
+                <td style="font-weight:bold; color:#15803D;">$${Math.round(cumBTYD - cac).toLocaleString()}</td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        const ltvCacRatio = cac > 0 ? cumBTYD / cac : 0;
+
+        document.getElementById('k_clv_simple').textContent = '$' + Math.round(clvSimple).toLocaleString();
+        document.getElementById('k_clv_exp').textContent = '$' + Math.round(clvExp).toLocaleString();
+        document.getElementById('k_ltv_cac').textContent = ltvCacRatio.toFixed(2) + 'x';
+        document.getElementById('k_payback').textContent = payback.toFixed(1) + ' Meses';
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

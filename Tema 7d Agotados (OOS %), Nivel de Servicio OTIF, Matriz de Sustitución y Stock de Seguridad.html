@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Agotados, Nivel de Servicio (OOS & OTIF) y Safety Stock</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Agotados (OOS) y Nivel de Servicio</h1>
+        <p class="subtitle">Herramienta de Retail Analytics: Tasa OOS ➔ Fill Rate / OTIF ➔ Stock de Seguridad & Pérdidas Financieras</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Operación y Demanda</h3>
+            <div class="input-group">
+                <label>Demanda Promedio Diaria (Bolsas/Día):</label>
+                <input type="number" id="d_mean" value="11369.86" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Desviación Estándar Demanda (sigma_D):</label>
+                <input type="number" id="d_std" value="1850" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tiempo Entrega Promedio (Días Lead Time):</label>
+                <input type="number" id="l_mean" value="4.0" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Desviación Estándar Lead Time (sigma_L):</label>
+                <input type="number" id="l_std" value="1.2" step="0.1" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Nivel de Servicio Objetivo (CSL %):</label>
+                <input type="number" id="csl_val" value="98.0" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Stock Seguridad (SS)</div>
+                    <div class="kpi-value" id="k_ss_bags">29,037 Bolsas</div>
+                    <span class="kpi-status">Z × sigma_DL</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Inversión Stock SS ($ BOB)</div>
+                    <div class="kpi-value" id="k_ss_val">$947,755</div>
+                    <span class="kpi-status">Capital en Inventario</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Holding Cost SS ($/Año)</div>
+                    <div class="kpi-value" id="k_ss_hc">$142,163</div>
+                    <span class="kpi-status">Costo 15% Anual</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Tasa Agotados (OOS %)</div>
+                    <div class="kpi-value" id="k_oos_rate" style="color:var(--danger);">2.0%</div>
+                    <span class="kpi-status">100% - CSL%</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Resumen de Disponibilidad y Nivel de Servicio por Canal</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Canal Comercial</th>
+                            <th>Demanda (Bolsas)</th>
+                            <th>Tasa OOS %</th>
+                            <th>Fill Rate %</th>
+                            <th>A Tiempo %</th>
+                            <th>Completo %</th>
+                            <th>Nivel OTIF %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="oos_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const dMean = parseFloat(document.getElementById('d_mean').value) || 0;
+        const dStd = parseFloat(document.getElementById('d_std').value) || 0;
+        const lMean = parseFloat(document.getElementById('l_mean').value) || 0;
+        const lStd = parseFloat(document.getElementById('l_std').value) || 0;
+        const cslVal = (parseFloat(document.getElementById('csl_val').value) || 95) / 100;
+
+        // Approximate Z score for normal distribution
+        function getZ(p) {
+            if (p >= 0.995) return 2.576;
+            if (p >= 0.99) return 2.326;
+            if (p >= 0.98) return 2.054;
+            if (p >= 0.95) return 1.645;
+            if (p >= 0.90) return 1.282;
+            return 1.036;
+        }
+
+        const z = getZ(cslVal);
+        const sigmaDL = Math.sqrt(lMean * Math.pow(dStd, 2) + Math.pow(dMean, 2) * Math.pow(lStd, 2));
+        const ssBags = z * sigmaDL;
+        const cogsUnit = 32.64;
+        const ssVal = ssBags * cogsUnit;
+        const ssHc = ssVal * 0.15;
+        const oosPct = (1 - cslVal) * 100;
+
+        document.getElementById('k_ss_bags').textContent = Math.round(ssBags).toLocaleString() + ' Bolsas';
+        document.getElementById('k_ss_val').textContent = '$' + Math.round(ssVal).toLocaleString();
+        document.getElementById('k_ss_hc').textContent = '$' + Math.round(ssHc).toLocaleString();
+        document.getElementById('k_oos_rate').textContent = oosPct.toFixed(1) + '%';
+
+        const tbody = document.getElementById('oos_tbody');
+        tbody.innerHTML = '';
+
+        const channels = [
+            { name: "Home Centers (Construmart)", d: 900000, oos: 3.0, ot: 97.0, if: 97.0 },
+            { name: "Ferreterías Mayoristas (B2B)", d: 1500000, oos: 6.0, ot: 95.0, if: 94.0 },
+            { name: "Retail Tradicional (Barracas)", d: 1100000, oos: 12.0, ot: 90.0, if: 88.0 },
+            { name: "Distribuidores Exclusivos", d: 650000, oos: 1.5, ot: 99.0, if: 98.5 }
+        ];
+
+        channels.forEach(ch => {
+            const fr = 100 - ch.oos;
+            const otif = (ch.ot / 100) * (ch.if / 100) * 100;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${ch.name}</td>
+                <td>${ch.d.toLocaleString()}</td>
+                <td style="font-weight:bold; color:${ch.oos > 5 ? 'var(--danger)' : 'var(--text)'};">${ch.oos.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:var(--primary);">${fr.toFixed(1)}%</td>
+                <td>${ch.ot.toFixed(1)}%</td>
+                <td>${ch.if.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:#15803D;">${otif.toFixed(1)}%</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

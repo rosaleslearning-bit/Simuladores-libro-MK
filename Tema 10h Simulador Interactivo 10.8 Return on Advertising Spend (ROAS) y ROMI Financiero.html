@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador 10.8: Return on Advertising Spend (ROAS) y ROMI Financiero</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        
+        .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-preset { background: #E2E8F0; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.2s; }
+        .btn-preset:hover { background: var(--secondary); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 460px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input[type="range"] { width: 100%; accent-color: var(--primary); }
+        .input-group input[type="number"] { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F8FAFC; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+        
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 270px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador Interactivo 10.8: ROAS, Break-Even y ROMI Financiero</h1>
+            <p class="subtitle">Desmitificación del Retorno Publicitario, Filtro de Margen de Contribución y Análisis de Incrementalidad (iROAS)</p>
+        </div>
+        <div class="preset-bar">
+            <button class="btn-preset" onclick="cargarPreset('retail')">Supermercados / Retail (12%)</button>
+            <button class="btn-preset" onclick="cargarPreset('mcs')">Caso MCS Associates (25%)</button>
+            <button class="btn-preset" onclick="cargarPreset('fancesa')">Cemento FANCESA (28%)</button>
+            <button class="btn-preset" onclick="cargarPreset('cbn')">Cervecería CBN (58%)</button>
+            <button class="btn-preset" onclick="cargarPreset('saas')">SaaS B2B Cloud (80%)</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Inversión y Rendimiento de Pauta</h3>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                    <div class="input-group">
+                        <label>Inversión en Pauta ($ A):</label>
+                        <input type="number" id="in_spend" value="20000" step="1000" oninput="simular()">
+                    </div>
+                    <div class="input-group">
+                        <label>Ventas Atribuidas ($ S):</label>
+                        <input type="number" id="in_sales" value="80000" step="5000" oninput="simular()">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label><span>Margen de Contribución Unitario (MCU %):</span> <span id="v_mcu">25.0%</span></label>
+                    <input type="range" id="in_mcu" min="5" max="85" step="1" value="25" oninput="simular()">
+                </div>
+
+                <div class="input-group">
+                    <label><span>Tasa de Incrementalidad Causal (%):</span> <span id="v_inc">80.0%</span></label>
+                    <input type="range" id="in_inc" min="10" max="100" step="5" value="80" oninput="simular()">
+                    <div style="font-size:10px; color:#64748B; margin-top:2px;">
+                        *Deduce la canibalización orgánica (ej. búsquedas de marca propia o retargeting pasivo).
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Auditoría Rápida de Canales (Portafolio)</h3>
+                <table style="font-size:10px;">
+                    <thead>
+                        <tr>
+                            <th>Canal de Medios</th>
+                            <th>Gasto ($)</th>
+                            <th>ROAS Rep.</th>
+                            <th>Margen</th>
+                            <th>ROMI Real</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Google Search (Genérico)</td>
+                            <td>$8,000</td>
+                            <td>3.8x</td>
+                            <td>25%</td>
+                            <td id="c_g_romi" style="font-weight:bold;">-5.0%</td>
+                        </tr>
+                        <tr>
+                            <td>Google Brand Search (Marca)</td>
+                            <td>$4,000</td>
+                            <td>12.5x</td>
+                            <td>25%</td>
+                            <td id="c_b_romi" style="font-weight:bold;">+212.5%</td>
+                        </tr>
+                        <tr>
+                            <td>Meta Ads (Prospección)</td>
+                            <td>$5,000</td>
+                            <td>2.9x</td>
+                            <td>25%</td>
+                            <td id="c_m_romi" style="font-weight:bold;">-27.5%</td>
+                        </tr>
+                        <tr>
+                            <td>TikTok / Video Ads</td>
+                            <td>$3,000</td>
+                            <td>4.5x</td>
+                            <td>25%</td>
+                            <td id="c_t_romi" style="font-weight:bold;">+12.5%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div>
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">ROAS Bruto Reportado</div>
+                    <div class="kpi-value" id="k_roas">4.00x</div>
+                    <span class="kpi-sub" id="k_roas_pct" style="background:#E0F2FE; color:#0369A1;">400.0% s/ventas</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Break-Even ROAS (1/MCU)</div>
+                    <div class="kpi-value" id="k_be">4.00x</div>
+                    <span class="kpi-sub" id="k_be_sub" style="background:#F1F5F9; color:#475569;">Punto de Equilibrio</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Beneficio Operativo Neto</div>
+                    <div class="kpi-value" id="k_profit">$0</div>
+                    <span class="kpi-sub" id="k_profit_sub" style="background:#DCFCE7; color:#15803D;">Empate Financiero</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">ROMI Financiero Real</div>
+                    <div class="kpi-value" id="k_romi">0.0%</div>
+                    <span class="kpi-sub" id="k_romi_sub" style="background:#F1F5F9; color:#475569;">(ROAS × MCU) - 1</span>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="chart-grid">
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Matriz Cuadrante: ROAS vs. Margen MCU %</h3>
+                    <canvas id="matrixCanvas" width="400" height="270"></canvas>
+                </div>
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>La Trampa de ROAS: Ventas vs. Beneficio Neto</h3>
+                    <canvas id="trapCanvas" width="400" height="270"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla de Auditoría -->
+            <div class="panel" style="margin-top:20px;">
+                <h3>Auditoría Causal de ROAS, Margen y Rentabilidad Real</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dimensión de Auditoría</th>
+                            <th>Fórmula Aplicada</th>
+                            <th>Valor de Campaña</th>
+                            <th>Umbral Requerido</th>
+                            <th>Diagnóstico de Gobernanza</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit_tbody">
+                        <!-- JS inyectado -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const spend = parseFloat(document.getElementById('in_spend').value) || 1;
+        const sales = parseFloat(document.getElementById('in_sales').value) || 0;
+        const mcu = parseFloat(document.getElementById('in_mcu').value) / 100;
+        const inc = parseFloat(document.getElementById('in_inc').value) / 100;
+
+        document.getElementById('v_mcu').textContent = (mcu * 100).toFixed(1) + '%';
+        document.getElementById('v_inc').textContent = (inc * 100).toFixed(1) + '%';
+
+        // Cálculos Canónicos
+        const roasBruto = sales / spend;
+        const roasIncremental = (sales * inc) / spend;
+        const beRoas = 1 / mcu;
+
+        const grossMargin = sales * inc * mcu;
+        const netProfit = grossMargin - spend;
+        const romi = (netProfit / spend) * 100;
+
+        // Actualizar KPIs
+        document.getElementById('k_roas').textContent = roasBruto.toFixed(2) + 'x';
+        document.getElementById('k_roas_pct').textContent = (roasBruto * 100).toFixed(1) + '% s/ventas';
+
+        document.getElementById('k_be').textContent = beRoas.toFixed(2) + 'x';
+        document.getElementById('k_be_sub').textContent = 'Margen: ' + (mcu * 100).toFixed(1) + '%';
+
+        document.getElementById('k_profit').textContent = (netProfit >= 0 ? '+$' : '-$') + Math.abs(Math.round(netProfit)).toLocaleString();
+        document.getElementById('k_profit').style.color = netProfit >= 0 ? '#15803D' : '#DC2626';
+
+        const pSub = document.getElementById('k_profit_sub');
+        if (netProfit > 0) {
+            pSub.textContent = 'Generación de Caja Neta';
+            pSub.style.background = '#DCFCE7'; pSub.style.color = '#15803D';
+        } else if (netProfit < 0) {
+            pSub.textContent = 'Destrucción de Caja';
+            pSub.style.background = '#FEE2E2'; pSub.style.color = '#B91C1C';
+        } else {
+            pSub.textContent = 'Empate Financiero (Break-Even)';
+            pSub.style.background = '#F1F5F9'; pSub.style.color = '#475569';
+        }
+
+        document.getElementById('k_romi').textContent = (romi >= 0 ? '+' : '') + romi.toFixed(1) + '%';
+        document.getElementById('k_romi').style.color = romi >= 0 ? '#15803D' : '#DC2626';
+
+        // Actualizar canales de la tabla secundaria
+        const calcRomi = (r) => (((r * inc * mcu) - 1) * 100).toFixed(1) + '%';
+        document.getElementById('c_g_romi').textContent = calcRomi(3.8);
+        document.getElementById('c_b_romi').textContent = calcRomi(12.5);
+        document.getElementById('c_m_romi').textContent = calcRomi(2.9);
+        document.getElementById('c_t_romi').textContent = calcRomi(4.5);
+
+        // Gráficos
+        dibujarMatriz(roasIncremental, mcu, beRoas);
+        dibujarTrampa(spend, sales, mcu, inc, netProfit);
+
+        // Tabla de Auditoría
+        const tb = document.getElementById('audit_tbody');
+        let diag = '';
+        if (roasIncremental < beRoas) {
+            diag = '<span style="color:var(--danger); font-weight:bold;">¡ALERTA ROJA: TRAMPA DE ROAS!</span> La campaña destruye capital a pesar de generar ventas brutas.';
+        } else if (roasIncremental >= beRoas && roasIncremental < beRoas * 1.3) {
+            diag = '<span style="color:var(--warning); font-weight:bold;">ZONA VULNERABLE:</span> Rentabilidad marginal estrecha; sensible a incrementos en CPM o COGS.';
+        } else {
+            diag = '<span style="color:var(--accent); font-weight:bold;">ZONA ESTRELLA:</span> Campaña altamente rentable; escalable hasta saturación de ROAS marginal.';
+        }
+
+        tb.innerHTML = `
+            <tr>
+                <td><b>ROAS de Equilibrio (Break-Even)</b></td>
+                <td>1 / MCU (%)</td>
+                <td>${roasBruto.toFixed(2)}x (Bruto)</td>
+                <td style="font-weight:bold; color:var(--primary);">${beRoas.toFixed(2)}x</td>
+                <td>Nivel mínimo de ventas por dólar de pauta para no perder dinero</td>
+            </tr>
+            <tr>
+                <td><b>ROAS Incremental Causal (iROAS)</b></td>
+                <td>(Ventas × Incrementalidad) / Gasto</td>
+                <td style="font-weight:bold; color:${roasIncremental >= beRoas ? 'var(--accent)' : 'var(--danger)'};">${roasIncremental.toFixed(2)}x</td>
+                <td>≥ ${beRoas.toFixed(2)}x</td>
+                <td>Elimina el sesgo de canibalización orgánica (${((1 - inc) * 100).toFixed(0)}% de compras preexistentes)</td>
+            </tr>
+            <tr>
+                <td><b>Retorno Financiero Real (ROMI)</b></td>
+                <td>[(iROAS × MCU) - 1] × 100</td>
+                <td style="font-weight:bold; color:${romi >= 0 ? 'var(--accent)' : 'var(--danger)'};">${(romi >= 0 ? '+' : '') + romi.toFixed(1)}%</td>
+                <td>> 0.0%</td>
+                <td>Retorno real sobre el flujo de caja operativo de la empresa</td>
+            </tr>
+            <tr>
+                <td><b>Diagnóstico Financiero</b></td>
+                <td>Cruce de Margen y Eficiencia</td>
+                <td colspan="3" style="text-align:left;">${diag}</td>
+            </tr>
+        `;
+    }
+
+    function dibujarMatriz(roas, mcu, be) {
+        const cvs = document.getElementById('matrixCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        // Ejes X: ROAS [0 a 10x], Y: MCU [0 a 80%]
+        const maxR = 10, maxM = 0.80;
+
+        // Isocurva de Break-Even: ROAS = 1 / MCU => MCU = 1 / ROAS
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        for (let r = 1.25; r <= maxR; r += 0.2) {
+            const m = 1 / r;
+            if (m > maxM) continue;
+            const xp = padL + (r / maxR) * pW;
+            const yp = padT + pH - (m / maxM) * pH;
+            if (r === 1.25 || m === maxM) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#DC2626';
+        ctx.font = '8px system-ui';
+        ctx.fillText('Curva Break-Even (1/MCU)', padL + pW - 110, padT + 30);
+
+        // Cuadrantes etiquetas
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '8px system-ui';
+        ctx.fillText('ESCALA AGRESIVA', padL + 10, padT + 14);
+        ctx.fillText('ESTRELLA DE BENEFICIO', padL + pW - 100, padT + 14);
+        ctx.fillText('ZONA DESTRUCTIVA', padL + 10, padT + pH - 10);
+        ctx.fillText('VOLUMEN DE RIESGO', padL + pW - 95, padT + pH - 10);
+
+        // Punto Actual
+        const clampR = Math.max(0, Math.min(maxR, roas));
+        const clampM = Math.max(0, Math.min(maxM, mcu));
+        const curX = padL + (clampR / maxR) * pW;
+        const curY = padT + pH - (clampM / maxM) * pH;
+
+        ctx.fillStyle = roas >= be ? '#16A34A' : '#DC2626';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 9px system-ui';
+        ctx.fillText(`Campaña (${roas.toFixed(1)}x, ${(mcu*100).toFixed(0)}%)`, curX + 8, curY + 3);
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '9px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('ROAS Incremental (x:1) →', padL + pW / 2, padT + pH + 20);
+    }
+
+    function dibujarTrampa(spend, sales, mcu, inc, profit) {
+        const cvs = document.getElementById('trapCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        const maxS = spend * 6;
+        const grossMargin = sales * inc * mcu;
+
+        // Barras de comparación: 1) Ventas Brutas, 2) Margen Real, 3) Pauta Gastada
+        const items = [
+            { label: 'Ventas Brutas', val: sales, color: '#1F4E79' },
+            { label: 'Margen Contrib.', val: grossMargin, color: '#2F5496' },
+            { label: 'Gasto Publicidad', val: spend, color: '#DC2626' },
+            { label: 'Beneficio Neto', val: profit, color: profit >= 0 ? '#16A34A' : '#B91C1C' }
+        ];
+
+        const barH = pH / 5;
+        items.forEach((it, i) => {
+            const yp = padT + i * (barH + 6);
+            const bW = Math.max(2, Math.min(pW, (Math.abs(it.val) / Math.max(sales, spend * 2)) * pW));
+
+            ctx.fillStyle = it.color;
+            ctx.fillRect(padL, yp, bW, barH);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 9px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${it.label}: $${Math.round(it.val).toLocaleString()}`, padL + bW + 6, yp + barH / 2 + 3);
+        });
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '9px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Divergencia entre Facturación e Ingreso Neto de Caja', padL + pW / 2, padT + pH + 20);
+    }
+
+    function cargarPreset(tipo) {
+        if (tipo === 'retail') {
+            document.getElementById('in_spend').value = 10000;
+            document.getElementById('in_sales').value = 95000;
+            document.getElementById('in_mcu').value = 12;
+            document.getElementById('in_inc').value = 85;
+        } else if (tipo === 'mcs') {
+            document.getElementById('in_spend').value = 10000;
+            document.getElementById('in_sales').value = 40000;
+            document.getElementById('in_mcu').value = 25;
+            document.getElementById('in_inc').value = 100;
+        } else if (tipo === 'fancesa') {
+            document.getElementById('in_spend').value = 15000;
+            document.getElementById('in_sales').value = 65000;
+            document.getElementById('in_mcu').value = 28;
+            document.getElementById('in_inc').value = 80;
+        } else if (tipo === 'cbn') {
+            document.getElementById('in_spend').value = 25000;
+            document.getElementById('in_sales').value = 68000;
+            document.getElementById('in_mcu').value = 58;
+            document.getElementById('in_inc').value = 75;
+        } else if (tipo === 'saas') {
+            document.getElementById('in_spend').value = 20000;
+            document.getElementById('in_sales').value = 42000;
+            document.getElementById('in_mcu').value = 80;
+            document.getElementById('in_inc').value = 90;
+        }
+        simular();
+    }
+
+    window.onload = function() { cargarPreset('mcs'); };
+</script>
+</body>
+</html>

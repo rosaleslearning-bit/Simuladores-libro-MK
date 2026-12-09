@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Distribución Online y Alineación SDAI</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Distribución Online y Alineación SDAI</h1>
+        <p class="subtitle">Herramienta de Omnichannel Analytics: Share of Search ➔ Cobertura ➔ Ratio SDAI & Pérdidas Digitales</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros Digitales y Búsqueda</h3>
+            <div class="input-group">
+                <label>Búsquedas Mensuales Totales Categoría (#):</label>
+                <input type="number" id="s_vol" value="120000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Share of Search FANCESA (%):</label>
+                <input type="number" id="sos_pct" value="45" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Distribución ACV Física (%):</label>
+                <input type="number" id="acv_pct" value="38" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Distribución Digital E-Commerce (%):</label>
+                <input type="number" id="dig_pct" value="42" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Precio Promedio Bolsa Cemento ($ BOB):</label>
+                <input type="number" id="price_val" value="48.00" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">SDAI Ratio Físico (x)</div>
+                    <div class="kpi-value" id="k_sdai_phys" style="color:var(--danger);">1.18x</div>
+                    <span class="kpi-status">SoS % / ACV %</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">SDAI Ratio Digital (x)</div>
+                    <div class="kpi-value" id="k_sdai_dig">1.07x</div>
+                    <span class="kpi-status">SoS % / DA %</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ventas Perdidas Anuales ($)</div>
+                    <div class="kpi-value" id="k_lost_sales">$699,840</div>
+                    <span class="kpi-status">Fuga por Desalineación</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen Destruido ($ BOB)</div>
+                    <div class="kpi-value" id="k_lost_margin">$223,949</div>
+                    <span class="kpi-status">Pérdida Neta de Utilidad</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Evaluación Regional de Alineación SDAI y Cobertura</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Región Comercial / Ciudad</th>
+                            <th>Share of Search (%)</th>
+                            <th>Distribución ACV (%)</th>
+                            <th>Distribución Digital (%)</th>
+                            <th>SDAI Físico (x)</th>
+                            <th>SDAI Digital (x)</th>
+                            <th>Diagnóstico Causal SDAI</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sdai_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const sVol = parseFloat(document.getElementById('s_vol').value) || 0;
+        const sosPct = (parseFloat(document.getElementById('sos_pct').value) || 0) / 100;
+        const acvPct = (parseFloat(document.getElementById('acv_pct').value) || 0) / 100;
+        const digPct = (parseFloat(document.getElementById('dig_pct').value) || 0) / 100;
+        const price = parseFloat(document.getElementById('price_val').value) || 0;
+
+        const sdaiPhys = acvPct > 0 ? sosPct / acvPct : 0;
+        const sdaiDig = digPct > 0 ? sosPct / digPct : 0;
+
+        const searchesCaptured = sVol * sosPct;
+        const gapPct = Math.max(0, 1 - acvPct);
+        const frustratedSearches = searchesCaptured * gapPct * 0.15; // 15% gap impact
+        const lostBagsYear = frustratedSearches * 0.15 * 12; // 15% CR, 12 months
+        const lostSales = lostBagsYear * price;
+        const lostMargin = lostSales * 0.32; // 32% gross margin
+
+        document.getElementById('k_sdai_phys').textContent = sdaiPhys.toFixed(2) + 'x';
+        document.getElementById('k_sdai_dig').textContent = sdaiDig.toFixed(2) + 'x';
+        document.getElementById('k_lost_sales').textContent = '$' + Math.round(lostSales).toLocaleString();
+        document.getElementById('k_lost_margin').textContent = '$' + Math.round(lostMargin).toLocaleString();
+
+        const tbody = document.getElementById('sdai_tbody');
+        tbody.innerHTML = '';
+
+        const regions = [
+            { name: "Santa Cruz Urbano", sos: sosPct, acv: acvPct, dig: digPct },
+            { name: "Santa Cruz Norte Integrado", sos: 0.38, acv: 0.48, dig: 0.30 },
+            { name: "Cochabamba Metropolitana", sos: 0.28, acv: 0.22, dig: 0.25 },
+            { name: "La Paz / El Alto", sos: 0.20, acv: 0.15, dig: 0.18 },
+            { name: "Sucre / Chuquisaca", sos: 0.65, acv: 0.72, dig: 0.60 }
+        ];
+
+        regions.forEach(r => {
+            const rSdaiP = r.acv > 0 ? r.sos / r.acv : 0;
+            const rSdaiD = r.dig > 0 ? r.sos / r.dig : 0;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (rSdaiP > 1.15) { st = "DEMANDA SIN COBERTURA (FUGA)"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+            else if (rSdaiP < 0.85) { st = "EXCESO STOCK / BAJA BÚSQUEDA"; bg = "#FEF3C7"; fg = "#B45309"; }
+            else { st = "EQUILIBRIO SINTÓNICO"; bg = "#DCFCE7"; fg = "#15803D"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${r.name}</td>
+                <td>${(r.sos * 100).toFixed(1)}%</td>
+                <td>${(r.acv * 100).toFixed(1)}%</td>
+                <td>${(r.dig * 100).toFixed(1)}%</td>
+                <td style="font-weight:bold; color:var(--primary);">${rSdaiP.toFixed(2)}x</td>
+                <td>${rSdaiD.toFixed(2)}x</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Fijación de Metas y Cuotas de Ventas</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Fijación de Metas y Cuotas de Ventas</h1>
+        <p class="subtitle">Herramienta de Modelo Econométrico: Baseline Histórico ➔ Ajuste Potencial BDI/CDI ➔ Stretch Meta</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Simulación</h3>
+            <div class="input-group">
+                <label>Ventas Históricas Totales ($/BOB):</label>
+                <input type="number" id="v_hist" value="180000000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Factor Stretch Promedio (%):</label>
+                <input type="number" id="stretch" value="5.2" step="0.1" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Índice BDI Territorio Principal:</label>
+                <input type="number" id="bdi_main" value="1.20" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Bono Adicional por Superar Cuotas ($/BOB):</label>
+                <input type="number" id="bonus_val" value="15000" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Cuota Corporativa Total</div>
+                    <div class="kpi-value" id="k_tot_quota">$208.1M</div>
+                    <span class="kpi-status">Sumatoria Ajustada por BDI</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Crecimiento Target %</div>
+                    <div class="kpi-value" id="k_growth_pct">+15.6%</div>
+                    <span class="kpi-status">vs Ventas Históricas</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Attainment Promedio Equipo</div>
+                    <div class="kpi-value" id="k_avg_att">102.4%</div>
+                    <span class="kpi-status">Cumplimiento Global</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Vendedores en Meta (≥100%)</div>
+                    <div class="kpi-value" id="k_reps_ok">70.0%</div>
+                    <span class="kpi-status">Meta Óptima (70%-80%)</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Resumen de Cuotas y Cumplimiento por Territorio</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Territorio Comercial</th>
+                            <th>Ventas Históricas ($)</th>
+                            <th>Índice BDI</th>
+                            <th>Cuota Base ($)</th>
+                            <th>Cuota Ajustada ($)</th>
+                            <th>Ventas Reales ($)</th>
+                            <th>% Attainment</th>
+                        </tr>
+                    </thead>
+                    <tbody id="goals_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const vHist = parseFloat(document.getElementById('v_hist').value) || 0;
+        const stretchPct = (parseFloat(document.getElementById('stretch').value) || 0) / 100;
+        const bdiMain = parseFloat(document.getElementById('bdi_main').value) || 1.0;
+
+        const terrs = [
+            { name: "Santa Cruz Norte", share: 0.25, bdi: bdiMain, stretch: stretchPct + 0.028, realPct: 1.092 },
+            { name: "Santa Cruz Sur", share: 0.211, bdi: 1.15, stretch: stretchPct + 0.008, realPct: 1.069 },
+            { name: "Cochabamba Urbano", share: 0.178, bdi: 1.05, stretch: stretchPct - 0.002, realPct: 1.071 },
+            { name: "La Paz Centro", share: 0.222, bdi: 1.02, stretch: stretchPct - 0.012, realPct: 1.071 },
+            { name: "Chuquisaca / Sucre", share: 0.139, bdi: 1.00, stretch: stretchPct - 0.022, realPct: 1.064 }
+        ];
+
+        const tbody = document.getElementById('goals_tbody');
+        tbody.innerHTML = '';
+
+        let totHist = 0;
+        let totBase = 0;
+        let totAdj = 0;
+        let totReal = 0;
+
+        terrs.forEach(t => {
+            const h = vHist * t.share;
+            const base = h * (1 + t.stretch);
+            const adj = h * t.bdi * (1 + t.stretch);
+            const real = base * t.realPct; // Simulated Real
+
+            totHist += h;
+            totBase += base;
+            totAdj += adj;
+            totReal += real;
+
+            const att = adj > 0 ? (real / adj) * 100 : 0;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${t.name}</td>
+                <td>$${Math.round(h).toLocaleString()}</td>
+                <td>${t.bdi.toFixed(2)}x</td>
+                <td>$${Math.round(base).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(adj).toLocaleString()}</td>
+                <td>$${Math.round(real).toLocaleString()}</td>
+                <td style="font-weight:bold; color:${att >= 100 ? '#15803D' : '#DC2626'};">${att.toFixed(1)}%</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const growthPct = totHist > 0 ? ((totAdj - totHist) / totHist) * 100 : 0;
+        const avgAtt = totAdj > 0 ? (totReal / totAdj) * 100 : 0;
+
+        document.getElementById('k_tot_quota').textContent = '$' + (totAdj / 1e6).toFixed(1) + 'M';
+        document.getElementById('k_growth_pct').textContent = '+' + growthPct.toFixed(1) + '%';
+        document.getElementById('k_avg_att').textContent = avgAtt.toFixed(1) + '%';
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

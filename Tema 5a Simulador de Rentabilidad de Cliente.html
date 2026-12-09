@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Financiero: Rentabilidad de Cliente y CLV (Tema 5)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --warning: #D97706;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); overflow-x: auto; }
+        .tab-btn { padding: 10px 18px; border: none; background: none; font-weight: 700; color: #64748B; cursor: pointer; border-bottom: 3px solid transparent; font-size: 13px; white-space: nowrap; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #EFF6FF; border-radius: 6px 6px 0 0; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; background: #F1F5F9; font-weight: 600; }
+        .input-group input:focus { outline: none; border-color: var(--primary); background: #FFF; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 6px 0; }
+        .kpi-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { padding: 9px 12px; border: 1px solid var(--border); text-align: left; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 11px; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Financiero: Rentabilidad de Cliente y CLV (Tema 5)</h1>
+        <p class="subtitle">Herramienta Analítica de Cálculo de CLV, Sensibilidad de Retención, CAC vs CRC y Valor del Prospecto</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(0)">1. Customer Lifetime Value (CLV)</button>
+        <button class="tab-btn" onclick="switchTab(1)">2. Adquisición vs. Retención</button>
+        <button class="tab-btn" onclick="switchTab(2)">3. Valor del Prospecto</button>
+    </div>
+
+    <!-- TAB 1: CLV -->
+    <div class="tab-content active">
+        <div class="grid">
+            <div class="panel">
+                <h3>Parámetros del Cliente</h3>
+                <div class="input-group">
+                    <label>Margen Anual por Cliente (m) ($):</label>
+                    <input type="number" id="t1_m" value="12500" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa de Retención Anual (r %):</label>
+                    <input type="number" id="t1_r" value="80" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa de Descuento / WACC (d %):</label>
+                    <input type="number" id="t1_d" value="10" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Costo de Adquisición (CAC) ($):</label>
+                    <input type="number" id="t1_cac" value="15000" oninput="calcTab1()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Vida Media Estimada</div>
+                        <div class="kpi-value" id="k1_life">5.0 Años</div>
+                        <span class="kpi-status">1 / (1 - r)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">CLV Bruto (Sin CAC)</div>
+                        <div class="kpi-value" id="k1_clv_gross">$45,833</div>
+                        <span class="kpi-status">m × (1+d) / (1+d-r)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">CLV Neto</div>
+                        <div class="kpi-value" id="k1_clv_net">$30,833</div>
+                        <span class="kpi-status">CLV Bruto - CAC</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Relación LTV / CAC</div>
+                        <div class="kpi-value" id="k1_ltv_cac">3.06x</div>
+                        <span class="kpi-status">Saludable (≥ 3.0x)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Adquisicion vs Retencion -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Trade-Off de Inversión</h3>
+                <div class="input-group">
+                    <label>Margen Bruto Anual ($):</label>
+                    <input type="number" id="t2_m" value="15000" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Costo de Retención (CRC Anual) ($):</label>
+                    <input type="number" id="t2_crc" value="2500" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Retención Base (r0 %):</label>
+                    <input type="number" id="t2_r0" value="75" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Retención Mejorada con CRC (r1 %):</label>
+                    <input type="number" id="t2_r1" value="85" oninput="calcTab2()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">CLV Base (r = 75%)</div>
+                        <div class="kpi-value" id="k2_clv0">$47,143</div>
+                        <span class="kpi-status">Sin Inversión CRC</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">CLV Mejorado (r = 85%)</div>
+                        <div class="kpi-value" id="k2_clv1">$52,885</div>
+                        <span class="kpi-status">Con Programa CRC</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Incremento Neto de Valor</div>
+                        <div class="kpi-value" id="k2_delta">+$5,742</div>
+                        <span class="kpi-status">CLV1 - CLV0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Prospecto vs Cliente -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Evaluación de Prospectos</h3>
+                <div class="input-group">
+                    <label>Tasa de Conversión (p %):</label>
+                    <input type="number" id="t3_p" value="15" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>CLV Bruto del Cliente Convertido ($):</label>
+                    <input type="number" id="t3_clv" value="45833" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Costo Atender Prospecto (CAC_p) ($):</label>
+                    <input type="number" id="t3_cacp" value="1200" oninput="calcTab3()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Valor Esperado Prospecto E(V)</div>
+                        <div class="kpi-value" id="k3_ev">$5,675</div>
+                        <span class="kpi-status">p × CLV - CAC_p</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Valor Cliente Existente</div>
+                        <div class="kpi-value" id="k3_vc">$45,833</div>
+                        <span class="kpi-status">CLV Bruto Completo</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Ratio Valor Cliente / Prospecto</div>
+                        <div class="kpi-value" id="k3_ratio">8.08x</div>
+                        <span class="kpi-status">V(Cliente) / E(V_prospect)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(idx) {
+        document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('active', i === idx));
+    }
+
+    function calcTab1() {
+        const m = parseFloat(document.getElementById('t1_m').value) || 0;
+        const r = (parseFloat(document.getElementById('t1_r').value) || 0) / 100;
+        const d = (parseFloat(document.getElementById('t1_d').value) || 0) / 100;
+        const cac = parseFloat(document.getElementById('t1_cac').value) || 0;
+
+        const life = r < 1 ? 1 / (1 - r) : 0;
+        const denom = (1 + d - r);
+        const clv_gross = denom > 0 ? m * (1 + d) / denom : 0;
+        const clv_net = clv_gross - cac;
+        const ltv_cac = cac > 0 ? clv_gross / cac : 0;
+
+        document.getElementById('k1_life').textContent = life.toFixed(1) + ' Años';
+        document.getElementById('k1_clv_gross').textContent = '$' + Math.round(clv_gross).toLocaleString();
+        document.getElementById('k1_clv_net').textContent = '$' + Math.round(clv_net).toLocaleString();
+        document.getElementById('k1_ltv_cac').textContent = ltv_cac.toFixed(2) + 'x';
+    }
+
+    function calcTab2() {
+        const m = parseFloat(document.getElementById('t2_m').value) || 0;
+        const crc = parseFloat(document.getElementById('t2_crc').value) || 0;
+        const r0 = (parseFloat(document.getElementById('t2_r0').value) || 0) / 100;
+        const r1 = (parseFloat(document.getElementById('t2_r1').value) || 0) / 100;
+        const d = 0.10;
+
+        const clv0 = (1 + d - r0) > 0 ? m * (1 + d) / (1 + d - r0) : 0;
+        const m_net = m - crc;
+        const clv1 = (1 + d - r1) > 0 ? m_net * (1 + d) / (1 + d - r1) : 0;
+        const delta = clv1 - clv0;
+
+        document.getElementById('k2_clv0').textContent = '$' + Math.round(clv0).toLocaleString();
+        document.getElementById('k2_clv1').textContent = '$' + Math.round(clv1).toLocaleString();
+        document.getElementById('k2_delta').textContent = (delta >= 0 ? '+$' : '-$') + Math.abs(Math.round(delta)).toLocaleString();
+    }
+
+    function calcTab3() {
+        const p = (parseFloat(document.getElementById('t3_p').value) || 0) / 100;
+        const clv = parseFloat(document.getElementById('t3_clv').value) || 0;
+        const cacp = parseFloat(document.getElementById('t3_cacp').value) || 0;
+
+        const ev = (p * clv) - cacp;
+        const ratio = ev > 0 ? clv / ev : 0;
+
+        document.getElementById('k3_ev').textContent = '$' + Math.round(ev).toLocaleString();
+        document.getElementById('k3_vc').textContent = '$' + Math.round(clv).toLocaleString();
+        document.getElementById('k3_ratio').textContent = ratio.toFixed(2) + 'x';
+    }
+
+    window.onload = function() {
+        calcTab1(); calcTab2(); calcTab3();
+    };
+</script>
+</body>
+</html>

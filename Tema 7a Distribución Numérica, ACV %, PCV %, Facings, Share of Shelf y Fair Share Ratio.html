@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Cobertura ACV/PCV y Share of Shelf</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Cobertura ACV/PCV y Share of Shelf</h1>
+        <p class="subtitle">Herramienta de Trade Marketing Analytics: Cobertura Ponderada, Planogramas y Fair Share Ratio</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Anaquel (FANCESA)</h3>
+            <div class="input-group">
+                <label>Facings Asignados a FANCESA (#):</label>
+                <input type="number" id="f_fanc" value="42" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Total Facings Categoría Mueble (#):</label>
+                <input type="number" id="f_tot" value="120" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Ventas FANCESA en Canal ($ BOB):</label>
+                <input type="number" id="v_fanc" value="172000000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Ventas Totales Categoría Cemento ($ BOB):</label>
+                <input type="number" id="v_cat" value="440000000" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Share of Shelf (SoS %)</div>
+                    <div class="kpi-value" id="k_sos">35.0%</div>
+                    <span class="kpi-status">Facings Marca / Total Facings</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Market Share (%)</div>
+                    <div class="kpi-value" id="k_ms">39.1%</div>
+                    <span class="kpi-status">Ventas Marca / Ventas Cat.</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Fair Share Ratio</div>
+                    <div class="kpi-value" id="k_fair">0.90x</div>
+                    <span class="kpi-status">SoS % / Market Share %</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Estatus de Anaquel</div>
+                    <div class="kpi-value" id="k_status" style="color:var(--danger); font-size:16px;">SUB-REPRESENTADO</div>
+                    <span class="kpi-status">Riesgo de Agotado (OOS)</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Tabla Comparativa de Planograma y Competencia en Anaquel</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Marca de Cemento</th>
+                            <th>Facings (#)</th>
+                            <th>Share of Shelf (%)</th>
+                            <th>Ventas ($ BOB)</th>
+                            <th>Market Share (%)</th>
+                            <th>Fair Share Ratio</th>
+                            <th>Diagnóstico de Anaquel</th>
+                        </tr>
+                    </thead>
+                    <tbody id="shelf_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const fFanc = parseFloat(document.getElementById('f_fanc').value) || 0;
+        const fTot = parseFloat(document.getElementById('f_tot').value) || 1;
+        const vFanc = parseFloat(document.getElementById('v_fanc').value) || 0;
+        const vCat = parseFloat(document.getElementById('v_cat').value) || 1;
+
+        const sosPct = (fFanc / fTot) * 100;
+        const msPct = (vFanc / vCat) * 100;
+        const fairRatio = msPct > 0 ? sosPct / msPct : 0;
+
+        let statusTxt = "";
+        let colorTxt = "";
+        if (fairRatio < 0.90) { statusTxt = "SUB-REPRESENTADO"; colorTxt = "var(--danger)"; }
+        else if (fairRatio > 1.10) { statusTxt = "SOBRE-REPRESENTADO"; colorTxt = "#B45309"; }
+        else { statusTxt = "EQUILIBRIO ÓPTIMO"; colorTxt = "#15803D"; }
+
+        document.getElementById('k_sos').textContent = sosPct.toFixed(1) + '%';
+        document.getElementById('k_ms').textContent = msPct.toFixed(1) + '%';
+        document.getElementById('k_fair').textContent = fairRatio.toFixed(2) + 'x';
+        document.getElementById('k_status').textContent = statusTxt;
+        document.getElementById('k_status').style.color = colorTxt;
+
+        const tbody = document.getElementById('shelf_tbody');
+        tbody.innerHTML = '';
+
+        const brands = [
+            { name: "FANCESA S.A.", f: fFanc, v: vFanc },
+            { name: "SOBOCE (Viacha)", f: 38, v: 145000000 },
+            { name: "ITACAMBA (Camba)", f: 28, v: 95000000 },
+            { name: "Importados / Otros", f: 12, v: 28000000 }
+        ];
+
+        brands.forEach(b => {
+            const bSos = (b.f / fTot) * 100;
+            const bMs = (b.v / vCat) * 100;
+            const bFair = bMs > 0 ? bSos / bMs : 0;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (bFair < 0.90) { st = "SUB-REPRESENTADO"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+            else if (bFair > 1.10) { st = "SOBRE-REPRESENTADO"; bg = "#FEF3C7"; fg = "#B45309"; }
+            else { st = "EQUILIBRIO ÓPTIMO"; bg = "#DCFCE7"; fg = "#15803D"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${b.name}</td>
+                <td>${b.f}</td>
+                <td>${bSos.toFixed(1)}%</td>
+                <td>$${Math.round(b.v).toLocaleString()}</td>
+                <td>${bMs.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:var(--primary);">${bFair.toFixed(2)}x</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

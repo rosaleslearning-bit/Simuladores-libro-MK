@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Seguimiento de Pipeline y Velocidad de Ventas</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Seguimiento de Pipeline y Velocidad</h1>
+        <p class="subtitle">Análisis Integrado: Ecuación de Sales Velocity (V) ➔ Embudo por Etapas ➔ Forecast Ponderado</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Pipeline (CRM)</h3>
+            <div class="input-group">
+                <label>Oportunidades Activas (N #):</label>
+                <input type="number" id="n_deals" value="150" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Ticket Promedio (S $):</label>
+                <input type="number" id="avg_s" value="25000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Win Rate Global (W %):</label>
+                <input type="number" id="win_w" value="24" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Duración Ciclo (L Días):</label>
+                <input type="number" id="cycle_l" value="45" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Velocidad de Ventas (V)</div>
+                    <div class="kpi-value" id="k_v_day">$20,000/Día</div>
+                    <span class="kpi-status">V = N × S × W / L</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ingreso Mensual Proyectado</div>
+                    <div class="kpi-value" id="k_m_rev">$600,000</div>
+                    <span class="kpi-status">V × 30 Días</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Valor Bruto Pipeline</div>
+                    <div class="kpi-value" id="k_gross_pipe">$3,750,000</div>
+                    <span class="kpi-status">N × S (Valor Nominal)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Forecast Ponderado Total</div>
+                    <div class="kpi-value" id="k_weighted_pipe">$900,000</div>
+                    <span class="kpi-status">N × S × W (Valor Real)</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Embudo de Conversión por Etapas de Venta</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Etapa del Embudo</th>
+                            <th>Probabilidad (%)</th>
+                            <th>Nº Oportunidades</th>
+                            <th>Valor Bruto ($)</th>
+                            <th>Valor Ponderado ($)</th>
+                            <th>Conversión Acum. %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pipe_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const n = parseFloat(document.getElementById('n_deals').value) || 0;
+        const s = parseFloat(document.getElementById('avg_s').value) || 0;
+        const w = (parseFloat(document.getElementById('win_w').value) || 0) / 100;
+        const l = parseFloat(document.getElementById('cycle_l').value) || 1;
+
+        const vDay = l > 0 ? (n * s * w) / l : 0;
+        const mRev = vDay * 30;
+        const grossPipe = n * s;
+        const weightedPipe = grossPipe * w;
+
+        document.getElementById('k_v_day').textContent = '$' + Math.round(vDay).toLocaleString() + '/Día';
+        document.getElementById('k_m_rev').textContent = '$' + Math.round(mRev).toLocaleString();
+        document.getElementById('k_gross_pipe').textContent = '$' + Math.round(grossPipe).toLocaleString();
+        document.getElementById('k_weighted_pipe').textContent = '$' + Math.round(weightedPipe).toLocaleString();
+
+        const tbody = document.getElementById('pipe_tbody');
+        tbody.innerHTML = '';
+
+        const stages = [
+            { name: "1. Lead Calificado (MQL)", p: 0.10, shareN: 1.00 },
+            { name: "2. Demostración/Demo (SQL)", p: 0.25, shareN: 0.60 },
+            { name: "3. Cotización/Propuesta", p: 0.50, shareN: 0.30 },
+            { name: "4. Negociación/Legales", p: 0.75, shareN: 0.18 },
+            { name: "5. Cierre Ganado (Closed-Won)", p: 1.00, shareN: 0.12 }
+        ];
+
+        stages.forEach(st => {
+            const countN = Math.round(n * st.shareN);
+            const valBruto = countN * s;
+            const valPond = valBruto * st.p;
+            const convAcum = (st.shareN * 100).toFixed(1);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${st.name}</td>
+                <td>${(st.p * 100).toFixed(0)}%</td>
+                <td>${countN}</td>
+                <td>$${Math.round(valBruto).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(valPond).toLocaleString()}</td>
+                <td style="font-weight:bold; color:#15803D;">${convAcum}%</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

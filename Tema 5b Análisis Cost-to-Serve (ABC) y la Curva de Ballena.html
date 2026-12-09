@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: Curva de Ballena y Costeo ABC</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 7px 10px; border: 1px solid var(--border); text-align: right; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; text-align: center; }
+        td:first-child { text-align: left; font-weight: 600; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Curva de Ballena y Costeo ABC</h1>
+        <p class="subtitle">Modelo de Descomposición de Cost-to-Serve y Subsidio Cruzado de Rentabilidad por Decil</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Beneficio Neto por Deciles ($ USD)</h3>
+            <div class="input-group"><label>Decil 1 (Top 10% - Ángeles):</label><input type="number" id="d1" value="12500000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 2 (10% - 20%):</label><input type="number" id="d2" value="8300000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 3 (20% - 30%):</label><input type="number" id="d3" value="3800000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 4 (30% - 40%):</label><input type="number" id="d4" value="1900000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 5 (40% - 50%):</label><input type="number" id="d5" value="800000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 6 (50% - 60%):</label><input type="number" id="d6" value="100000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 7 (60% - 70%):</label><input type="number" id="d7" value="-600000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 8 (70% - 80% - Vampiros):</label><input type="number" id="d8" value="-1800000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 9 (80% - 90%):</label><input type="number" id="d9" value="-3200000" oninput="calcular()"></div>
+            <div class="input-group"><label>Decil 10 (90% - 100%):</label><input type="number" id="d10" value="-5800000" oninput="calcular()"></div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Utilidad Neta Real Total</div>
+                    <div class="kpi-value" id="k_total">$16,000,000</div>
+                    <span class="kpi-status">Suma de Todos los Deciles</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Pico de Rentabilidad Máxima</div>
+                    <div class="kpi-value" id="k_peak">$27,400,000</div>
+                    <span class="kpi-status" id="k_peak_pct">171.3% del Total Real</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Destrucción de Valor (Bottom 30%)</div>
+                    <div class="kpi-value" id="k_loss" style="color: var(--danger);">$10,800,000</div>
+                    <span class="kpi-status" style="background: #FEE2E2; color: #B91C1C;">Pérdida por Cost-to-Serve</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Tabla Detallada de la Curva de Ballena</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Decil</th>
+                            <th>Beneficio Individual ($)</th>
+                            <th>Beneficio Acumulado ($)</th>
+                            <th>% Acumulado (Whale Curve)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="whale_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calcular() {
+        const d = [];
+        for (let i = 1; i <= 10; i++) {
+            d.push(parseFloat(document.getElementById('d' + i).value) || 0);
+        }
+
+        let cum = 0;
+        const cumArr = [];
+        for (let i = 0; i < 10; i++) {
+            cum += d[i];
+            cumArr.push(cum);
+        }
+
+        const totalNet = cumArr[9];
+        const peakVal = Math.max(...cumArr);
+        const peakPct = totalNet > 0 ? (peakVal / totalNet) * 100 : 0;
+
+        let lossVal = 0;
+        for (let i = 0; i < 10; i++) {
+            if (d[i] < 0) lossVal += Math.abs(d[i]);
+        }
+
+        document.getElementById('k_total').textContent = '$' + Math.round(totalNet).toLocaleString();
+        document.getElementById('k_peak').textContent = '$' + Math.round(peakVal).toLocaleString();
+        document.getElementById('k_peak_pct').textContent = peakPct.toFixed(1) + '% del Total Real';
+        document.getElementById('k_loss').textContent = '$' + Math.round(lossVal).toLocaleString();
+
+        const tbody = document.getElementById('whale_tbody');
+        tbody.innerHTML = '';
+
+        for (let i = 0; i < 10; i++) {
+            const pct = totalNet > 0 ? (cumArr[i] / totalNet) * 100 : 0;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>Decil ${i+1} (${(i+1)*10}%)</td>
+                <td style="color: ${d[i] >= 0 ? '#15803D' : '#DC2626'}; font-weight: bold;">$${Math.round(d[i]).toLocaleString()}</td>
+                <td>$${Math.round(cumArr[i]).toLocaleString()}</td>
+                <td style="font-weight: bold; color: var(--primary);">${pct.toFixed(1)}%</td>
+            `;
+            tbody.appendChild(tr);
+        }
+    }
+
+    window.onload = calcular;
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Compensación de Fuerza de Ventas (Salary/Reward Mix)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Compensación de Fuerza de Ventas</h1>
+        <p class="subtitle">Modelo de Estructuración de Sueldo Base, Comisiones Target (OTE), Aceleradores y Costo Comercial</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Contrato (Vendedor)</h3>
+            <div class="input-group">
+                <label>Sueldo Base Fijo (BOB/Mes):</label>
+                <input type="number" id="base_salary" value="12000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Cuota Asignada (BOB/Mes):</label>
+                <input type="number" id="quota_val" value="300000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Comisión Target al 100% (BOB/Mes):</label>
+                <input type="number" id="target_comm" value="12000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Venta Realizada en el Mes (BOB):</label>
+                <input type="number" id="sales_real" value="360000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Multiplicador Acelerador (>100%):</label>
+                <input type="number" id="acc_mult" value="1.5" step="0.1" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">OTE Objetivo (100% Meta)</div>
+                    <div class="kpi-value" id="k_ote">$24,000</div>
+                    <span class="kpi-status">Base + Comisión Target</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ingreso Real Liquidado</div>
+                    <div class="kpi-value" id="k_total_payout" style="color:var(--primary);">$29,600</div>
+                    <span class="kpi-status">Base + Comisión + Bonus</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Cumplimiento Attainment</div>
+                    <div class="kpi-value" id="k_attainment">120.0%</div>
+                    <span class="kpi-status">Venta / Cuota</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Costo de Ventas (COS %)</div>
+                    <div class="kpi-value" id="k_cos">8.22%</div>
+                    <span class="kpi-status">Ingreso Total / Venta Real</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Simulación de Payout por Escenarios de Cumplimiento</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Escenario de Venta</th>
+                            <th>Venta Real ($)</th>
+                            <th>Attainment %</th>
+                            <th>Comisión Pagada ($)</th>
+                            <th>Bono Adicional ($)</th>
+                            <th>Ingreso Total ($)</th>
+                            <th>Costo Ventas (COS %)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comp_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const base = parseFloat(document.getElementById('base_salary').value) || 0;
+        const quota = parseFloat(document.getElementById('quota_val').value) || 1;
+        const commTarget = parseFloat(document.getElementById('target_comm').value) || 0;
+        const sales = parseFloat(document.getElementById('sales_real').value) || 0;
+        const accMult = parseFloat(document.getElementById('acc_mult').value) || 1.5;
+
+        const ote = base + commTarget;
+        const commBaseRate = quota > 0 ? commTarget / quota : 0;
+        const attainment = (sales / quota) * 100;
+
+        let commPaid = 0;
+        let bonusPaid = 0;
+
+        if (attractionCalc(sales, quota) < 0.8) {
+            commPaid = sales * commBaseRate * 0.5;
+            bonusPaid = 0;
+        } else if (sales <= quota) {
+            commPaid = sales * commBaseRate;
+            bonusPaid = 0;
+        } else if (sales <= quota * 1.2) {
+            commPaid = (quota * commBaseRate) + (sales - quota) * (commBaseRate * accMult);
+            bonusPaid = 2000;
+        } else {
+            commPaid = (quota * commBaseRate) + (quota * 0.2 * commBaseRate * accMult) + (sales - quota * 1.2) * (commBaseRate * 2.0);
+            bonusPaid = 5000;
+        }
+
+        function attractionCalc(v, q) { return q > 0 ? v / q : 0; }
+
+        const totalPayout = base + commPaid + bonusPaid;
+        const cosPct = sales > 0 ? (totalPayout / sales) * 100 : 0;
+
+        document.getElementById('k_ote').textContent = '$' + Math.round(ote).toLocaleString();
+        document.getElementById('k_total_payout').textContent = '$' + Math.round(totalPayout).toLocaleString();
+        document.getElementById('k_attainment').textContent = attainment.toFixed(1) + '%';
+        document.getElementById('k_cos').textContent = cosPct.toFixed(2) + '%';
+
+        const tbody = document.getElementById('comp_tbody');
+        tbody.innerHTML = '';
+
+        const scenarios = [
+            { name: "Sub-Desempeño (70%)", val: quota * 0.7 },
+            { name: "En Meta Estándar (100%)", val: quota * 1.0 },
+            { name: "Superación Tier 1 (110%)", val: quota * 1.1 },
+            { name: "Superación Tier 2 (120%)", val: quota * 1.2 },
+            { name: "Desempeño Excepcional (140%)", val: quota * 1.4 }
+        ];
+
+        scenarios.forEach(sc => {
+            const att = (sc.val / quota) * 100;
+            let cP = 0;
+            let bP = 0;
+
+            if (att < 80) {
+                cP = sc.val * commBaseRate * 0.5;
+                bP = 0;
+            } else if (att <= 100) {
+                cP = sc.val * commBaseRate;
+                bP = 0;
+            } else if (att <= 120) {
+                cP = (quota * commBaseRate) + (sc.val - quota) * (commBaseRate * accMult);
+                bP = 2000;
+            } else {
+                cP = (quota * commBaseRate) + (quota * 0.2 * commBaseRate * accMult) + (sc.val - quota * 1.2) * (commBaseRate * 2.0);
+                bP = 5000;
+            }
+
+            const tot = base + cP + bP;
+            const cos = sc.val > 0 ? (tot / sc.val) * 100 : 0;
+
+            const tr = document.createElement('tr');
+            if (Math.abs(sc.val - sales) < 1) tr.style.backgroundColor = '#EFF6FF';
+
+            tr.innerHTML = `
+                <td>${sc.name}</td>
+                <td>$${Math.round(sc.val).toLocaleString()}</td>
+                <td>${att.toFixed(1)}%</td>
+                <td>$${Math.round(cP).toLocaleString()}</td>
+                <td>$${Math.round(bP).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(tot).toLocaleString()}</td>
+                <td style="font-weight:bold; color:#15803D;">${cos.toFixed(2)}%</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>
+

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Integral de las 14 Métricas Clave de Marketing</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 1300px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); }
+        .tab-btn { padding: 10px 18px; border: none; background: none; font-weight: 700; color: #64748B; cursor: pointer; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .panel h3 { color: var(--primary); font-size: 16px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 6px 0; }
+        .kpi-status { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { padding: 8px; border: 1px solid var(--border); text-align: left; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo de las 14 Métricas Clave de Marketing</h1>
+        <p class="subtitle">Herramienta de Simulación y Análisis Cuantitativo de Posición de Mercado, Lealtad y Biometría</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(0)">1. Competitividad & Mercado</button>
+        <button class="tab-btn" onclick="switchTab(1)">2. Descomposición Cuota & BDI/CDI</button>
+        <button class="tab-btn" onclick="switchTab(2)">3. Lealtad, NPS & Neuro</button>
+    </div>
+
+    <!-- TAB 1: Competitividad -->
+    <div class="tab-content active">
+        <div class="grid">
+            <div class="panel">
+                <h3>Variables de Mercado y Competidores</h3>
+                <div class="input-group">
+                    <label>Ventas Empresa A (Líder) ($ USD):</label>
+                    <input type="number" id="v_a" value="45000000" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Ventas Empresa B (Retador) ($ USD):</label>
+                    <input type="number" id="v_b" value="30000000" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Ventas Empresa C ($ USD):</label>
+                    <input type="number" id="v_c" value="15000000" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Ventas Resto Mercado ($ USD):</label>
+                    <input type="number" id="v_resto" value="10000000" oninput="calcTab1()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Market Share Líder (A)</div>
+                        <div class="kpi-value" id="k_ms_a">45.0%</div>
+                        <span class="kpi-status">Revenue Share</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Cuota Relativa Retador (B vs A)</div>
+                        <div class="kpi-value" id="k_rms_b">0.67x</div>
+                        <span class="kpi-status">Relative Share</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Concentración CR3</div>
+                        <div class="kpi-value" id="k_cr3">90.0%</div>
+                        <span class="kpi-status">Oligopolio</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Índice HHI</div>
+                        <div class="kpi-value" id="k_hhi">3,225</div>
+                        <span class="kpi-status">Alta Concentración</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Análisis Estructural de Industria</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Indicador</th>
+                                <th>Fórmula Aplicada</th>
+                                <th>Valor Calculado</th>
+                                <th>Diagnóstico Competitivo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Mercado Total ($ USD)</strong></td>
+                                <td>Suma de Ventas Totales</td>
+                                <td id="t_mkt_val">$100,000,000</td>
+                                <td>Tamaño total de la categoría</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Cuota Relativa Líder (A vs B)</strong></td>
+                                <td>Share A / Share B</td>
+                                <td id="t_rms_a">1.50x</td>
+                                <td>Posición de dominio en Matriz BCG (RMS > 1.0)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Índice Herfindahl (HHI)</strong></td>
+                                <td>Suma de Cuotas al Cuadrado</td>
+                                <td id="t_hhi">3,225 Puntos</td>
+                                <td id="t_hhi_diag">Mercado altamente concentrado (> 2,500)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Descomposición & BDI/CDI -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Factores de Descomposición & BDI/CDI</h3>
+                <div class="input-group">
+                    <label>Penetración de Marca (Brand Pen %):</label>
+                    <input type="number" id="inp_bpen" value="35" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Penetración de Categoría (Market Pen %):</label>
+                    <input type="number" id="inp_mpen" value="70" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Share of Requirements (SOR %):</label>
+                    <input type="number" id="inp_sor" value="60" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Índice de Uso de la Categoría (I):</label>
+                    <input type="number" id="inp_use" value="1.20" step="0.05" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>% Ventas Marca en Región X:</label>
+                    <input type="number" id="inp_b_reg" value="30" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>% Población Región X:</label>
+                    <input type="number" id="inp_pop_reg" value="15" oninput="calcTab2()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Penetration Share</div>
+                        <div class="kpi-value" id="k_pens">50.0%</div>
+                        <span class="kpi-status">Cobertura Clientes</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Market Share Sintético</div>
+                        <div class="kpi-value" id="k_som_syn">36.0%</div>
+                        <span class="kpi-status">Pen Share × SOR × I</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">BDI (Brand Dev Index)</div>
+                        <div class="kpi-value" id="k_bdi">200.0</div>
+                        <span class="kpi-status">Alto Desarrollo</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Diagnóstico de Oportunidad Geográfica</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Métrica</th>
+                                <th>Valor</th>
+                                <th>Interpretación Operativa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Usage Index (I)</strong></td>
+                                <td id="t_use">1.20</td>
+                                <td id="t_use_diag">Atrae a Usuarios Pesados (I > 1.0)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Brand Development Index (BDI)</strong></td>
+                                <td id="t_bdi">200.0</td>
+                                <td>La marca se desarrolla al 200% del promedio nacional en esa región.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Lealtad, NPS & Neuro -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Encuesta NPS & Métricas Biométricas</h3>
+                <div class="input-group">
+                    <label>Promotores (Calificación 9-10) (#):</label>
+                    <input type="number" id="n_prom" value="620" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Pasivos (Calificación 7-8) (#):</label>
+                    <input type="number" id="n_pas" value="230" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Detractores (Calificación 0-6) (#):</label>
+                    <input type="number" id="n_det" value="150" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Willingness to Search (% No Acepta Sustitutos):</label>
+                    <input type="number" id="inp_wts" value="58" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>EEG Engagement Index (0-100):</label>
+                    <input type="number" id="inp_eeg" value="78.5" oninput="calcTab3()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Net Promoter Score (NPS)</div>
+                        <div class="kpi-value" id="k_nps">+47.0</div>
+                        <span class="kpi-status">Lealtad Excelente</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Willingness to Search</div>
+                        <div class="kpi-value" id="k_wts">58.0%</div>
+                        <span class="kpi-status">Prueba Ácida Anaquel</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">EEG Engagement Score</div>
+                        <div class="kpi-value" id="k_eeg">78.5</div>
+                        <span class="kpi-status">Biometría Cerebral</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Resumen de Salud de Marca y Neuro-marketing</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Indicador</th>
+                                <th>Resultado</th>
+                                <th>Evaluación de Experiencia y Saliencia</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>NPS (%)</strong></td>
+                                <td id="t_nps">+47.0</td>
+                                <td>Promotores: 62% | Detractores: 15% | Pasivos: 23%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Insistencia / Willingness to Search</strong></td>
+                                <td id="t_wts">58.0%</td>
+                                <td>El 58% de los clientes busca la marca en otra tienda si hay quiebre de stock.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(idx) {
+        document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('active', i === idx));
+    }
+
+    function calcTab1() {
+        const va = parseFloat(document.getElementById('v_a').value) || 0;
+        const vb = parseFloat(document.getElementById('v_b').value) || 0;
+        const vc = parseFloat(document.getElementById('v_c').value) || 0;
+        const vr = parseFloat(document.getElementById('v_resto').value) || 0;
+
+        const total = va + vb + vc + vr;
+        const ms_a = (va / total) * 100;
+        const ms_b = (vb / total) * 100;
+        const ms_c = (vc / total) * 100;
+        const ms_r = (vr / total) * 100;
+
+        const rms_a = va / vb;
+        const rms_b = vb / va;
+        const cr3 = ms_a + ms_b + ms_c;
+        const hhi = Math.pow(ms_a, 2) + Math.pow(ms_b, 2) + Math.pow(ms_c, 2) + Math.pow(ms_r, 2);
+
+        document.getElementById('k_ms_a').textContent = ms_a.toFixed(1) + '%';
+        document.getElementById('k_rms_b').textContent = rms_b.toFixed(2) + 'x';
+        document.getElementById('k_cr3').textContent = cr3.toFixed(1) + '%';
+        document.getElementById('k_hhi').textContent = Math.round(hhi).toLocaleString();
+
+        document.getElementById('t_mkt_val').textContent = '$' + total.toLocaleString();
+        document.getElementById('t_rms_a').textContent = rms_a.toFixed(2) + 'x';
+        document.getElementById('t_hhi').textContent = Math.round(hhi).toLocaleString() + ' Puntos';
+    }
+
+    function calcTab2() {
+        const bpen = parseFloat(document.getElementById('inp_bpen').value) || 0;
+        const mpen = parseFloat(document.getElementById('inp_mpen').value) || 1;
+        const sor = (parseFloat(document.getElementById('inp_sor').value) || 0) / 100;
+        const use = parseFloat(document.getElementById('inp_use').value) || 1.0;
+        const b_reg = parseFloat(document.getElementById('inp_b_reg').value) || 0;
+        const pop_reg = parseFloat(document.getElementById('inp_pop_reg').value) || 1;
+
+        const pens = (bpen / mpen);
+        const som_syn = (pens * sor * use) * 100;
+        const bdi = (b_reg / pop_reg) * 100;
+
+        document.getElementById('k_pens').textContent = (pens * 100).toFixed(1) + '%';
+        document.getElementById('k_som_syn').textContent = som_syn.toFixed(1) + '%';
+        document.getElementById('k_bdi').textContent = bdi.toFixed(1);
+
+        document.getElementById('t_use').textContent = use.toFixed(2);
+        document.getElementById('t_bdi').textContent = bdi.toFixed(1);
+    }
+
+    function calcTab3() {
+        const prom = parseFloat(document.getElementById('n_prom').value) || 0;
+        const pas = parseFloat(document.getElementById('n_pas').value) || 0;
+        const det = parseFloat(document.getElementById('n_det').value) || 0;
+        const wts = parseFloat(document.getElementById('inp_wts').value) || 0;
+        const eeg = parseFloat(document.getElementById('inp_eeg').value) || 0;
+
+        const total = prom + pas + det;
+        const nps = total > 0 ? ((prom - det) / total) * 100 : 0;
+
+        document.getElementById('k_nps').textContent = (nps >= 0 ? '+' : '') + nps.toFixed(1);
+        document.getElementById('k_wts').textContent = wts.toFixed(1) + '%';
+        document.getElementById('k_eeg').textContent = eeg.toFixed(1);
+
+        document.getElementById('t_nps').textContent = (nps >= 0 ? '+' : '') + nps.toFixed(1);
+        document.getElementById('t_wts').textContent = wts.toFixed(1) + '%';
+    }
+
+    window.onload = function() {
+        calcTab1(); calcTab2(); calcTab3();
+    };
+</script>
+</body>
+</html>

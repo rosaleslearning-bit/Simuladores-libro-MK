@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Financiero: Márgenes, Precios y Beneficios (Tema 3)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --warning: #D97706;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--border); overflow-x: auto; }
+        .tab-btn { padding: 10px 18px; border: none; background: none; font-weight: 700; color: #64748B; cursor: pointer; border-bottom: 3px solid transparent; font-size: 13px; white-space: nowrap; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #EFF6FF; border-radius: 6px 6px 0 0; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; background: #F1F5F9; font-weight: 600; }
+        .input-group input:focus { outline: none; border-color: var(--primary); background: #FFF; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 6px 0; }
+        .kpi-status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        .kpi-status.warn { background: #FEF3C7; color: #B45309; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { padding: 9px 12px; border: 1px solid var(--border); text-align: left; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 11px; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Financiero: Márgenes, Precios y Beneficios (Tema 3)</h1>
+        <p class="subtitle">Herramienta Analítica de Conversión Margen/Markup, Cascada de Canales, Break-Even y Unidad Estadística</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(0)">1. Margen vs. Markup</button>
+        <button class="tab-btn" onclick="switchTab(1)">2. Cascada de Canales</button>
+        <button class="tab-btn" onclick="switchTab(2)">3. Punto de Equilibrio & Target</button>
+        <button class="tab-btn" onclick="switchTab(3)">4. Mezcla & Unidad Estadística</button>
+    </div>
+
+    <!-- TAB 1: Margen vs Markup -->
+    <div class="tab-content active">
+        <div class="grid">
+            <div class="panel">
+                <h3>Parámetros de Entrada Unitarios</h3>
+                <div class="input-group">
+                    <label>Costo Unitario (C) ($ / BOB):</label>
+                    <input type="number" id="t1_c" value="32.50" step="0.50" oninput="calcTab1()">
+                </div>
+                <div class="input-group">
+                    <label>Precio de Venta (P) ($ / BOB):</label>
+                    <input type="number" id="t1_p" value="48.00" step="0.50" oninput="calcTab1()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Margen Bruto Monetario</div>
+                        <div class="kpi-value" id="k1_margin_mon">$15.50</div>
+                        <span class="kpi-status">P - C</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Margen sobre Ventas (Margin %)</div>
+                        <div class="kpi-value" id="k1_margin_pct">32.29%</div>
+                        <span class="kpi-status">(P - C) / P</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Markup sobre Costo (Markup %)</div>
+                        <div class="kpi-value" id="k1_markup_pct">47.69%</div>
+                        <span class="kpi-status">(P - C) / C</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Comprobación de Conversión Biunívoca</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Verificación de Fórmula</th>
+                                <th>Fórmula Aplicada</th>
+                                <th>Resultado</th>
+                                <th>Estado de Integridad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Margin % Derivado desde Markup</strong></td>
+                                <td>Markup / (1 + Markup)</td>
+                                <td id="t1_margin_check">32.29%</td>
+                                <td><span class="kpi-status">COHERENTE</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Markup % Derivado desde Margin</strong></td>
+                                <td>Margin / (1 - Margin)</td>
+                                <td id="t1_markup_check">47.69%</td>
+                                <td><span class="kpi-status">COHERENTE</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: Cascada de Canales -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Precios y Márgenes del Canal</h3>
+                <div class="input-group">
+                    <label>Costo Producción Fabricante ($):</label>
+                    <input type="number" id="t2_c_fab" value="28.00" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Margen Requerido Fabricante (%):</label>
+                    <input type="number" id="t2_m_fab" value="30" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Margen Requerido Mayorista (%):</label>
+                    <input type="number" id="t2_m_may" value="12" oninput="calcTab2()">
+                </div>
+                <div class="input-group">
+                    <label>Margen Requerido Minorista / Retail (%):</label>
+                    <input type="number" id="t2_m_min" value="15" oninput="calcTab2()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Precio Salida Fabricante</div>
+                        <div class="kpi-value" id="k2_p_fab">$40.00</div>
+                        <span class="kpi-status">Costo Planta / (1 - M_fab)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Precio Venta Mayorista</div>
+                        <div class="kpi-value" id="k2_p_may">$45.45</div>
+                        <span class="kpi-status">P_fab / (1 - M_may)</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Precio Final Consumidor (MSRP)</div>
+                        <div class="kpi-value" id="k2_p_min">$53.48</div>
+                        <span class="kpi-status">P_may / (1 - M_min)</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Desglose de la Cadena de Distribución (Forward Pricing)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Eslabón del Canal</th>
+                                <th>Costo de Entrada ($)</th>
+                                <th>Margen %</th>
+                                <th>Margen Monetario ($)</th>
+                                <th>Precio Salida ($)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tb2_body">
+                            <!-- JS Injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Punto Equilibrio & Target -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Costos Fijos, Variables y Meta</h3>
+                <div class="input-group">
+                    <label>Precio Unitario (P) ($):</label>
+                    <input type="number" id="t3_p" value="48.00" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Costo Variable Unitario (CVU) ($):</label>
+                    <input type="number" id="t3_cvu" value="32.50" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Costos Fijos Totales (CF) ($/Año):</label>
+                    <input type="number" id="t3_cf" value="3100000" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Target Profit (EBIT Deseado) ($/Año):</label>
+                    <input type="number" id="t3_target" value="5000000" oninput="calcTab3()">
+                </div>
+                <div class="input-group">
+                    <label>Volumen Real Proyectado (Unidades):</label>
+                    <input type="number" id="t3_qreal" value="1856250" oninput="calcTab3()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Margen Contribución (MCU)</div>
+                        <div class="kpi-value" id="k3_mcu">$15.50</div>
+                        <span class="kpi-status">P - CVU</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Break-Even Físico (Q*)</div>
+                        <div class="kpi-value" id="k3_qstar">200,000 Unid</div>
+                        <span class="kpi-status">CF / MCU</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Volumen Objetivo (Q_target)</div>
+                        <div class="kpi-value" id="k3_qtarget">522,581 Unid</div>
+                        <span class="kpi-status">(CF + Target) / MCU</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Apalancamiento (DOL)</div>
+                        <div class="kpi-value" id="k3_dol">1.12x</div>
+                        <span class="kpi-status">Sensibilidad EBIT</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Indicadores de Seguridad y Cobertura</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Indicador</th>
+                                <th>Fórmula</th>
+                                <th>Resultado</th>
+                                <th>Diagnóstico Operativo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Break-Even Monetario ($*)</strong></td>
+                                <td>CF / R_mc</td>
+                                <td id="t3_star_mon">$9,600,000</td>
+                                <td>Ingresos mínimos para evitar pérdidas.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Margen de Seguridad (%)</strong></td>
+                                <td>(Q_real - Q*) / Q_real</td>
+                                <td id="t3_ms_pct">89.22%</td>
+                                <td>Caída máxima permitida en ventas antes de perder dinero.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Mezcla & Unidad Estadistica -->
+    <div class="tab-content">
+        <div class="grid">
+            <div class="panel">
+                <h3>Mezcla de Productos (Mix)</h3>
+                <div class="input-group">
+                    <label>Volumen SKU 1 (Bolsa 50kg Estándar):</label>
+                    <input type="number" id="t4_q1" value="1200000" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>Precio SKU 1 ($):</label>
+                    <input type="number" id="t4_p1" value="48.00" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>Volumen SKU 2 (Estructural 50kg - Factor 1.15):</label>
+                    <input type="number" id="t4_q2" value="450000" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>Precio SKU 2 ($):</label>
+                    <input type="number" id="t4_p2" value="54.00" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>Volumen SKU 3 (Mortero 25kg - Factor 0.50):</label>
+                    <input type="number" id="t4_q3" value="300000" oninput="calcTab4()">
+                </div>
+                <div class="input-group">
+                    <label>Precio SKU 3 ($):</label>
+                    <input type="number" id="t4_p3" value="26.00" oninput="calcTab4()">
+                </div>
+            </div>
+
+            <div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Precio Promedio Ponderado</div>
+                        <div class="kpi-value" id="k4_p_avg">$45.98</div>
+                        <span class="kpi-status">Total $ / Total Unid</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Unidades Estadísticas</div>
+                        <div class="kpi-value" id="k4_stat_u">1,867,500 UE</div>
+                        <span class="kpi-status">Estandarizadas a 50kg</span>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Precio por Unidad Estadística</div>
+                        <div class="kpi-value" id="k4_p_stat">$47.98</div>
+                        <span class="kpi-status">Total $ / Total UE</span>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Desglose de Mezcla de Productos</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Línea de Producto</th>
+                                <th>Precio ($)</th>
+                                <th>Volumen (Unid)</th>
+                                <th>Mezcla %</th>
+                                <th>Ingresos Totales ($)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tb4_body">
+                            <!-- JS Injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(idx) {
+        document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        document.querySelectorAll('.tab-content').forEach((c, i) => c.classList.toggle('active', i === idx));
+    }
+
+    function calcTab1() {
+        const c = parseFloat(document.getElementById('t1_c').value) || 0;
+        const p = parseFloat(document.getElementById('t1_p').value) || 0;
+
+        const margin_mon = p - c;
+        const margin_pct = p > 0 ? (margin_mon / p) * 100 : 0;
+        const markup_pct = c > 0 ? (margin_mon / c) * 100 : 0;
+
+        document.getElementById('k1_margin_mon').textContent = '$' + margin_mon.toFixed(2);
+        document.getElementById('k1_margin_pct').textContent = margin_pct.toFixed(2) + '%';
+        document.getElementById('k1_markup_pct').textContent = markup_pct.toFixed(2) + '%';
+
+        const margin_check = (markup_pct / 100) / (1 + (markup_pct / 100)) * 100;
+        const markup_check = (margin_pct / 100) / (1 - (margin_pct / 100)) * 100;
+
+        document.getElementById('t1_margin_check').textContent = margin_check.toFixed(2) + '%';
+        document.getElementById('t1_markup_check').textContent = markup_check.toFixed(2) + '%';
+    }
+
+    function calcTab2() {
+        const c_fab = parseFloat(document.getElementById('t2_c_fab').value) || 0;
+        const m_fab = (parseFloat(document.getElementById('t2_m_fab').value) || 0) / 100;
+        const m_may = (parseFloat(document.getElementById('t2_m_may').value) || 0) / 100;
+        const m_min = (parseFloat(document.getElementById('t2_m_min').value) || 0) / 100;
+
+        const p_fab = m_fab < 1 ? c_fab / (1 - m_fab) : 0;
+        const p_may = m_may < 1 ? p_fab / (1 - m_may) : 0;
+        const p_min = m_min < 1 ? p_may / (1 - m_min) : 0;
+
+        document.getElementById('k2_p_fab').textContent = '$' + p_fab.toFixed(2);
+        document.getElementById('k2_p_may').textContent = '$' + p_may.toFixed(2);
+        document.getElementById('k2_p_min').textContent = '$' + p_min.toFixed(2);
+
+        const tbody = document.getElementById('tb2_body');
+        tbody.innerHTML = `
+            <tr>
+                <td><strong>Fabricante</strong></td>
+                <td>$${c_fab.toFixed(2)}</td>
+                <td>${(m_fab * 100).toFixed(1)}%</td>
+                <td>$${(p_fab - c_fab).toFixed(2)}</td>
+                <td>$${p_fab.toFixed(2)}</td>
+            </tr>
+            <tr>
+                <td><strong>Distribuidor Mayorista</strong></td>
+                <td>$${p_fab.toFixed(2)}</td>
+                <td>${(m_may * 100).toFixed(1)}%</td>
+                <td>$${(p_may - p_fab).toFixed(2)}</td>
+                <td>$${p_may.toFixed(2)}</td>
+            </tr>
+            <tr>
+                <td><strong>Minorista (Retail / Ferretería)</strong></td>
+                <td>$${p_may.toFixed(2)}</td>
+                <td>${(m_min * 100).toFixed(1)}%</td>
+                <td>$${(p_min - p_may).toFixed(2)}</td>
+                <td>$${p_min.toFixed(2)}</td>
+            </tr>
+        `;
+    }
+
+    function calcTab3() {
+        const p = parseFloat(document.getElementById('t3_p').value) || 0;
+        const cvu = parseFloat(document.getElementById('t3_cvu').value) || 0;
+        const cf = parseFloat(document.getElementById('t3_cf').value) || 0;
+        const target = parseFloat(document.getElementById('t3_target').value) || 0;
+        const qreal = parseFloat(document.getElementById('t3_qreal').value) || 0;
+
+        const mcu = p - cvu;
+        const r_mc = p > 0 ? mcu / p : 0;
+
+        const qstar = mcu > 0 ? cf / mcu : 0;
+        const star_mon = r_mc > 0 ? cf / r_mc : 0;
+
+        const qtarget = mcu > 0 ? (cf + target) / mcu : 0;
+        const ms_pct = qreal > 0 ? ((qreal - qstar) / qreal) * 100 : 0;
+
+        const ebit = (qreal * mcu) - cf;
+        const dol = ebit > 0 ? (qreal * mcu) / ebit : 0;
+
+        document.getElementById('k3_mcu').textContent = '$' + mcu.toFixed(2);
+        document.getElementById('k3_qstar').textContent = Math.round(qstar).toLocaleString() + ' Unid';
+        document.getElementById('k3_qtarget').textContent = Math.round(qtarget).toLocaleString() + ' Unid';
+        document.getElementById('k3_dol').textContent = dol.toFixed(2) + 'x';
+
+        document.getElementById('t3_star_mon').textContent = '$' + Math.round(star_mon).toLocaleString();
+        document.getElementById('t3_ms_pct').textContent = ms_pct.toFixed(2) + '%';
+    }
+
+    function calcTab4() {
+        const q1 = parseFloat(document.getElementById('t4_q1').value) || 0;
+        const p1 = parseFloat(document.getElementById('t4_p1').value) || 0;
+        const q2 = parseFloat(document.getElementById('t4_q2').value) || 0;
+        const p2 = parseFloat(document.getElementById('t4_p2').value) || 0;
+        const q3 = parseFloat(document.getElementById('t4_q3').value) || 0;
+        const p3 = parseFloat(document.getElementById('t4_p3').value) || 0;
+
+        const r1 = q1 * p1;
+        const r2 = q2 * p2;
+        const r3 = q3 * p3;
+
+        const total_q = q1 + q2 + q3;
+        const total_r = r1 + r2 + r3;
+
+        const p_avg = total_q > 0 ? total_r / total_q : 0;
+
+        const stat_u = (q1 * 1.0) + (q2 * 1.15) + (q3 * 0.50);
+        const p_stat = stat_u > 0 ? total_r / stat_u : 0;
+
+        document.getElementById('k4_p_avg').textContent = '$' + p_avg.toFixed(2);
+        document.getElementById('k4_stat_u').textContent = Math.round(stat_u).toLocaleString() + ' UE';
+        document.getElementById('k4_p_stat').textContent = '$' + p_stat.toFixed(2);
+
+        const tbody = document.getElementById('tb4_body');
+        tbody.innerHTML = `
+            <tr>
+                <td><strong>Bolsa Cemento IP-30 (50kg)</strong></td>
+                <td>$${p1.toFixed(2)}</td>
+                <td>${q1.toLocaleString()}</td>
+                <td>${total_q > 0 ? ((q1 / total_q) * 100).toFixed(1) : 0}%</td>
+                <td>$${r1.toLocaleString()}</td>
+            </tr>
+            <tr>
+                <td><strong>Estructural IP-40 (50kg)</strong></td>
+                <td>$${p2.toFixed(2)}</td>
+                <td>${q2.toLocaleString()}</td>
+                <td>${total_q > 0 ? ((q2 / total_q) * 100).toFixed(1) : 0}%</td>
+                <td>$${r2.toLocaleString()}</td>
+            </tr>
+            <tr>
+                <td><strong>Mortero Seco (25kg)</strong></td>
+                <td>$${p3.toFixed(2)}</td>
+                <td>${q3.toLocaleString()}</td>
+                <td>${total_q > 0 ? ((q3 / total_q) * 100).toFixed(1) : 0}%</td>
+                <td>$${r3.toLocaleString()}</td>
+            </tr>
+            <tr style="background:#EFF6FF; font-weight:bold;">
+                <td>TOTAL CATEGORÍA</td>
+                <td>-</td>
+                <td>${total_q.toLocaleString()}</td>
+                <td>100.0%</td>
+                <td>$${total_r.toLocaleString()}</td>
+            </tr>
+        `;
+    }
+
+    window.onload = function() {
+        calcTab1(); calcTab2(); calcTab3(); calcTab4();
+    };
+</script>
+</body>
+</html>

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Ciberfísico VRPTW - Flota Heterogénea</title>
+    <style>
+        :root {
+            --primary: #1F497D;
+            --primary-dark: #143054;
+            --secondary: #2F5597;
+            --accent: #DCE6F1;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --bg: #f4f6f9;
+            --card-bg: #ffffff;
+            --text: #212529;
+            --text-muted: #6c757d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .header {
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 10px;
+        }
+
+        .header h1 {
+            color: var(--primary);
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            padding: 16px;
+            border: 1px solid #e3e6ec;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 520px;
+            background: #ffffff;
+            border-radius: 6px;
+            border: 1px solid #d9d9d9;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .controls-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 9px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+
+        button.btn-secondary {
+            background-color: #6c757d;
+        }
+        button.btn-secondary:hover {
+            background-color: #5a6268;
+        }
+
+        button.btn-accent {
+            background-color: #17a2b8;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .metric-box {
+            background-color: var(--bg);
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 4px;
+        }
+
+        .fleet-legend {
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .fleet-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .log-table-container {
+            margin-top: 20px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th, td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        th {
+            background-color: var(--accent);
+            color: var(--primary);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        .status-ok {
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .status-late {
+            color: var(--danger);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Simulador Ciberfísico de Enrutamiento de Flota Heterogénea con Ventanas de Tiempo (VRPTW)</h1>
+        <p>Modelación de distribución de cemento / carga pesada con cálculo dinámico de fletes por tonelada-kilómetro y penalización por SLAs</p>
+    </div>
+
+    <div class="grid-container">
+        <!-- Panel Izquierdo: Mapa Gráfico Canvas -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <h3 style="font-size: 14px; color: var(--primary);">Espacio Operativo y Rutas de Despacho (Planta / Depósito y Obras)</h3>
+                <span style="font-size: 12px; color: var(--text-muted);">Escala: Coordenadas Km reales en cuadrante 100x100</span>
+            </div>
+            <div class="canvas-container">
+                <canvas id="vrpCanvas" width="800" height="520"></canvas>
+            </div>
+        </div>
+
+        <!-- Panel Derecho: Controles y Telemetría -->
+        <div class="controls-panel">
+            <div class="card">
+                <h3 style="font-size: 14px; margin-bottom: 12px; color: var(--primary);">Parámetros de Simulación</h3>
+                <div class="btn-group">
+                    <button id="btnSolve" style="flex: 1;">⚡ Resolver VRPTW</button>
+                    <button id="btnAnimate" class="btn-accent">▶ Animar Flota</button>
+                    <button id="btnReset" class="btn-secondary">↺ Reiniciar</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size: 14px; margin-bottom: 12px; color: var(--primary);">Telemetría de Desempeño y Fletes</h3>
+                <div class="metrics-grid">
+                    <div class="metric-box">
+                        <div class="metric-label">Distancia Total</div>
+                        <div class="metric-value" id="valDist">0.0 km</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Carga Total</div>
+                        <div class="metric-value" id="valLoad">0.0 Ton</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Ton-Km Acumulado</div>
+                        <div class="metric-value" id="valTkm">0.0 t-km</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Costo Logístico</div>
+                        <div class="metric-value" id="valCost">Bs 0.00</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Costo Medio / Ton</div>
+                        <div class="metric-value" id="valPerTon">Bs 0.00</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Infracciones SLA</div>
+                        <div class="metric-value" id="valLate">0</div>
+                    </div>
+                </div>
+
+                <div class="fleet-legend">
+                    <p style="font-weight: 600; margin-bottom: 6px; margin-top: 10px;">Flota Heterogénea Disponible:</p>
+                    <div class="fleet-legend-item">
+                        <span class="color-dot" style="background: #2b5c8f;"></span>
+                        <span><strong>Camión 30t FTL:</strong> Cap: 30t | Fijo: Bs 500 | Variable: Bs 10.20/km</span>
+                    </div>
+                    <div class="fleet-legend-item">
+                        <span class="color-dot" style="background: #28a745;"></span>
+                        <span><strong>Camión 18t Chasis:</strong> Cap: 18t | Fijo: Bs 350 | Variable: Bs 9.80/km</span>
+                    </div>
+                    <div class="fleet-legend-item">
+                        <span class="color-dot" style="background: #fd7e14;"></span>
+                        <span><strong>Camión 10t Urbano:</strong> Cap: 10t | Fijo: Bs 250 | Variable: Bs 7.50/km</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Itinerarios y Tiempos de Llegada -->
+    <div class="card" style="margin-top: 20px;">
+        <h3 style="font-size: 14px; margin-bottom: 10px; color: var(--primary);">Itinerario de Rutas Asignadas y Control de Ventanas de Tiempo</h3>
+        <div class="log-table-container">
+            <table id="tblRoutes">
+                <thead>
+                    <tr>
+                        <th>Vehículo</th>
+                        <th>Secuencia de Paradas</th>
+                        <th>Carga Salida (Ton)</th>
+                        <th>Distancia (km)</th>
+                        <th>Ton-Km</th>
+                        <th>Costo Flete (Bs)</th>
+                        <th>Retraso Acumulado</th>
+                        <th>Estado SLA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Presione "Resolver VRPTW" para calcular las rutas óptimas.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURACIÓN DE PARÁMETROS CIBERFÍSICOS
+        const DEPOT = { x: 50, y: 50, name: "Silo Warnes / Planta Sucre", openTime: 360, closeTime: 1200 }; // 06:00 a 20:00 (en min)
+        const SPEED_KMH = 45; // km/h
+        const UNLOAD_TIME_MIN = 25; // min por cliente
+        const PENALTY_PER_HOUR = 95.0; // Bs por hora de retraso
+
+        // TIPOLOGÍAS DE FLOTA HETEROGÉNEA
+        const VEHICLE_TYPES = [
+            { type: "Camión 30t FTL", capacity: 30.0, fixedCost: 500.0, costPerKm: 10.20, color: "#2b5c8f" },
+            { type: "Camión 18t Chasis", capacity: 18.0, fixedCost: 350.0, costPerKm: 9.80, color: "#28a745" },
+            { type: "Camión 10t Urbano", capacity: 10.0, fixedCost: 250.0, costPerKm: 7.50, color: "#fd7e14" }
+        ];
+
+        // CLIENTES / FRENTES DE OBRA (Coordenadas, Demanda en Toneladas, Ventana [Ready, Due] en minutos desde 00:00)
+        let customers = [
+            { id: 1, name: "Obra Edificio Equipetrol", x: 65, y: 75, demand: 8.5, ready: 450, due: 540 },  // 07:30 - 09:00
+            { id: 2, name: "Ferretería Central Norte", x: 35, y: 80, demand: 6.0, ready: 480, due: 600 },  // 08:00 - 10:00
+            { id: 3, name: "Pavimento Parque Industrial", x: 80, y: 40, demand: 16.0, ready: 510, due: 630 }, // 08:30 - 10:30
+            { id: 4, name: "Condominio Las Palmas", x: 25, y: 35, demand: 11.0, ready: 540, due: 660 },  // 09:00 - 11:00
+            { id: 5, name: "Canal Drenaje 4to Anillo", x: 70, y: 20, demand: 14.0, ready: 600, due: 720 }, // 10:00 - 12:00
+            { id: 6, name: "Ferretería Mayorista Radial", x: 40, y: 15, demand: 7.5, ready: 630, due: 750 }, // 10:30 - 12:30
+            { id: 7, name: "Hormigonera Urubó", x: 15, y: 65, demand: 19.5, ready: 480, due: 570 }   // 08:00 - 09:30
+        ];
+
+        let routes = [];
+        let animationFrame = null;
+        let animProgress = 0;
+
+        const canvas = document.getElementById("vrpCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function toScreenX(x) { return (x / 100) * canvas.width; }
+        function toScreenY(y) { return canvas.height - (y / 100) * canvas.height; }
+
+        function distanceKm(p1, p2) {
+            const dx = p1.x - p2.x;
+            const dy = p1.y - p2.y;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function formatMinutes(min) {
+            const h = Math.floor(min / 60);
+            const m = Math.floor(min % 60);
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+        }
+
+        // HEURÍSTICA CONSTRUCTIVA VRPTW CON FLOTA HETEROGÉNEA
+        function solveVRPTW() {
+            routes = [];
+            let unassigned = [...customers];
+
+            // Ordenar clientes por inicio de ventana de tiempo (Earliest Deadline First)
+            unassigned.sort((a, b) => a.ready - b.ready);
+
+            while (unassigned.length > 0) {
+                let bestRoute = null;
+                let bestVehicle = null;
+
+                // Probar de mayor a menor capacidad de vehículo
+                for (let v of VEHICLE_TYPES) {
+                    let currentRoute = [];
+                    let currentLoad = 0;
+                    let currentTime = DEPOT.openTime;
+                    let currentPos = DEPOT;
+
+                    let candidates = [...unassigned];
+                    let routeNodes = [];
+
+                    for (let i = 0; i < candidates.length; i++) {
+                        let c = candidates[i];
+                        if (currentLoad + c.demand <= v.capacity) {
+                            let travelTime = (distanceKm(currentPos, c) / SPEED_KMH) * 60;
+                            let arrivalTime = currentTime + travelTime;
+                            let startService = Math.max(arrivalTime, c.ready);
+
+                            // Permitir retraso suave si no excede 45 minutos del due time
+                            if (startService <= c.due + 45) {
+                                currentLoad += c.demand;
+                                currentTime = startService + UNLOAD_TIME_MIN;
+                                currentPos = c;
+                                routeNodes.push({
+                                    customer: c,
+                                    arrival: arrivalTime,
+                                    serviceStart: startService,
+                                    lateness: Math.max(0, arrivalTime - c.due)
+                                });
+                            }
+                        }
+                    }
+
+                    if (routeNodes.length > 0) {
+                        bestRoute = routeNodes;
+                        bestVehicle = v;
+                        break;
+                    }
+                }
+
+                if (!bestRoute || bestRoute.length === 0) {
+                    // Forzar asignación del más prioritario con el vehículo más grande
+                    let c = unassigned[0];
+                    bestVehicle = VEHICLE_TYPES[0];
+                    let travelTime = (distanceKm(DEPOT, c) / SPEED_KMH) * 60;
+                    bestRoute = [{
+                        customer: c,
+                        arrival: DEPOT.openTime + travelTime,
+                        serviceStart: Math.max(DEPOT.openTime + travelTime, c.ready),
+                        lateness: Math.max(0, (DEPOT.openTime + travelTime) - c.due)
+                    }];
+                }
+
+                // Calcular métricas de la ruta generada
+                let dist = 0;
+                let tkm = 0;
+                let remainingLoad = bestRoute.reduce((sum, n) => sum + n.customer.demand, 0);
+                let initialLoad = remainingLoad;
+                let prev = DEPOT;
+
+                for (let stop of bestRoute) {
+                    let d = distanceKm(prev, stop.customer);
+                    dist += d;
+                    tkm += remainingLoad * d;
+                    remainingLoad -= stop.customer.demand;
+                    prev = stop.customer;
+                }
+                // Retorno al depósito
+                let returnDist = distanceKm(prev, DEPOT);
+                dist += returnDist;
+
+                let lateMinutes = bestRoute.reduce((acc, n) => acc + n.lateness, 0);
+                let penaltyCost = (lateMinutes / 60) * PENALTY_PER_HOUR;
+                let fleteCost = bestVehicle.fixedCost + (dist * bestVehicle.costPerKm) + penaltyCost;
+
+                routes.push({
+                    vehicle: bestVehicle,
+                    stops: bestRoute,
+                    distance: dist,
+                    initialLoad: initialLoad,
+                    tonKm: tkm,
+                    cost: fleteCost,
+                    penalty: penaltyCost,
+                    totalLate: lateMinutes
+                });
+
+                // Remover visitados
+                let visitedIds = bestRoute.map(n => n.customer.id);
+                unassigned = unassigned.filter(c => !visitedIds.includes(c.id));
+            }
+
+            updateDashboard();
+            renderCanvas();
+        }
+
+        function updateDashboard() {
+            let totalDist = 0;
+            let totalLoad = 0;
+            let totalTkm = 0;
+            let totalCost = 0;
+            let totalLateCount = 0;
+
+            const tbody = document.querySelector("#tblRoutes tbody");
+            tbody.innerHTML = "";
+
+            routes.forEach((r, idx) => {
+                totalDist += r.distance;
+                totalLoad += r.initialLoad;
+                totalTkm += r.tonKm;
+                totalCost += r.cost;
+                if (r.totalLate > 0) totalLateCount++;
+
+                const seq = ["Depósito", ...r.stops.map(s => `C${s.customer.id}`), "Depósito"].join(" → ");
+                const slaStatus = r.totalLate === 0 ? 
+                    `<span class="status-ok">✔ A TIEMPO</span>` : 
+                    `<span class="status-late">⚠ ${Math.round(r.totalLate)}m retraso</span>`;
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><span class="color-dot" style="background: ${r.vehicle.color};"></span> ${r.vehicle.type}</td>
+                    <td>${seq}</td>
+                    <td>${r.initialLoad.toFixed(1)}</td>
+                    <td>${r.distance.toFixed(1)} km</td>
+                    <td>${r.tonKm.toFixed(0)}</td>
+                    <td>Bs ${r.cost.toFixed(2)}</td>
+                    <td>${r.totalLate.toFixed(0)} min</td>
+                    <td>${slaStatus}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("valDist").innerText = `${totalDist.toFixed(1)} km`;
+            document.getElementById("valLoad").innerText = `${totalLoad.toFixed(1)} Ton`;
+            document.getElementById("valTkm").innerText = `${totalTkm.toFixed(0)} t-km`;
+            document.getElementById("valCost").innerText = `Bs ${totalCost.toLocaleString('es-BO', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById("valPerTon").innerText = `Bs ${(totalLoad > 0 ? (totalCost / totalLoad) : 0).toFixed(2)}`;
+            document.getElementById("valLate").innerText = totalLateCount;
+        }
+
+        function renderCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Rejilla de fondo
+            ctx.strokeStyle = "#f0f2f5";
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= canvas.width; x += 40) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y <= canvas.height; y += 40) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+
+            // Dibujar rutas
+            routes.forEach((r) => {
+                ctx.strokeStyle = r.vehicle.color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(toScreenX(DEPOT.x), toScreenY(DEPOT.y));
+                for (let stop of r.stops) {
+                    ctx.lineTo(toScreenX(stop.customer.x), toScreenY(stop.customer.y));
+                }
+                ctx.lineTo(toScreenX(DEPOT.x), toScreenY(DEPOT.y));
+                ctx.stroke();
+            });
+
+            // Dibujar clientes
+            customers.forEach(c => {
+                const sx = toScreenX(c.x);
+                const sy = toScreenY(c.y);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = "#1F497D";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = "#1F497D";
+                ctx.font = "bold 10px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(`C${c.id}`, sx, sy);
+
+                // Etiquetas informativas
+                ctx.font = "9px sans-serif";
+                ctx.fillStyle = "#495057";
+                ctx.fillText(`${c.demand}t | [${formatMinutes(c.ready)}-${formatMinutes(c.due)}]`, sx, sy + 18);
+            });
+
+            // Dibujar Depósito
+            const dx = toScreenX(DEPOT.x);
+            const dy = toScreenY(DEPOT.y);
+            ctx.fillStyle = "#d9534f";
+            ctx.beginPath();
+            ctx.rect(dx - 12, dy - 12, 24, 24);
+            ctx.fill();
+            ctx.strokeStyle = "#843534";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("DEP", dx, dy);
+
+            ctx.fillStyle = "#1F497D";
+            ctx.font = "bold 10px sans-serif";
+            ctx.fillText("Planta Central / Silos", dx, dy - 18);
+        }
+
+        // ANIMACIÓN DE DESPACHO
+        function animateFleet() {
+            if (routes.length === 0) {
+                alert("Primero resuelva las rutas antes de animar.");
+                return;
+            }
+            let step = 0;
+            if (animationFrame) cancelAnimationFrame(animationFrame);
+
+            function loop() {
+                renderCanvas();
+                step += 0.008;
+                if (step > 1) step = 0;
+
+                routes.forEach(r => {
+                    let points = [DEPOT, ...r.stops.map(s => s.customer), DEPOT];
+                    let totalSegments = points.length - 1;
+                    let currentSeg = Math.floor(step * totalSegments);
+                    let localT = (step * totalSegments) - currentSeg;
+
+                    if (currentSeg < totalSegments) {
+                        let pA = points[currentSeg];
+                        let pB = points[currentSeg + 1];
+                        let curX = toScreenX(pA.x + (pB.x - pA.x) * localT);
+                        let curY = toScreenY(pA.y + (pB.y - pA.y) * localT);
+
+                        ctx.fillStyle = r.vehicle.color;
+                        ctx.beginPath();
+                        ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = "#ffffff";
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                });
+
+                animationFrame = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        // EVENT LISTENERS
+        document.getElementById("btnSolve").addEventListener("click", () => {
+            if (animationFrame) cancelAnimationFrame(animationFrame);
+            solveVRPTW();
+        });
+
+        document.getElementById("btnAnimate").addEventListener("click", animateFleet);
+
+        document.getElementById("btnReset").addEventListener("click", () => {
+            if (animationFrame) cancelAnimationFrame(animationFrame);
+            routes = [];
+            updateDashboard();
+            renderCanvas();
+        });
+
+        // Inicializar vista
+        renderCanvas();
+    </script>
+</body>
+</html>

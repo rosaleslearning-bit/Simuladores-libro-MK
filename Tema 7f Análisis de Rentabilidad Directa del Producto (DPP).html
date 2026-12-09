@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Rentabilidad Directa del Producto (DPP)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Rentabilidad Directa del Producto (DPP)</h1>
+        <p class="subtitle">Herramienta de Retail Analytics: PVP ➔ Margen Bruto ➔ Costos Directos ➔ DPP & Retención</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros Unitarios del SKU (EcoFancesa IP-30)</h3>
+            <div class="input-group">
+                <label>Precio Venta Público (PVP $ BOB):</label>
+                <input type="number" id="pvp_val" value="48.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Mercadería (COGS $ BOB):</label>
+                <input type="number" id="cogs_val" value="32.64" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Almacén y CD (c_wh $):</label>
+                <input type="number" id="c_wh" value="1.20" step="0.1" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Flete y Transporte (c_trans $):</label>
+                <input type="number" id="c_trans" value="2.10" step="0.1" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Handling y Picking (c_pick $):</label>
+                <input type="number" id="c_pick" value="0.90" step="0.1" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Ocupación Anaquel (c_shelf $):</label>
+                <input type="number" id="c_shelf" value="0.80" step="0.1" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen Bruto Unitario ($)</div>
+                    <div class="kpi-value" id="k_mb_u">$15.36</div>
+                    <span class="kpi-status">PVP - COGS</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Total Costos Directos ($)</div>
+                    <div class="kpi-value" id="k_cd_u">$5.00</div>
+                    <span class="kpi-status">Almacén+Flete+Pick+Anaquel</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">DPP Unitario Net ($)</div>
+                    <div class="kpi-value" id="k_dpp_u" style="color:var(--accent);">$10.36</div>
+                    <span class="kpi-status">Margen Bruto - Costos Dir.</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen DPP (%)</div>
+                    <div class="kpi-value" id="k_dpp_pct">21.6%</div>
+                    <span class="kpi-status">DPP $ / PVP</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Tabla Comparativa de DPP y Desglose por SKU</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Línea de Producto / SKU</th>
+                            <th>PVP ($)</th>
+                            <th>Margen Bruto ($)</th>
+                            <th>Costos Directos ($)</th>
+                            <th>DPP Unitario ($)</th>
+                            <th>Margen DPP (%)</th>
+                            <th>Retención Margen (%)</th>
+                            <th>Estatus DPP</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dpp_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const pvp = parseFloat(document.getElementById('pvp_val').value) || 0;
+        const cogs = parseFloat(document.getElementById('cogs_val').value) || 0;
+        const cWh = parseFloat(document.getElementById('c_wh').value) || 0;
+        const cTrans = parseFloat(document.getElementById('c_trans').value) || 0;
+        const cPick = parseFloat(document.getElementById('c_pick').value) || 0;
+        const cShelf = parseFloat(document.getElementById('c_shelf').value) || 0;
+
+        const mbUnit = pvp - cogs;
+        const totalCd = cWh + cTrans + cPick + cShelf;
+        const dppUnit = mbUnit - totalCd;
+        const dppPct = pvp > 0 ? (dppUnit / pvp) * 100 : 0;
+
+        document.getElementById('k_mb_u').textContent = '$' + mbUnit.toFixed(2);
+        document.getElementById('k_cd_u').textContent = '$' + totalCd.toFixed(2);
+        document.getElementById('k_dpp_u').textContent = '$' + dppUnit.toFixed(2);
+        document.getElementById('k_dpp_pct').textContent = dppPct.toFixed(1) + '%';
+
+        const tbody = document.getElementById('dpp_tbody');
+        tbody.innerHTML = '';
+
+        const skus = [
+            { name: "EcoFancesa IP-30 (Bolsa 50kg)", pvp: pvp, mb: mbUnit, cd: totalCd },
+            { name: "Cemento Structural IF-40", pvp: 54.00, mb: 18.90, cd: 5.70 },
+            { name: "Cemento CPN-40 Superior", pvp: 42.00, mb: 11.76, cd: 4.60 },
+            { name: "Clínker Granel Porcionado", pvp: 38.00, mb: 8.36, cd: 4.20 }
+        ];
+
+        skus.forEach(s => {
+            const dpp = s.mb - s.cd;
+            const dPct = s.pvp > 0 ? (dpp / s.pvp) * 100 : 0;
+            const rrm = s.mb > 0 ? (dpp / s.mb) * 100 : 0;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (dPct >= 20.0) { st = "EXCELENTE (ALTO DPP)"; bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (dPct >= 12.0) { st = "ACEPTABLE (MEDIO)"; bg = "#EFF6FF"; fg = "#1F4E79"; }
+            else { st = "CRÍTICO (OPTIMIZAR)"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${s.name}</td>
+                <td>$${s.pvp.toFixed(2)}</td>
+                <td>$${s.mb.toFixed(2)}</td>
+                <td>$${s.cd.toFixed(2)}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${dpp.toFixed(2)}</td>
+                <td style="font-weight:bold;">${dPct.toFixed(1)}%</td>
+                <td>${rrm.toFixed(1)}%</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Tarifas de Costo por Mil Impresiones (CPM Rates)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 13px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Avanzado 10.2: Tarifas de Costo por Mil Impresiones (CPM Rates)</h1>
+        <p class="subtitle">Herramienta de Auditoría de Eficiencia: CPM Nominal, vCPM, Target CPM, Conversión CPP y Métricas de Embudo (CPC / CPA)</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros de Campaña y Mercado</h3>
+                <div class="input-group">
+                    <label>Población Total del Mercado (# personas):</label>
+                    <input type="number" id="pop_total" value="4000000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Inversión Total de la Pauta ($):</label>
+                    <input type="number" id="ad_cost" value="30000" step="1000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Impresiones Totales Servidas (#):</label>
+                    <input type="number" id="impressions" value="5000000" step="100000" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Filtros de Calidad y Audiencia</h3>
+                <div class="input-group">
+                    <label>Tasa de Visibilidad Real (% Viewability MRC):</label>
+                    <input type="number" id="viewability_pct" value="60.0" step="5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Proporción del Público Objetivo (% Target):</label>
+                    <input type="number" id="target_pct" value="25.0" step="5" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>3. Métricas de Rendimiento en Embudo</h3>
+                <div class="input-group">
+                    <label>Clickthrough Rate (% CTR s/ impresiones):</label>
+                    <input type="number" id="ctr_pct" value="0.50" step="0.05" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Tasa de Conversión Landing (% CR a ventas):</label>
+                    <input type="number" id="cr_pct" value="2.50" step="0.25" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Margen Contribución por Pedido ($):</label>
+                    <input type="number" id="margin_order" value="60.00" step="5" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">CPM Nominal</div>
+                    <div class="kpi-value" id="k_cpm">$6.00</div>
+                    <span class="kpi-status">Por 1.000 Brutos</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Viewable CPM (vCPM)</div>
+                    <div class="kpi-value" id="k_vcpm" style="color:var(--primary);">$10.00</div>
+                    <span class="kpi-status">Visibilidad Ajustada</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Target CPM (TCPM)</div>
+                    <div class="kpi-value" id="k_tcpm" style="color:var(--warning);">$24.00</div>
+                    <span class="kpi-status">En Audiencia Objetivo</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Costo por Adquisición (CPA)</div>
+                    <div class="kpi-value" id="k_cpa" style="color:var(--accent);">$48.00</div>
+                    <span class="kpi-status" id="k_cpa_status">Rentable (&lt; $60)</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Desglose de Tarifas de Medios y Conversión CPP</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Métrica Evaluada</th>
+                            <th>Fórmula Aplicada</th>
+                            <th>Valor Obtenido</th>
+                            <th>Interpretación Financiera</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cpm_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h3>Progresión del Embudo: De Impresiones a Conversiones Finales</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Etapa del Proceso</th>
+                            <th>Volumen Absoluto</th>
+                            <th>Tasa de Conversión</th>
+                            <th>Costo Unitario ($)</th>
+                            <th>Evaluación de Rendimiento</th>
+                        </tr>
+                    </thead>
+                    <tbody id="funnel_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const pop = parseFloat(document.getElementById('pop_total').value) || 4000000;
+        const cost = parseFloat(document.getElementById('ad_cost').value) || 30000;
+        const impr = parseFloat(document.getElementById('impressions').value) || 5000000;
+
+        const viewPct = (parseFloat(document.getElementById('viewability_pct').value) || 60) / 100;
+        const tarPct = (parseFloat(document.getElementById('target_pct').value) || 25) / 100;
+
+        const ctr = (parseFloat(document.getElementById('ctr_pct').value) || 0.5) / 100;
+        const cr = (parseFloat(document.getElementById('cr_pct').value) || 2.5) / 100;
+        const marginOrder = parseFloat(document.getElementById('margin_order').value) || 60;
+
+        // Core CPM calculations
+        const cpm = impr > 0 ? (cost / (impr / 1000)) : 0;
+        const vcpm = viewPct > 0 ? cpm / viewPct : 0;
+        const tcpm = tarPct > 0 ? cpm / tarPct : 0;
+        const vtcpm = (viewPct > 0 && tarPct > 0) ? cpm / (viewPct * tarPct) : 0;
+
+        // GRP and CPP
+        const grp = pop > 0 ? (impr / pop) * 100 : 0;
+        const cpp = grp > 0 ? cost / grp : 0;
+
+        // Funnel metrics
+        const clics = impr * ctr;
+        const cpc = clics > 0 ? cost / clics : 0;
+        const orders = clics * cr;
+        const cpa = orders > 0 ? cost / orders : 0;
+
+        // Update KPIs
+        document.getElementById('k_cpm').textContent = '$' + cpm.toFixed(2);
+        document.getElementById('k_vcpm').textContent = '$' + vcpm.toFixed(2);
+        document.getElementById('k_tcpm').textContent = '$' + tcpm.toFixed(2);
+        document.getElementById('k_cpa').textContent = '$' + cpa.toFixed(2);
+
+        const statusEl = document.getElementById('k_cpa_status');
+        if (cpa <= marginOrder) {
+            statusEl.textContent = 'Rentable (< $' + marginOrder.toFixed(2) + ')';
+            statusEl.style.background = '#DCFCE7';
+            statusEl.style.color = '#15803D';
+        } else {
+            statusEl.textContent = 'Destruye Margen (> $' + marginOrder.toFixed(2) + ')';
+            statusEl.style.background = '#FEE2E2';
+            statusEl.style.color = '#B91C1C';
+        }
+
+        // Table CPM
+        const cBody = document.getElementById('cpm_tbody');
+        cBody.innerHTML = `
+            <tr>
+                <td><b>CPM Nominal</b></td>
+                <td>(Costo / Impresiones) × 1.000</td>
+                <td style="color:var(--primary); font-weight:bold;">$${cpm.toFixed(2)}</td>
+                <td>Tarifa base de compra por cada mil impresiones servidas</td>
+            </tr>
+            <tr>
+                <td><b>Viewable CPM (vCPM)</b></td>
+                <td>CPM / Tasa Visibilidad</td>
+                <td style="color:var(--secondary); font-weight:bold;">$${vcpm.toFixed(2)}</td>
+                <td>Costo real por 1.000 impactos visibles en pantalla activa</td>
+            </tr>
+            <tr>
+                <td><b>Target CPM (TCPM)</b></td>
+                <td>CPM / Proporción Target</td>
+                <td style="color:var(--warning); font-weight:bold;">$${tcpm.toFixed(2)}</td>
+                <td>Costo por mil impactos entregados a clientes potenciales</td>
+            </tr>
+            <tr style="background:#EFF6FF;">
+                <td><b>Viewable Target CPM (vTCPM)</b></td>
+                <td>CPM / (Visibilidad × Target)</td>
+                <td style="color:var(--danger); font-weight:bold;">$${vtcpm.toFixed(2)}</td>
+                <td><b>Costo Real Útil:</b> Filtra impresiones invisibles y no objetivo</td>
+            </tr>
+            <tr>
+                <td><b>Cost per Point (CPP)</b></td>
+                <td>CPM × (Población / 100.000)</td>
+                <td style="font-weight:bold;">$${cpp.toFixed(2)}</td>
+                <td>Equivale a ${grp.toFixed(1)} GRPs en un mercado de ${(pop/1000000).toFixed(1)}M hab.</td>
+            </tr>
+        `;
+
+        // Table Funnel
+        const fBody = document.getElementById('funnel_tbody');
+        fBody.innerHTML = `
+            <tr>
+                <td><b>1. Impresiones (Brutas)</b></td>
+                <td>${Math.round(impr).toLocaleString()}</td>
+                <td>100.0%</td>
+                <td>$${(cpm/1000).toFixed(4)} por OTS</td>
+                <td>Volumen base servido</td>
+            </tr>
+            <tr>
+                <td><b>2. Clics / Interacción</b></td>
+                <td>${Math.round(clics).toLocaleString()}</td>
+                <td>CTR: ${(ctr*100).toFixed(2)}%</td>
+                <td style="color:var(--primary); font-weight:bold;">$${cpc.toFixed(2)} por Clic</td>
+                <td>CPC = CPM / (1.000 × CTR)</td>
+            </tr>
+            <tr style="background:${cpa <= marginOrder ? '#F0FDF4' : '#FEF2F2'};">
+                <td><b>3. Órdenes / Conversión</b></td>
+                <td>${Math.round(orders).toLocaleString()}</td>
+                <td>CR: ${(cr*100).toFixed(2)}%</td>
+                <td style="color:${cpa <= marginOrder ? 'var(--accent)' : 'var(--danger)'}; font-weight:bold;">$${cpa.toFixed(2)} por Orden</td>
+                <td>${cpa <= marginOrder ? 'Operación rentable (Margen: $' + marginOrder.toFixed(2) + ')' : 'Alerta: El CPA supera el margen'}</td>
+            </tr>
+        `;
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

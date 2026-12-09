@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo: Recencia, Retención y Cadenas de Markov</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Cadenas de Markov y Recencia de Clientes</h1>
+        <p class="subtitle">Modelo de Migración de Estados Transaccionales y Proyección de Supervivencia de Cohorte</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de la Cohorte</h3>
+            <div class="input-group">
+                <label>Clientes Iniciales (N0):</label>
+                <input type="number" id="n0" value="10000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Probabilidad Permanecer Activo (p11):</label>
+                <input type="number" id="p11" value="0.75" step="0.01" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Probabilidad Transición Activo ➔ Riesgo (p12):</label>
+                <input type="number" id="p12" value="0.20" step="0.01" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Probabilidad Transición Riesgo ➔ Activo (p21 - Reactivación):</label>
+                <input type="number" id="p21" value="0.30" step="0.01" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Margen Trimestral Cliente Activo ($):</label>
+                <input type="number" id="m1" value="3000" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Clientes Retenidos (Trim. 4)</div>
+                    <div class="kpi-value" id="k_ret_t4">6,850</div>
+                    <span class="kpi-status">Suma Estados 1, 2 y 3</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Churn Acumulado (Trim. 4)</div>
+                    <div class="kpi-value" id="k_churn_t4" style="color: var(--danger);">1,150 Clientes</div>
+                    <span class="kpi-status" style="background: #FEE2E2; color: #B91C1C;">Estado Absorbente</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ingresos Acumulados Año 1</div>
+                    <div class="kpi-value" id="k_rev_year">$88,450,000</div>
+                    <span class="kpi-status">Sumatoria Trimestres 1 a 4</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Proyección de Estados por Trimestre (4 Períodos)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Período (t)</th>
+                            <th>Estado 1 (Activos)</th>
+                            <th>Estado 2 (En Riesgo)</th>
+                            <th>Estado 3 (Dormidos)</th>
+                            <th>Estado 4 (Churn)</th>
+                            <th>Ingresos Trimestrales ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="markov_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const n0 = parseFloat(document.getElementById('n0').value) || 0;
+        const p11 = parseFloat(document.getElementById('p11').value) || 0;
+        const p12 = parseFloat(document.getElementById('p12').value) || 0;
+        const p21 = parseFloat(document.getElementById('p21').value) || 0;
+        const m1 = parseFloat(document.getElementById('m1').value) || 0;
+
+        // Construct Transition Matrix
+        const p13 = Math.max(0, 0.99 - p11 - p12);
+        const p14 = 0.01;
+        
+        const P = [
+            [p11, p12, p13, p14],
+            [p21, 0.45, 0.20, 0.05],
+            [0.10, 0.15, 0.50, 0.25],
+            [0.00, 0.00, 0.00, 1.00]
+        ];
+
+        let state = [n0, 0, 0, 0];
+        const tbody = document.getElementById('markov_tbody');
+        tbody.innerHTML = '';
+
+        let totalRevYear = 0;
+
+        for (let t = 0; t <= 4; t++) {
+            const rev = (state[0] * m1) + (state[1] * (m1 * 0.5)) + (state[2] * (m1 * 0.15));
+            if (t > 0) totalRevYear += rev;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>Trimestre ${t}</td>
+                <td style="font-weight:bold; color:#15803D;">${Math.round(state[0]).toLocaleString()}</td>
+                <td style="color:#B45309;">${Math.round(state[1]).toLocaleString()}</td>
+                <td style="color:#64748B;">${Math.round(state[2]).toLocaleString()}</td>
+                <td style="font-weight:bold; color:#DC2626;">${Math.round(state[3]).toLocaleString()}</td>
+                <td style="font-weight:bold;">$${Math.round(rev).toLocaleString()}</td>
+            `;
+            tbody.appendChild(tr);
+
+            // Compute Next State
+            const nextState = [0, 0, 0, 0];
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    nextState[j] += state[i] * P[i][j];
+                }
+            }
+            state = nextState;
+        }
+
+        const activeT4 = state[0] + state[1] + state[2];
+        document.getElementById('k_ret_t4').textContent = Math.round(activeT4).toLocaleString() + ' Clientes';
+        document.getElementById('k_churn_t4').textContent = Math.round(state[3]).toLocaleString() + ' Clientes';
+        document.getElementById('k_rev_year').textContent = '$' + Math.round(totalRevYear).toLocaleString();
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

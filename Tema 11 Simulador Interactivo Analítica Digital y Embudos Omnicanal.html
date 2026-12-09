@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador 11.0: Analítica Digital, Embudos Omnicanal y Rendimiento Web/Email</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        
+        .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-preset { background: #E2E8F0; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.2s; }
+        .btn-preset:hover { background: var(--secondary); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 480px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input[type="range"] { width: 100%; accent-color: var(--primary); }
+        .input-group input[type="number"] { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F8FAFC; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 12px 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 18px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+        
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 260px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador 11.0: Analítica Digital, Embudos Omnicanal y Rendimiento Web/Email</h1>
+            <p class="subtitle">Modelado Multietapa: CTR, Bounce Rate, Abandono de Carrito, CTOR y Test de Viabilidad Financiera CPA ≤ MCU</p>
+        </div>
+        <div class="preset-bar">
+            <button class="btn-preset" onclick="cargarPreset('retail')">E-Commerce Retail (FMCG)</button>
+            <button class="btn-preset" onclick="cargarPreset('b2b')">FANCESA B2B (Cotizador Obras)</button>
+            <button class="btn-preset" onclick="cargarPreset('saas')">SaaS Cloud B2B (Free Trial)</button>
+            <button class="btn-preset" onclick="cargarPreset('promo')">Campaña Flash D2C (Bajo Margen)</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <!-- Controles -->
+        <div>
+            <!-- Panel 1: Pauta -->
+            <div class="panel">
+                <h3>1. Inversión en Pauta Digital (Paid Ads) <span id="v_cpc_badge" style="font-size:10px; color:#1F4E79; background:#E0F2FE; padding:2px 6px; border-radius:4px;">CPC: $0.75</span></h3>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
+                    <div class="input-group">
+                        <label>Presupuesto Pauta ($):</label>
+                        <input type="number" id="in_spend" value="40000" step="1000" oninput="simular()">
+                    </div>
+                    <div class="input-group">
+                        <label>Tarifa CPM ($):</label>
+                        <input type="number" id="in_cpm" value="25.0" step="1.0" oninput="simular()">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label><span>Clickthrough Rate (CTR %):</span> <span id="v_ctr">2.00%</span></label>
+                    <input type="range" id="in_ctr" min="0.2" max="6.0" step="0.1" value="2.0" oninput="simular()">
+                </div>
+                <div style="font-size:10px; color:#64748B;">
+                    Impresiones generadas: <b id="lbl_impr">1,600,000</b> | Clics generados: <b id="lbl_clics">32,000</b>
+                </div>
+            </div>
+
+            <!-- Panel 2: Tráfico Web y Experiencia en Sitio -->
+            <div class="panel">
+                <h3>2. Comportamiento en Sitio Web y Conversión <span id="v_cpa_badge" style="font-size:10px; color:#15803D; background:#DCFCE7; padding:2px 6px; border-radius:4px;">CPA: $40.00</span></h3>
+                <div class="input-group">
+                    <label><span>Tasa de Rebote Web (Bounce Rate %):</span> <span id="v_bounce">40.0%</span></label>
+                    <input type="range" id="in_bounce" min="15" max="85" step="1" value="40" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Tasa de Intención (Visita a Carrito %):</span> <span id="v_cart_rate">23.8%</span></label>
+                    <input type="range" id="in_cart_rate" min="5" max="50" step="1" value="24" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Tasa de Abandono de Carrito (%):</span> <span id="v_abandon">75.0%</span></label>
+                    <input type="range" id="in_abandon" min="30" max="95" step="1" value="75" oninput="simular()">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+                    <div class="input-group">
+                        <label>Ticket Promedio ($):</label>
+                        <input type="number" id="in_ticket" value="120" step="5" oninput="simular()">
+                    </div>
+                    <div class="input-group">
+                        <label>Margen Contribución (% MCU):</label>
+                        <input type="number" id="in_mcu" value="30" step="1" oninput="simular()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 3: Email Marketing -->
+            <div class="panel">
+                <h3>3. Nutrición por Email Marketing <span id="v_ctor_badge" style="font-size:10px; color:#2F5496; background:#E0F2FE; padding:2px 6px; border-radius:4px;">CTOR: 16.0%</span></h3>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
+                    <div class="input-group">
+                        <label>Correos Enviados (#):</label>
+                        <input type="number" id="in_email_sent" value="100000" step="5000" oninput="simular()">
+                    </div>
+                    <div class="input-group">
+                        <label>Tasa de Entrega (%):</label>
+                        <input type="number" id="in_email_deliv" value="97.0" step="0.5" oninput="simular()">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label><span>Tasa de Apertura (Open Rate %):</span> <span id="v_email_open">25.0%</span></label>
+                    <input type="range" id="in_email_open" min="5" max="50" step="0.5" value="25" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Click-to-Open Rate (CTOR %):</span> <span id="v_email_ctor">16.0%</span></label>
+                    <input type="range" id="in_email_ctor" min="2" max="35" step="0.5" value="16" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Resultados, KPIs y Gráficos -->
+        <div>
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Cost per Click (CPC)</div>
+                    <div class="kpi-value" id="k_cpc">$1.25</div>
+                    <span class="kpi-sub" id="k_cpc_sub" style="background:#E0F2FE; color:#0369A1;">CPM / (1000 × CTR)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Costo por Adquisición (CPA)</div>
+                    <div class="kpi-value" id="k_cpa">$40.00</div>
+                    <span class="kpi-sub" id="k_cpa_sub" style="background:#FEE2E2; color:#B91C1C;">MCU: $36.00 (Pérdida)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Clientes / Órdenes</div>
+                    <div class="kpi-value" id="k_orders">1,000</div>
+                    <span class="kpi-sub" id="k_orders_sub" style="background:#DCFCE7; color:#15803D;">CR Visita-Compra: 3.57%</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Email CTOR / CTR Total</div>
+                    <div class="kpi-value" id="k_email_metric">16.0%</div>
+                    <span class="kpi-sub" id="k_email_sub" style="background:#E0F2FE; color:#0369A1;">CTR Total: 3.88%</span>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="chart-grid">
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Embudo de Conversión (Volumen de Usuarios)</h3>
+                    <canvas id="funnelCanvas" width="400" height="260"></canvas>
+                </div>
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Cadena de Costes Unitarios vs. Margen ($)</h3>
+                    <canvas id="costsCanvas" width="400" height="260"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla de Auditoría -->
+            <div class="panel" style="margin-top:20px;">
+                <h3>Auditoría de Embudo y Control de Viabilidad Económica</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Etapa del Embudo</th>
+                            <th>Métrica Evaluada</th>
+                            <th>Valor Actual</th>
+                            <th>Umbral de Salud</th>
+                            <th>Diagnóstico Financiero y de Tráfico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit_tbody">
+                        <!-- JS inyecta filas -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const spend = parseFloat(document.getElementById('in_spend').value) || 1;
+        const cpm = parseFloat(document.getElementById('in_cpm').value) || 1;
+        const ctr = (parseFloat(document.getElementById('in_ctr').value) || 0.1) / 100;
+        
+        const bounce = (parseFloat(document.getElementById('in_bounce').value) || 0) / 100;
+        const cartRate = (parseFloat(document.getElementById('in_cart_rate').value) || 1) / 100;
+        const abandon = (parseFloat(document.getElementById('in_abandon').value) || 1) / 100;
+        
+        const ticket = parseFloat(document.getElementById('in_ticket').value) || 1;
+        const mcuPct = (parseFloat(document.getElementById('in_mcu').value) || 1) / 100;
+        const mcuDollar = ticket * mcuPct;
+
+        // Email
+        const emailSent = parseFloat(document.getElementById('in_email_sent').value) || 1;
+        const emailDeliv = (parseFloat(document.getElementById('in_email_deliv').value) || 0) / 100;
+        const emailOpen = (parseFloat(document.getElementById('in_email_open').value) || 0) / 100;
+        const emailCtor = (parseFloat(document.getElementById('in_email_ctor').value) || 0) / 100;
+
+        // Actualizar etiquetas en vivo
+        document.getElementById('v_ctr').textContent = (ctr * 100).toFixed(2) + '%';
+        document.getElementById('v_bounce').textContent = (bounce * 100).toFixed(1) + '%';
+        document.getElementById('v_cart_rate').textContent = (cartRate * 100).toFixed(1) + '%';
+        document.getElementById('v_abandon').textContent = (abandon * 100).toFixed(1) + '%';
+        document.getElementById('v_email_open').textContent = (emailOpen * 100).toFixed(1) + '%';
+        document.getElementById('v_email_ctor').textContent = (emailCtor * 100).toFixed(1) + '%';
+
+        // 1. Cálculos de Pauta
+        const impressions = (spend / cpm) * 1000;
+        const clics = impressions * ctr;
+        const cpc = spend / (clics || 1);
+
+        document.getElementById('lbl_impr').textContent = Math.round(impressions).toLocaleString();
+        document.getElementById('lbl_clics').textContent = Math.round(clics).toLocaleString();
+        document.getElementById('v_cpc_badge').textContent = 'CPC: $' + cpc.toFixed(2);
+
+        // 2. Comportamiento Web
+        // Asumimos pérdida del 12.5% por latencia técnica de carga entre clic y sesión efectiva
+        const visits = clics * 0.875; 
+        const engagedVisits = visits * (1 - bounce);
+        const carts = engagedVisits * cartRate;
+        const orders = carts * (1 - abandon);
+        const cpa = spend / (orders || 1);
+        const cpCart = spend / (carts || 1);
+
+        document.getElementById('v_cpa_badge').textContent = 'CPA: $' + cpa.toFixed(2);
+
+        // 3. Email
+        const emailDelivered = emailSent * emailDeliv;
+        const emailOpened = emailDelivered * emailOpen;
+        const emailClicks = emailOpened * emailCtor;
+        const emailTotalCtr = (emailClicks / (emailDelivered || 1)) * 100;
+
+        // Actualizar Tarjetas KPI
+        document.getElementById('k_cpc').textContent = '$' + cpc.toFixed(2);
+        
+        const kCpa = document.getElementById('k_cpa');
+        const kCpaSub = document.getElementById('k_cpa_sub');
+        kCpa.textContent = '$' + cpa.toFixed(2);
+        if (cpa <= mcuDollar) {
+            kCpa.style.color = 'var(--accent)';
+            kCpaSub.textContent = `MCU: $${mcuDollar.toFixed(2)} (Rentable)`;
+            kCpaSub.style.background = '#DCFCE7'; kCpaSub.style.color = '#15803D';
+        } else {
+            kCpa.style.color = 'var(--danger)';
+            kCpaSub.textContent = `MCU: $${mcuDollar.toFixed(2)} (-$${(cpa - mcuDollar).toFixed(2)} Pérdida)`;
+            kCpaSub.style.background = '#FEE2E2'; kCpaSub.style.color = '#B91C1C';
+        }
+
+        document.getElementById('k_orders').textContent = Math.round(orders).toLocaleString();
+        const convRate = (orders / (visits || 1)) * 100;
+        document.getElementById('k_orders_sub').textContent = `CR Visita-Compra: ${convRate.toFixed(2)}%`;
+
+        document.getElementById('k_email_metric').textContent = (emailCtor * 100).toFixed(1) + '%';
+        document.getElementById('k_email_sub').textContent = `CTR Total: ${emailTotalCtr.toFixed(2)}%`;
+
+        // Gráficos
+        dibujarEmbudo(impressions, clics, visits, carts, orders);
+        dibujarCostes(cpc, cpCart, cpa, mcuDollar);
+
+        // Tabla de Auditoría
+        const tb = document.getElementById('audit_tbody');
+        let diagBounce = bounce > 0.60 
+            ? '<span style="color:var(--danger); font-weight:bold;">¡REBOTE CRÍTICO!</span> Fricción severa o mensaje publicitario desconectado de la landing page.' 
+            : '<span style="color:var(--accent); font-weight:bold;">SALUDABLE:</span> Navegación profunda hacia el catálogo o cotizador.';
+        
+        let diagCpa = cpa <= mcuDollar 
+            ? '<span style="color:var(--accent); font-weight:bold;">VIABILIDAD APROBADA:</span> La campaña genera flujo de caja positivo en la primera compra.' 
+            : '<span style="color:var(--danger); font-weight:bold;">DESTRUCCIÓN DE CAPITAL:</span> Cada cliente nuevo genera pérdida operativa inmediata.';
+
+        tb.innerHTML = `
+            <tr>
+                <td><b>1. Clickthrough Rate (CTR)</b></td>
+                <td>(Clics / Impresiones) × 100</td>
+                <td style="font-weight:bold;">${(ctr * 100).toFixed(2)}%</td>
+                <td>1.5% - 3.5%</td>
+                <td>${ctr < 0.01 ? '<span style="color:var(--warning); font-weight:bold;">Baja Relevancia:</span> Fatiga de creatividad o segmentación no afín.' : 'Atractivo publicitario y saliencia adecuada.'}</td>
+            </tr>
+            <tr>
+                <td><b>2. Tasa de Rebote Web</b></td>
+                <td>(Visitas 1 Página / Total) × 100</td>
+                <td style="font-weight:bold; color:${bounce > 0.55 ? 'var(--danger)' : 'var(--text)'};">${(bounce * 100).toFixed(1)}%</td>
+                <td>30% - 50% (Retail)</td>
+                <td>${diagBounce}</td>
+            </tr>
+            <tr>
+                <td><b>3. Abandono de Carrito</b></td>
+                <td>(Carritos Caídos / Iniciados) × 100</td>
+                <td style="font-weight:bold; color:${abandon > 0.75 ? 'var(--warning)' : 'var(--accent)'};">${(abandon * 100).toFixed(1)}%</td>
+                <td>< 70%</td>
+                <td>${abandon > 0.75 ? 'Fricción en pasarela de pago, costos de envío ocultos o burocracia de registro.' : 'Flujo de checkout fluido y transparente.'}</td>
+            </tr>
+            <tr>
+                <td><b>4. Test CPA vs. MCU</b></td>
+                <td>CPA ($) ≤ MCU ($)</td>
+                <td style="font-weight:bold; color:${cpa <= mcuDollar ? 'var(--accent)' : 'var(--danger)'};">$${cpa.toFixed(2)}</td>
+                <td>≤ $${mcuDollar.toFixed(2)}</td>
+                <td>${diagCpa}</td>
+            </tr>
+            <tr>
+                <td><b>5. Email CTOR</b></td>
+                <td>(Clics / Aperturas) × 100</td>
+                <td style="font-weight:bold; color:var(--primary);">${(emailCtor * 100).toFixed(1)}%</td>
+                <td>12% - 20%</td>
+                <td>Aísla la calidad creativa y persuasión interna del correo electrónico.</td>
+            </tr>
+        `;
+    }
+
+    function dibujarEmbudo(impr, clics, visits, carts, orders) {
+        const cvs = document.getElementById('funnelCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        const etapas = [
+            { label: 'Impresiones', val: impr, color: '#1F4E79' },
+            { label: 'Clics Pauta', val: clics, color: '#2F5496' },
+            { label: 'Visitas Sitio', val: visits, color: '#4B72B0' },
+            { label: 'Carritos Iniciados', val: carts, color: '#D97706' },
+            { label: 'Órdenes Concretadas', val: orders, color: '#16A34A' }
+        ];
+
+        // Escala logarítmica para representar órdenes e impresiones sin colapsar visualmente
+        const maxLog = Math.log10(impr || 10);
+        const minLog = Math.log10(Math.max(1, orders));
+        const barH = pH / 6;
+
+        etapas.forEach((et, i) => {
+            const yp = padT + i * (barH + 8);
+            const valLog = Math.log10(Math.max(1, et.val));
+            const frac = Math.max(0.08, valLog / maxLog);
+            const bW = frac * pW;
+
+            ctx.fillStyle = et.color;
+            ctx.fillRect(padL, yp, bW, barH);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 9px system-ui';
+            ctx.textAlign = 'left';
+            const countStr = et.val >= 1000000 ? (et.val / 1000000).toFixed(1) + 'M' : Math.round(et.val).toLocaleString();
+            ctx.fillText(`${et.label}: ${countStr}`, padL + bW + 6, yp + barH / 2 + 3);
+        });
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '9px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Caída de Volumen a través del Embudo (Escala Logarítmica)', padL + pW / 2, padT + pH + 20);
+    }
+
+    function dibujarCostes(cpc, cpCart, cpa, mcu) {
+        const cvs = document.getElementById('costsCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        const maxC = Math.max(cpa, mcu) * 1.3 || 1;
+
+        const barras = [
+            { label: 'CPC (Por Clic)', val: cpc, color: '#2F5496' },
+            { label: 'Costo por Carrito', val: cpCart, color: '#D97706' },
+            { label: 'CPA (Por Compra)', val: cpa, color: cpa <= mcu ? '#16A34A' : '#DC2626' },
+            { label: 'Margen Unitario (MCU)', val: mcu, color: '#475569' }
+        ];
+
+        const barH = pH / 5;
+        barras.forEach((b, i) => {
+            const yp = padT + i * (barH + 10);
+            const bW = Math.max(2, Math.min(pW, (b.val / maxC) * pW));
+
+            ctx.fillStyle = b.color;
+            ctx.fillRect(padL, yp, bW, barH);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 9px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${b.label}: $${b.val.toFixed(2)}`, padL + bW + 6, yp + barH / 2 + 3);
+        });
+
+        // Línea vertical punteada del MCU sobre el CPA
+        const mcuX = padL + (mcu / maxC) * pW;
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(mcuX, padT - 5);
+        ctx.lineTo(mcuX, padT + pH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '9px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Test de Viabilidad Económica: CPA vs. Margen ($)', padL + pW / 2, padT + pH + 20);
+    }
+
+    function cargarPreset(tipo) {
+        if (tipo === 'retail') {
+            document.getElementById('in_spend').value = 40000;
+            document.getElementById('in_cpm').value = 25.0;
+            document.getElementById('in_ctr').value = 2.0;
+            document.getElementById('in_bounce').value = 40;
+            document.getElementById('in_cart_rate').value = 24;
+            document.getElementById('in_abandon').value = 75;
+            document.getElementById('in_ticket').value = 120;
+            document.getElementById('in_mcu').value = 30;
+            document.getElementById('in_email_sent').value = 100000;
+            document.getElementById('in_email_deliv').value = 97.0;
+            document.getElementById('in_email_open').value = 25.0;
+            document.getElementById('in_email_ctor').value = 16.0;
+        } else if (tipo === 'b2b') {
+            document.getElementById('in_spend').value = 15000;
+            document.getElementById('in_cpm').value = 45.0;
+            document.getElementById('in_ctr').value = 1.2;
+            document.getElementById('in_bounce').value = 52;
+            document.getElementById('in_cart_rate').value = 12;
+            document.getElementById('in_abandon').value = 45;
+            document.getElementById('in_ticket').value = 1450;
+            document.getElementById('in_mcu').value = 28;
+            document.getElementById('in_email_sent').value = 12000;
+            document.getElementById('in_email_deliv').value = 98.5;
+            document.getElementById('in_email_open').value = 32.0;
+            document.getElementById('in_email_ctor').value = 18.5;
+        } else if (tipo === 'saas') {
+            document.getElementById('in_spend').value = 25000;
+            document.getElementById('in_cpm').value = 35.0;
+            document.getElementById('in_ctr').value = 2.5;
+            document.getElementById('in_bounce').value = 45;
+            document.getElementById('in_cart_rate').value = 35;
+            document.getElementById('in_abandon').value = 60;
+            document.getElementById('in_ticket').value = 85;
+            document.getElementById('in_mcu').value = 82;
+            document.getElementById('in_email_sent').value = 45000;
+            document.getElementById('in_email_deliv').value = 99.0;
+            document.getElementById('in_email_open').value = 28.0;
+            document.getElementById('in_email_ctor').value = 21.0;
+        } else if (tipo === 'promo') {
+            document.getElementById('in_spend').value = 50000;
+            document.getElementById('in_cpm').value = 18.0;
+            document.getElementById('in_ctr').value = 3.2;
+            document.getElementById('in_bounce').value = 68;
+            document.getElementById('in_cart_rate').value = 18;
+            document.getElementById('in_abandon').value = 82;
+            document.getElementById('in_ticket').value = 45;
+            document.getElementById('in_mcu').value = 18;
+            document.getElementById('in_email_sent').value = 150000;
+            document.getElementById('in_email_deliv').value = 95.0;
+            document.getElementById('in_email_open').value = 19.0;
+            document.getElementById('in_email_ctor').value = 11.0;
+        }
+        simular();
+    }
+
+    window.onload = function() { cargarPreset('retail'); };
+</script>
+</body>
+</html>

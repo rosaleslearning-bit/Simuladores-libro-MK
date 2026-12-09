@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador 10.7: Dorfman-Steiner y Dinámica de Adstock</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        
+        .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-preset { background: #E2E8F0; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.2s; }
+        .btn-preset:hover { background: var(--secondary); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 460px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input[type="range"] { width: 100%; accent-color: var(--primary); }
+        .input-group input[type="number"], .input-group select { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 270px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador Avanzado 10.7: Dorfman-Steiner y Dinámica de Adstock</h1>
+            <p class="subtitle">Optimización de Pauta Publicitaria, Principio del Máximo Plano y Efectos de Arrastre Temporal de Memoria</p>
+        </div>
+        <div class="preset-bar">
+            <button class="btn-preset" onclick="cargarPreset('mcs')">Caso MCS Associates (Farris 10.5)</button>
+            <button class="btn-preset" onclick="cargarPreset('fancesa')">Caso FANCESA (Bajo Arrastre / B2B)</button>
+            <button class="btn-preset" onclick="cargarPreset('cbn')">Caso CBN / Paceña (Alto Arrastre)</button>
+            <button class="btn-preset" onclick="cargarPreset('pg')">Caso P&G (FMCG Masivo)</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Estructura Económica y Elasticidad Base</h3>
+                <div class="input-group">
+                    <label><span>Margen de Contribución Unitario (MCU %):</span> <span id="v_mcu">25.0%</span></label>
+                    <input type="range" id="mcu_input" min="5" max="80" step="1" value="25" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Elasticidad Publicitaria Corto Plazo (AED_SR):</span> <span id="v_aed">0.204</span></label>
+                    <input type="range" id="aed_input" min="0.02" max="0.50" step="0.005" value="0.204" oninput="simular()">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div class="input-group">
+                        <label>Ventas Base ($ S_0):</label>
+                        <input type="number" id="s0_input" value="300000" step="10000" oninput="simular()">
+                    </div>
+                    <div class="input-group">
+                        <label>Gasto Actual ($ A_0):</label>
+                        <input type="number" id="a0_input" value="10000" step="1000" oninput="simular()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Módulo de Arrastre Publicitario (Adstock / Koyck)</h3>
+                <div class="input-group">
+                    <label><span>Tasa de Retención de Memoria (λ):</span> <span id="v_lambda">0.50</span></label>
+                    <input type="range" id="lambda_input" min="0.0" max="0.90" step="0.05" value="0.50" oninput="simular()">
+                </div>
+                <div style="background:#F1F5F9; padding:8px 10px; border-radius:6px; font-size:11px; margin-bottom:10px;">
+                    <div>Vida Media de Pauta (Half-Life): <b id="k_halflife">1.0 meses</b></div>
+                    <div>Multiplicador de Largo Plazo (1/(1-λ)): <b id="k_mult">2.00x</b></div>
+                    <div>Elasticidad Largo Plazo (AED_LR): <b id="k_aedlr">0.408</b></div>
+                </div>
+                <div class="input-group">
+                    <label>Estrategia de Pacing en Tiempo (12 meses):</label>
+                    <select id="pacing_select" onchange="simular()">
+                        <option value="even" selected>Gasto Continuo Uniforme (Drip)</option>
+                        <option value="burst">Pulsos Estacionales / Vuelos (Flighting / Burst)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Ratio Óptimo (Dorfman-Steiner)</div>
+                    <div class="kpi-value" id="k_ratio">5.10%</div>
+                    <span class="kpi-sub" id="k_ratio_sub">Gasto Actual: 3.33%</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Gasto Óptimo Estático (A*)</div>
+                    <div class="kpi-value" id="k_aopt" style="color:var(--accent);">$17,055</div>
+                    <span class="kpi-sub" id="k_aopt_sub">+70.6% sobre actual</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ventas Óptimas con Adstock</div>
+                    <div class="kpi-value" id="k_sopt" style="color:var(--primary);">$384,200</div>
+                    <span class="kpi-sub" id="k_sopt_sub">+28.1% vs Corto Plazo</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Diagnóstico de Presupuesto</div>
+                    <div class="kpi-value" id="k_diag_val" style="color:var(--warning);">Sub-Inversión</div>
+                    <span class="kpi-sub" id="k_diag_sub" style="background:#FEE2E2; color:#B91C1C;">Meseta Plana ±2%</span>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="chart-grid">
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Curva de Beneficio y Principio del Máximo Plano</h3>
+                    <canvas id="flatMaxCanvas" width="400" height="270"></canvas>
+                </div>
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Simulación Temporal: Gasto vs. Adstock y Ventas</h3>
+                    <canvas id="timeSeriesCanvas" width="400" height="270"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla de Auditoría -->
+            <div class="panel" style="margin-top:20px;">
+                <h3>Auditoría Financiera y Comparativa de Corto vs. Largo Plazo</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dimensión Analítica</th>
+                            <th>Fórmula Aplicada</th>
+                            <th>Valor Corto Plazo (Sin Arrastre)</th>
+                            <th>Valor Dinámico (Con Adstock)</th>
+                            <th>Implicación Estratégica</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit_tbody">
+                        <!-- JS inyectado -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const mcu = parseFloat(document.getElementById('mcu_input').value) / 100;
+        const aed_sr = parseFloat(document.getElementById('aed_input').value);
+        const s0 = parseFloat(document.getElementById('s0_input').value) || 300000;
+        const a0 = parseFloat(document.getElementById('a0_input').value) || 10000;
+        const lambda = parseFloat(document.getElementById('lambda_input').value);
+        const pacing = document.getElementById('pacing_select').value;
+
+        // Actualizar textos de sliders
+        document.getElementById('v_mcu').textContent = (mcu * 100).toFixed(1) + '%';
+        document.getElementById('v_aed').textContent = aed_sr.toFixed(3);
+        document.getElementById('v_lambda').textContent = lambda.toFixed(2);
+
+        // Módulo Adstock
+        const mult = 1 / (1 - lambda);
+        const halfLife = lambda > 0 ? (-Math.LN2 / Math.log(lambda)) : 0;
+        const aed_lr = aed_sr * mult;
+
+        document.getElementById('k_halflife').textContent = lambda > 0 ? halfLife.toFixed(1) + ' meses' : '0.0 meses';
+        document.getElementById('k_mult').textContent = mult.toFixed(2) + 'x';
+        document.getElementById('k_aedlr').textContent = aed_lr.toFixed(3);
+
+        // Teorema de Dorfman-Steiner
+        const ratioOpt = mcu * aed_sr;
+        const ratioAct = a0 / s0;
+
+        document.getElementById('k_ratio').textContent = (ratioOpt * 100).toFixed(2) + '%';
+        document.getElementById('k_ratio_sub').textContent = 'Gasto Actual: ' + (ratioAct * 100).toFixed(2) + '%';
+
+        // Función de escala: S(A) = c * A^AED
+        const c_sr = s0 / Math.pow(a0, aed_sr);
+        
+        // Óptimo analítico Corto Plazo: A* = (c * mcu * aed)^(1 / (1 - aed))
+        const a_opt_sr = Math.pow(c_sr * mcu * aed_sr, 1 / (1 - aed_sr));
+        const s_opt_sr = c_sr * Math.pow(a_opt_sr, aed_sr);
+        const profit_opt_sr = (s_opt_sr * mcu) - a_opt_sr;
+        const profit_act_sr = (s0 * mcu) - a0;
+
+        // Con Adstock de largo plazo: la base de ventas se expande por el factor mult^aed
+        const c_lr = c_sr * Math.pow(mult, aed_sr);
+        const a_opt_lr = Math.pow(c_lr * mcu * aed_sr, 1 / (1 - aed_sr));
+        const s_opt_lr = c_lr * Math.pow(a_opt_lr, aed_sr);
+        const profit_opt_lr = (s_opt_lr * mcu) - a_opt_lr;
+
+        // KPIs
+        document.getElementById('k_aopt').textContent = '$' + Math.round(a_opt_sr).toLocaleString();
+        const diffA = ((a_opt_sr - a0) / a0) * 100;
+        document.getElementById('k_aopt_sub').textContent = (diffA >= 0 ? '+' : '') + diffA.toFixed(1) + '% vs actual';
+
+        document.getElementById('k_sopt').textContent = '$' + Math.round(s_opt_lr).toLocaleString();
+        const diffSLR = ((s_opt_lr - s_opt_sr) / s_opt_sr) * 100;
+        document.getElementById('k_sopt_sub').textContent = '+' + diffSLR.toFixed(1) + '% expansión por Adstock';
+
+        const diag = document.getElementById('k_diag_val');
+        if (ratioAct < ratioOpt * 0.85) {
+            diag.textContent = 'Sub-Inversión';
+            diag.style.color = 'var(--warning)';
+        } else if (ratioAct > ratioOpt * 1.15) {
+            diag.textContent = 'Sobre-Inversión';
+            diag.style.color = 'var(--danger)';
+        } else {
+            diag.textContent = 'Casi Óptimo';
+            diag.style.color = 'var(--accent)';
+        }
+
+        // Gráficos
+        dibujarFlatMax(c_sr, mcu, aed_sr, a_opt_sr, profit_opt_sr, a0, profit_act_sr);
+        dibujarSeriesTemporales(a_opt_sr, lambda, pacing, c_sr, aed_sr);
+
+        // Tabla de Auditoría
+        const tb = document.getElementById('audit_tbody');
+        tb.innerHTML = `
+            <tr>
+                <td><b>Ratio Óptimo de Pauta (A*/S*)</b></td>
+                <td>MCU (%) × AED</td>
+                <td style="font-weight:bold;">${(ratioOpt * 100).toFixed(2)}%</td>
+                <td style="font-weight:bold; color:var(--primary);">${(ratioOpt * 100).toFixed(2)}%</td>
+                <td><b>Invarianza de Dorfman-Steiner:</b> El ratio óptimo relativo no cambia con el arrastre</td>
+            </tr>
+            <tr>
+                <td><b>Gasto Publicitario Óptimo ($ A*)</b></td>
+                <td>Derivada de Beneficio = 0</td>
+                <td>$${Math.round(a_opt_sr).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--accent);">$${Math.round(a_opt_lr).toLocaleString()}</td>
+                <td>Al expandirse las ventas por memoria, el gasto absoluto óptimo crece proporcionalmente</td>
+            </tr>
+            <tr>
+                <td><b>Ventas Totales Proyectadas ($ S*)</b></td>
+                <td>c · (Adstock)^AED</td>
+                <td>$${Math.round(s_opt_sr).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(s_opt_lr).toLocaleString()}</td>
+                <td>El efecto acumulado de Adstock genera un <b>multiplicador de ventas de ${(s_opt_lr/s_opt_sr).toFixed(2)}x</b></td>
+            </tr>
+            <tr>
+                <td><b>Beneficio Operativo Neto (Margen - Pauta)</b></td>
+                <td>(S* × MCU) - A*</td>
+                <td>$${Math.round(profit_opt_sr).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--accent);">$${Math.round(profit_opt_lr).toLocaleString()}</td>
+                <td>Ganancia neta adicional de <b>+$${Math.round(profit_opt_lr - profit_opt_sr).toLocaleString()}</b> gracias al arrastre de marca</td>
+            </tr>
+            <tr style="background:#FFFBEB;">
+                <td><b>Principio del Máximo Plano de Tull</b></td>
+                <td>Banda ±2% de Beneficio</td>
+                <td colspan="2" style="font-weight:bold; color:var(--warning);">Rango de Gasto Seguro: $${Math.round(a_opt_sr * 0.60).toLocaleString()} a $${Math.round(a_opt_sr * 1.50).toLocaleString()}</td>
+                <td>Dentro de esta banda amplia, la variación de utilidad es despreciable; priorizar calidad creativa</td>
+            </tr>
+        `;
+    }
+
+    function dibujarFlatMax(c, mcu, aed, a_opt, p_opt, a_act, p_act) {
+        const cvs = document.getElementById('flatMaxCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 50, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        const maxA = a_opt * 2.2;
+        const minP = p_opt * 0.85;
+        const maxP = p_opt * 1.05;
+
+        // Ejes
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let p = Math.floor(minP / 10000) * 10000; p <= maxP; p += 5000) {
+            const yp = padT + pH - ((p - minP) / (maxP - minP)) * pH;
+            ctx.beginPath();
+            ctx.moveTo(padL, yp); ctx.lineTo(padL + pW, yp);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94A3B8';
+            ctx.font = '9px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText('$' + Math.round(p / 1000) + 'K', padL - 6, yp + 3);
+        }
+
+        // Zona plana sombreada (98% del beneficio óptimo)
+        const p98 = p_opt * 0.98;
+        const yp98 = padT + pH - ((p98 - minP) / (maxP - minP)) * pH;
+        const ypOpt = padT + pH - ((p_opt - minP) / (maxP - minP)) * pH;
+
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.08)';
+        ctx.fillRect(padL, ypOpt, pW, yp98 - ypOpt);
+
+        ctx.fillStyle = '#D97706';
+        ctx.font = 'bold 9px system-ui';
+        ctx.textAlign = 'right';
+        ctx.fillText('Meseta Plana de Máximo (±2%)', padL + pW - 10, ypOpt + 14);
+
+        // Curva de beneficio
+        ctx.strokeStyle = '#1F4E79';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const steps = 60;
+        for (let i = 0; i <= steps; i++) {
+            const aVal = (i / steps) * maxA;
+            if (aVal <= 0) continue;
+            const sVal = c * Math.pow(aVal, aed);
+            const prof = (sVal * mcu) - aVal;
+
+            const xp = padL + (aVal / maxA) * pW;
+            const yp = padT + pH - ((prof - minP) / (maxP - minP)) * pH;
+
+            if (i === 1) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+        }
+        ctx.stroke();
+
+        // Punto Óptimo
+        const xOptPix = padL + (a_opt / maxA) * pW;
+        const yOptPix = padT + pH - ((p_opt - minP) / (maxP - minP)) * pH;
+
+        ctx.fillStyle = '#16A34A';
+        ctx.beginPath();
+        ctx.arc(xOptPix, yOptPix, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#16A34A';
+        ctx.font = 'bold 9px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Óptimo: $${Math.round(a_opt/1000)}K`, xOptPix, yOptPix - 8);
+
+        // Punto Actual
+        const xActPix = padL + (a_act / maxA) * pW;
+        const yActPix = padT + pH - ((p_act - minP) / (maxP - minP)) * pH;
+
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(xActPix, yActPix, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#DC2626';
+        ctx.font = 'bold 9px system-ui';
+        ctx.fillText(`Actual: $${Math.round(a_act/1000)}K`, xActPix, yActPix + 14);
+    }
+
+    function dibujarSeriesTemporales(aOpt, lambda, pacing, c, aed) {
+        const cvs = document.getElementById('timeSeriesCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        const months = 12;
+        let spendArr = [];
+        for (let m = 0; m < months; m++) {
+            if (pacing === 'even') {
+                spendArr.push(aOpt / 12);
+            } else {
+                // Flighting: gasta en meses 1,2, 5,6, 9,10
+                if (m === 0 || m === 1 || m === 4 || m === 5 || m === 8 || m === 9) {
+                    spendArr.push((aOpt / 6));
+                } else {
+                    spendArr.push(0);
+                }
+            }
+        }
+
+        // Calcular Adstock recursivo
+        let adstockArr = [];
+        let curAd = 0;
+        for (let m = 0; m < months; m++) {
+            curAd = spendArr[m] + (lambda * curAd);
+            adstockArr.push(curAd);
+        }
+
+        const maxAd = Math.max(...adstockArr, aOpt / 6) * 1.2 || 1;
+
+        // Grilla X (Mes 1 a 12)
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '9px system-ui';
+        ctx.textAlign = 'center';
+        for (let m = 0; m < months; m++) {
+            const xp = padL + (m / (months - 1)) * pW;
+            ctx.fillText('M' + (m + 1), xp, padT + pH + 15);
+        }
+
+        // Barras de Gasto Mensual
+        const barW = (pW / months) * 0.45;
+        spendArr.forEach((sp, m) => {
+            const xp = padL + (m / (months - 1)) * pW - barW / 2;
+            const bH = (sp / maxAd) * pH;
+            const yp = padT + pH - bH;
+
+            ctx.fillStyle = 'rgba(47, 84, 150, 0.25)';
+            ctx.fillRect(xp, yp, barW, bH);
+        });
+
+        // Línea de Adstock Acumulado
+        ctx.strokeStyle = '#0072B2';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        adstockArr.forEach((ad, m) => {
+            const xp = padL + (m / (months - 1)) * pW;
+            const yp = padT + pH - (ad / maxAd) * pH;
+            if (m === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+        });
+        ctx.stroke();
+
+        // Puntos Adstock
+        adstockArr.forEach((ad, m) => {
+            const xp = padL + (m / (months - 1)) * pW;
+            const yp = padT + pH - (ad / maxAd) * pH;
+            ctx.fillStyle = '#0072B2';
+            ctx.beginPath();
+            ctx.arc(xp, yp, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Leyenda
+        ctx.fillStyle = '#2F5496';
+        ctx.font = '9px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('■ Gasto del Mes ($ A_t)', padL + 10, padT + 12);
+        ctx.fillStyle = '#0072B2';
+        ctx.fillText('● Stock de Memoria (Adstock_t)', padL + 140, padT + 12);
+    }
+
+    function cargarPreset(tipo) {
+        if (tipo === 'mcs') {
+            document.getElementById('mcu_input').value = 25;
+            document.getElementById('aed_input').value = 0.204;
+            document.getElementById('s0_input').value = 300000;
+            document.getElementById('a0_input').value = 10000;
+            document.getElementById('lambda_input').value = 0.40;
+            document.getElementById('pacing_select').value = "even";
+        } else if (tipo === 'fancesa') {
+            document.getElementById('mcu_input').value = 28;
+            document.getElementById('aed_input').value = 0.045;
+            document.getElementById('s0_input').value = 12000000;
+            document.getElementById('a0_input').value = 120000;
+            document.getElementById('lambda_input').value = 0.25;
+            document.getElementById('pacing_select').value = "even";
+        } else if (tipo === 'cbn') {
+            document.getElementById('mcu_input').value = 58;
+            document.getElementById('aed_input').value = 0.180;
+            document.getElementById('s0_input').value = 25000000;
+            document.getElementById('a0_input').value = 1800000;
+            document.getElementById('lambda_input').value = 0.65;
+            document.getElementById('pacing_select').value = "burst";
+        } else if (tipo === 'pg') {
+            document.getElementById('mcu_input').value = 50;
+            document.getElementById('aed_input').value = 0.210;
+            document.getElementById('s0_input').value = 50000000;
+            document.getElementById('a0_input').value = 4500000;
+            document.getElementById('lambda_input').value = 0.70;
+            document.getElementById('pacing_select').value = "even";
+        }
+        simular();
+    }
+
+    window.onload = function() { cargarPreset('mcs'); };
+</script>
+</body>
+</html>

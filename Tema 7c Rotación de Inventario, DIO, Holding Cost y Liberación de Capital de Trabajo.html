@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Rotación de Inventario y DIO</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Rotación de Inventario y DIO</h1>
+        <p class="subtitle">Herramienta de Analítica Financiera: Inventory Turns ➔ DIO ➔ Capital de Trabajo Liberado</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Operación (Empresa)</h3>
+            <div class="input-group">
+                <label>Costo Mercadería Vendida (COGS Anual $ BOB):</label>
+                <input type="number" id="cogs_val" value="86720000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Inventario Promedio a Costo ($ BOB):</label>
+                <input type="number" id="inv_val" value="12600000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Tasa Holding Cost Anual (%):</label>
+                <input type="number" id="h_rate" value="15" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>DIO Meta Objetivo (Días):</label>
+                <input type="number" id="dio_target" value="32.5" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Inventory Turns (Rotación)</div>
+                    <div class="kpi-value" id="k_turns">6.88x</div>
+                    <span class="kpi-status">COGS / Inventario</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Cobertura DIO (Días)</div>
+                    <div class="kpi-value" id="k_dio">53.0 Días</div>
+                    <span class="kpi-status">(Inventario / COGS) × 365</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Capital Liberado Meta ($)</div>
+                    <div class="kpi-value" id="k_cap_free" style="color:var(--accent);">$4,870,575</div>
+                    <span class="kpi-status">Flujo de Caja Libre</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Ahorro Holding Cost ($)</div>
+                    <div class="kpi-value" id="k_holding_save">$730,586</div>
+                    <span class="kpi-status">Ahorro Anual OpEx</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Desglose y Evaluación por Línea de Producto (SKU)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Línea de Producto / SKU</th>
+                            <th>COGS Anual ($)</th>
+                            <th>Inventario ($)</th>
+                            <th>Turns (x)</th>
+                            <th>DIO (Días)</th>
+                            <th>Holding Cost ($)</th>
+                            <th>Estatus Rotación</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inv_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const cogs = parseFloat(document.getElementById('cogs_val').value) || 0;
+        const inv = parseFloat(document.getElementById('inv_val').value) || 1;
+        const hRate = (parseFloat(document.getElementById('h_rate').value) || 0) / 100;
+        const targetDio = parseFloat(document.getElementById('dio_target').value) || 1;
+
+        const turns = inv > 0 ? cogs / inv : 0;
+        const dioActual = turns > 0 ? 365 / turns : 0;
+        const dioReduced = Math.max(0, dioActual - targetDio);
+        const capFreed = cogs * (dioReduced / 365);
+        const holdingSave = capFreed * hRate;
+
+        document.getElementById('k_turns').textContent = turns.toFixed(2) + 'x';
+        document.getElementById('k_dio').textContent = dioActual.toFixed(1) + ' Días';
+        document.getElementById('k_cap_free').textContent = '$' + Math.round(capFreed).toLocaleString();
+        document.getElementById('k_holding_save').textContent = '$' + Math.round(holdingSave).toLocaleString();
+
+        const tbody = document.getElementById('inv_tbody');
+        tbody.innerHTML = '';
+
+        const skus = [
+            { name: "EcoFancesa IP-30 (Bolsa 50kg)", cogs: 30600000, inv: 3800000 },
+            { name: "Cemento Structural IF-40", cogs: 18200000, inv: 2200000 },
+            { name: "Cemento CPN-40 Superior", cogs: 12960000, inv: 2500000 },
+            { name: "Clínker Granel Porcionado", cogs: 24960000, inv: 4100000 }
+        ];
+
+        skus.forEach(s => {
+            const sTurns = s.inv > 0 ? s.cogs / s.inv : 0;
+            const sDio = sTurns > 0 ? 365 / sTurns : 0;
+            const sHolding = s.inv * hRate;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (sTurns >= 8.0) { st = "ALTA ROTACIÓN"; bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (sTurns >= 5.0) { st = "ROTACIÓN MEDIA"; bg = "#EFF6FF"; fg = "#1F4E79"; }
+            else { st = "LENTO MOVIMIENTO"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${s.name}</td>
+                <td>$${Math.round(s.cogs).toLocaleString()}</td>
+                <td>$${Math.round(s.inv).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">${sTurns.toFixed(2)}x</td>
+                <td style="font-weight:bold;">${sDio.toFixed(1)} d</td>
+                <td>$${Math.round(sHolding).toLocaleString()}</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

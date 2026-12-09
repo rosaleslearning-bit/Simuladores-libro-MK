@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Pricing Strategy, Elasticidad y Óptimos</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Estrategias de Precios (Tema 8)</h1>
+        <p class="subtitle">Herramienta de Pricing Analytics: Demanda Lineal vs Constante ➔ Precios Óptimos ➔ Lerner ➔ Elasticidad Residual</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros del Modelo de Precios</h3>
+            <div class="input-group">
+                <label>Precio Máximo de Reserva (MRP $ BOB @ Q=0):</label>
+                <input type="number" id="p_mrp" value="75.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Capacidad Máxima Mercado (MWB Unidades @ P=0):</label>
+                <input type="number" id="p_mwb" value="3500000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario (VC $ BOB):</label>
+                <input type="number" id="p_vc" value="28.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Elasticidad Propia (E_own):</label>
+                <input type="number" id="e_own" value="-2.20" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Elasticidad Reacción Rival (E_rx):</label>
+                <input type="number" id="e_rx" value="0.50" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Elasticidad Cruzada (E_cross):</label>
+                <input type="number" id="e_cross" value="0.80" step="0.05" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Simulación Variación Precio (+%):</label>
+                <input type="number" id="p_delta" value="5.0" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Precio Óptimo Lineal (P*)</div>
+                    <div class="kpi-value" id="k_p_opt">$51.50</div>
+                    <span class="kpi-status">(MRP + VC) / 2</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Margen Óptimo Lerner (%)</div>
+                    <div class="kpi-value" id="k_margin_opt">45.6%</div>
+                    <span class="kpi-status">-1 / E(P*)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Elasticidad Residual (E_res)</div>
+                    <div class="kpi-value" id="k_e_res" style="color:var(--accent);">-1.80</div>
+                    <span class="kpi-status">E_own + (E_rx · E_cross)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Efecto en Ventas (% V)</div>
+                    <div class="kpi-value" id="k_sales_effect" style="color:var(--danger);">-9.0%</div>
+                    <span class="kpi-status">ΔP% × E_residual</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Sensibilidad de la Demanda Lineal y Contribución según Precio</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Precio ($ BOB)</th>
+                            <th>Demanda Q(P)</th>
+                            <th>MCU ($)</th>
+                            <th>Contribución ($ BOB)</th>
+                            <th>Elasticidad E(P)</th>
+                            <th>Margen Lerner (%)</th>
+                            <th>Estatus Zona</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pricing_tbody">
+                        <!-- Inyectado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const mrp = parseFloat(document.getElementById('p_mrp').value) || 75;
+        const mwb = parseFloat(document.getElementById('p_mwb').value) || 3500000;
+        const vc = parseFloat(document.getElementById('p_vc').value) || 28;
+        const eOwn = parseFloat(document.getElementById('e_own').value) || -2.2;
+        const eRx = parseFloat(document.getElementById('e_rx').value) || 0.5;
+        const eCross = parseFloat(document.getElementById('e_cross').value) || 0.8;
+        const pDelta = (parseFloat(document.getElementById('p_delta').value) || 5) / 100;
+
+        const pOpt = (mrp + vc) / 2;
+        const mcuOpt = pOpt - vc;
+        const marginOpt = pOpt > 0 ? (mcuOpt / pOpt) * 100 : 0;
+        const eResidual = eOwn + (eRx * eCross);
+        const salesDelta = pDelta * eResidual * 100;
+
+        document.getElementById('k_p_opt').textContent = '$' + pOpt.toFixed(2);
+        document.getElementById('k_margin_opt').textContent = marginOpt.toFixed(1) + '%';
+        document.getElementById('k_e_res').textContent = eResidual.toFixed(2);
+        document.getElementById('k_sales_effect').textContent = salesDelta.toFixed(1) + '%';
+
+        const tbody = document.getElementById('pricing_tbody');
+        tbody.innerHTML = '';
+
+        const samplePrices = [35.0, 42.0, 48.0, pOpt, 55.0, 62.0, 70.0];
+
+        samplePrices.forEach(p => {
+            const q = Math.max(0, mwb * (1 - p / mrp));
+            const mcu = p - vc;
+            const contr = q * mcu;
+            const elas = p < mrp ? -p / (mrp - p) : -99;
+            const lerner = elas !== 0 ? (-1 / elas) * 100 : 0;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (Math.abs(p - pOpt) < 0.1) { st = "P* ÓPTIMO"; bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (p < pOpt) { st = "SUB-PRECIO (INEFICIENTE)"; bg = "#EFF6FF"; fg = "#1F4E79"; }
+            else { st = "SOBRE-PRECIO (PÉRDIDA V)"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:bold;">$${p.toFixed(2)}</td>
+                <td>${Math.round(q).toLocaleString()}</td>
+                <td>$${mcu.toFixed(2)}</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(contr).toLocaleString()}</td>
+                <td>${elas.toFixed(2)}</td>
+                <td>${lerner.toFixed(1)}%</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

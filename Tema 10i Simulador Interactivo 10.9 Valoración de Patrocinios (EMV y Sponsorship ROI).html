@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador 10.9: Valoración de Patrocinios (EMV y Sponsorship ROI)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        
+        .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-preset { background: #E2E8F0; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.2s; }
+        .btn-preset:hover { background: var(--secondary); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 480px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 16px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input[type="number"] { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F8FAFC; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+        
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 270px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador 10.9: Valoración de Patrocinios, EMV y Sponsorship ROI</h1>
+            <p class="subtitle">Evaluación de Retornos Directos e Indirectos, Desmontaje del Error de Netting Off y Auditoría de Valor Mediático</p>
+        </div>
+        <div class="preset-bar">
+            <button class="btn-preset" onclick="cargarPreset('opera')">Caso Ópera (General Image Inc.)</button>
+            <button class="btn-preset" onclick="cargarPreset('localbrew')">Caso Fútbol (Local Brew $50M)</button>
+            <button class="btn-preset" onclick="cargarPreset('expocruz')">FANCESA en Expocruz (Santa Cruz)</button>
+            <button class="btn-preset" onclick="cargarPreset('granpoder')">CBN Paceña en Festividades</button>
+            <button class="btn-preset" onclick="cargarPreset('redbull')">Red Bull (Deportes Extremos)</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Inversión del Contrato y Ventas Directas</h3>
+                <div class="input-group">
+                    <label>Costo Total del Patrocinio ($ Cost):</label>
+                    <input type="number" id="in_cost" value="50000000" step="500000" oninput="simular()">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div class="input-group">
+                        <label>Ventas In Situ / Pouring ($):</label>
+                        <input type="number" id="in_direct_sales" value="20000000" step="500000" oninput="simular()">
+                    </div>
+                    <div class="input-group">
+                        <label>Margen Contribución (% MCU):</label>
+                        <input type="number" id="in_direct_mcu" value="50" step="1" oninput="simular()">
+                    </div>
+                </div>
+                <div style="font-size:11px; color:#475569; background:#F1F5F9; padding:6px 10px; border-radius:4px; margin-top:4px;">
+                    Retorno Comercial Directo Generado: <b id="lbl_direct_ret">$10,000,000</b>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Canales de Exposición Mediática (EMV)</h3>
+                <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:6px; font-size:10px; font-weight:700; color:#64748B; margin-bottom:4px;">
+                    <span>CANAL / VEHÍCULO</span>
+                    <span>IMPRESIONES (#)</span>
+                    <span>CPM EQ. ($)</span>
+                </div>
+                <!-- Canal 1: TV -->
+                <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+                    <span style="font-size:11px; align-self:center;">TV Abierta / Transmisión</span>
+                    <input type="number" id="tv_imp" value="4000000000" step="100000000" oninput="simular()">
+                    <input type="number" id="tv_cpm" value="15.0" step="0.5" oninput="simular()">
+                </div>
+                <!-- Canal 2: Vallas -->
+                <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+                    <span style="font-size:11px; align-self:center;">Vallas LED / Perimétricas</span>
+                    <input type="number" id="ooh_imp" value="5000000000" step="100000000" oninput="simular()">
+                    <input type="number" id="ooh_cpm" value="4.0" step="0.5" oninput="simular()">
+                </div>
+                <!-- Canal 3: Digital / Social -->
+                <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+                    <span style="font-size:11px; align-self:center;">Prensa / Social Media</span>
+                    <input type="number" id="dig_imp" value="1000000000" step="50000000" oninput="simular()">
+                    <input type="number" id="dig_cpm" value="8.0" step="0.5" oninput="simular()">
+                </div>
+                <!-- Canal 4: BTL / Stand -->
+                <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+                    <span style="font-size:11px; align-self:center;">Stand BTL / Programa</span>
+                    <input type="number" id="btl_imp" value="50000000" step="5000000" oninput="simular()">
+                    <input type="number" id="btl_cpm" value="40.0" step="1.0" oninput="simular()">
+                </div>
+                <div style="font-size:11px; color:#1F4E79; background:#E0F2FE; padding:6px 10px; border-radius:4px; margin-top:4px;">
+                    Total EMV Indirecto: <b id="lbl_emv_total">$90,000,000</b>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">EMV Indirecto Total</div>
+                    <div class="kpi-value" id="k_emv">$90.0M</div>
+                    <span class="kpi-sub" id="k_emv_sub" style="background:#E0F2FE; color:#0369A1;">1.8x s/costo</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Beneficio Bruto Total</div>
+                    <div class="kpi-value" id="k_gross">$100.0M</div>
+                    <span class="kpi-sub" id="k_gross_sub" style="background:#DCFCE7; color:#15803D;">Directo + EMV</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Sponsorship ROI Canónico</div>
+                    <div class="kpi-value" id="k_roi" style="color:var(--accent);">+100.0%</div>
+                    <span class="kpi-sub" id="k_roi_sub" style="background:#DCFCE7; color:#15803D;">Cálculo Riguroso</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">ROI Distorsionado (Netting Off)</div>
+                    <div class="kpi-value" id="k_netting" style="color:var(--warning);">+125.0%</div>
+                    <span class="kpi-sub" id="k_netting_sub" style="background:#FEF3C7; color:#B45309;">Inflado (+25.0pp)</span>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="chart-grid">
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>Descomposición de Retornos: Costo vs. Beneficios</h3>
+                    <canvas id="decompCanvas" width="400" height="270"></canvas>
+                </div>
+                <div class="panel" style="margin-bottom:0;">
+                    <h3>El Efecto Distorsivo de Netting Off</h3>
+                    <canvas id="nettingCanvas" width="400" height="270"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla de Auditoría -->
+            <div class="panel" style="margin-top:20px;">
+                <h3>Auditoría Metodológica de Retorno de Patrocinio (Farris et al.)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dimensión de Auditoría</th>
+                            <th>Fórmula Aplicada</th>
+                            <th>Enfoque Riguroso Canónico</th>
+                            <th>Error Común (Netting Off)</th>
+                            <th>Diagnóstico de Gobernanza</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit_tbody">
+                        <!-- Inyectado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const cost = parseFloat(document.getElementById('in_cost').value) || 1;
+        const dSales = parseFloat(document.getElementById('in_direct_sales').value) || 0;
+        const dMcu = (parseFloat(document.getElementById('in_direct_mcu').value) || 0) / 100;
+
+        const directRet = dSales * dMcu;
+        document.getElementById('lbl_direct_ret').textContent = '$' + Math.round(directRet).toLocaleString();
+
+        // EMV Canales
+        const tvImp = parseFloat(document.getElementById('tv_imp').value) || 0;
+        const tvCpm = parseFloat(document.getElementById('tv_cpm').value) || 0;
+        const emvTv = (tvImp / 1000) * tvCpm;
+
+        const oohImp = parseFloat(document.getElementById('ooh_imp').value) || 0;
+        const oohCpm = parseFloat(document.getElementById('ooh_cpm').value) || 0;
+        const emvOoh = (oohImp / 1000) * oohCpm;
+
+        const digImp = parseFloat(document.getElementById('dig_imp').value) || 0;
+        const digCpm = parseFloat(document.getElementById('dig_cpm').value) || 0;
+        const emvDig = (digImp / 1000) * digCpm;
+
+        const btlImp = parseFloat(document.getElementById('btl_imp').value) || 0;
+        const btlCpm = parseFloat(document.getElementById('btl_cpm').value) || 0;
+        const emvBtl = (btlImp / 1000) * btlCpm;
+
+        const totalEmv = emvTv + emvOoh + emvDig + emvBtl;
+        document.getElementById('lbl_emv_total').textContent = '$' + Math.round(totalEmv).toLocaleString();
+
+        // Métricas de Retorno Canónicas
+        const grossBenefit = directRet + totalEmv;
+        const netBenefit = grossBenefit - cost;
+        const canonRoi = (netBenefit / cost) * 100;
+        const meromi = ((totalEmv - cost) / cost) * 100;
+
+        // Netting Off
+        const denomNet = cost - directRet;
+        let nettingRoi = 0;
+        let nettingStatus = 'ok';
+        if (denomNet > 0) {
+            nettingRoi = ((totalEmv - denomNet) / denomNet) * 100;
+        } else {
+            nettingStatus = 'negative';
+            nettingRoi = ((totalEmv - denomNet) / denomNet) * 100; // Será un ratio absurdo negativo
+        }
+
+        // Actualizar KPIs
+        document.getElementById('k_emv').textContent = '$' + (totalEmv >= 1000000 ? (totalEmv / 1000000).toFixed(1) + 'M' : Math.round(totalEmv).toLocaleString());
+        document.getElementById('k_emv_sub').textContent = (totalEmv / cost).toFixed(2) + 'x s/costo';
+
+        document.getElementById('k_gross').textContent = '$' + (grossBenefit >= 1000000 ? (grossBenefit / 1000000).toFixed(1) + 'M' : Math.round(grossBenefit).toLocaleString());
+        document.getElementById('k_gross_sub').textContent = 'Directo: ' + ((directRet / grossBenefit) * 100).toFixed(0) + '% | EMV: ' + ((totalEmv / grossBenefit) * 100).toFixed(0) + '%';
+
+        const kRoi = document.getElementById('k_roi');
+        kRoi.textContent = (canonRoi >= 0 ? '+' : '') + canonRoi.toFixed(1) + '%';
+        kRoi.style.color = canonRoi >= 0 ? 'var(--accent)' : 'var(--danger)';
+
+        const kNet = document.getElementById('k_netting');
+        const kNetSub = document.getElementById('k_netting_sub');
+        if (nettingStatus === 'negative') {
+            kNet.textContent = 'COLAPSO (' + nettingRoi.toFixed(0) + '%)';
+            kNet.style.color = 'var(--danger)';
+            kNetSub.textContent = 'Denominador Negativo (< $0)';
+            kNetSub.style.background = '#FEE2E2'; kNetSub.style.color = '#B91C1C';
+        } else {
+            kNet.textContent = (nettingRoi >= 0 ? '+' : '') + nettingRoi.toFixed(1) + '%';
+            kNet.style.color = 'var(--warning)';
+            const diff = nettingRoi - canonRoi;
+            kNetSub.textContent = 'Inflado (+' + diff.toFixed(1) + ' pp)';
+            kNetSub.style.background = '#FEF3C7'; kNetSub.style.color = '#B45309';
+        }
+
+        // Gráficos
+        dibujarDecomposicion(cost, directRet, totalEmv, netBenefit);
+        dibujarNetting(canonRoi, nettingRoi, nettingStatus);
+
+        // Tabla de Auditoría
+        const tb = document.getElementById('audit_tbody');
+        tb.innerHTML = `
+            <tr>
+                <td><b>Denominador de Costo</b></td>
+                <td>Base de inversión computable</td>
+                <td style="font-weight:bold; color:var(--primary);">$${Math.round(cost).toLocaleString()} (Costo Total)</td>
+                <td style="font-weight:bold; color:${denomNet <= 0 ? 'var(--danger)' : 'var(--warning)'};">$${Math.round(denomNet).toLocaleString()} ${denomNet <= 0 ? '(¡NEGATIVO!)' : '(Comprimido)'}</td>
+                <td>El enfoque correcto mantiene intacta la base total de capital arriesgado</td>
+            </tr>
+            <tr>
+                <td><b>Tratamiento Retornos Directos</b></td>
+                <td>Pouring Rights / Ventas in situ</td>
+                <td style="font-weight:bold; color:var(--accent);">Sumado en Numerador (+$${Math.round(directRet).toLocaleString()})</td>
+                <td style="color:var(--danger);">Restado del Denominador</td>
+                <td>Deducir ventas directas de los costos viola los principios de contabilidad analítica</td>
+            </tr>
+            <tr>
+                <td><b>Sponsorship ROI Estimado</b></td>
+                <td>[(Beneficio - Costo) / Costo] × 100</td>
+                <td style="font-weight:bold; color:${canonRoi >= 0 ? 'var(--accent)' : 'var(--danger)'};">${(canonRoi >= 0 ? '+' : '') + canonRoi.toFixed(1)}%</td>
+                <td style="font-weight:bold; color:${nettingStatus === 'negative' ? 'var(--danger)' : 'var(--warning)'};">${nettingStatus === 'negative' ? 'ABSURDO NEGATIVO' : (nettingRoi >= 0 ? '+' : '') + nettingRoi.toFixed(1) + '%'}</td>
+                <td>${nettingStatus === 'negative' ? '<span style="color:var(--danger); font-weight:bold;">COLAPSO MATEMÁTICO:</span> Las ventas directas superaron el costo, distorsionando el ratio.' : 'Netting off infla el ROI creando una falsa apariencia de mayor rendimiento.'}</td>
+            </tr>
+            <tr>
+                <td><b>MEROMI (Medios Puros)</b></td>
+                <td>(EMV - Costo) / Costo</td>
+                <td colspan="2" style="font-weight:bold; color:var(--secondary);">${(meromi >= 0 ? '+' : '') + meromi.toFixed(1)}%</td>
+                <td>Evalúa si el patrocinio se justifica únicamente como vehículo publicitario</td>
+            </tr>
+        `;
+    }
+
+    function dibujarDecomposicion(cost, directRet, emv, netProfit) {
+        const cvs = document.getElementById('decompCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 40, padR = 20, padT = 20, padB = 30;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        const maxV = Math.max(cost, directRet + emv) * 1.2 || 1;
+
+        const items = [
+            { label: 'Costo Contrato', val: cost, color: '#DC2626' },
+            { label: 'Retorno Directo', val: directRet, color: '#2F5496' },
+            { label: 'EMV Indirecto', val: emv, color: '#1F4E79' },
+            { label: 'Beneficio Neto', val: netProfit, color: netProfit >= 0 ? '#16A34A' : '#B91C1C' }
+        ];
+
+        const barH = pH / 5;
+        items.forEach((it, i) => {
+            const yp = padT + i * (barH + 8);
+            const bW = Math.max(2, Math.min(pW, (Math.abs(it.val) / maxV) * pW));
+
+            ctx.fillStyle = it.color;
+            ctx.fillRect(padL, yp, bW, barH);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 9px system-ui';
+            ctx.textAlign = 'left';
+            const valStr = it.val >= 1000000 ? (it.val / 1000000).toFixed(1) + 'M' : Math.round(it.val).toLocaleString();
+            ctx.fillText(`${it.label}: $${valStr}`, padL + bW + 6, yp + barH / 2 + 3);
+        });
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '9px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Flujos Financieros del Patrocinio ($)', padL + pW / 2, padT + pH + 20);
+    }
+
+    function dibujarNetting(cRoi, nRoi, status) {
+        const cvs = document.getElementById('nettingCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width, h = cvs.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 50, padR = 20, padT = 30, padB = 40;
+        const pW = w - padL - padR, pH = h - padT - padB;
+
+        const barW = pW * 0.35;
+        const maxR = Math.max(150, cRoi * 1.4, status !== 'negative' ? nRoi * 1.2 : 100);
+
+        // Barra 1: Canónico
+        const x1 = padL + pW * 0.15;
+        const h1 = Math.max(2, (Math.max(0, cRoi) / maxR) * pH);
+        const y1 = padT + pH - h1;
+
+        ctx.fillStyle = '#16A34A';
+        ctx.fillRect(x1, y1, barW, h1);
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(cRoi.toFixed(1) + '%', x1 + barW / 2, y1 - 6);
+        ctx.fillStyle = '#475569';
+        ctx.font = '9px system-ui';
+        ctx.fillText('ROI Correcto', x1 + barW / 2, padT + pH + 15);
+        ctx.fillText('(Base Intacta)', x1 + barW / 2, padT + pH + 27);
+
+        // Barra 2: Netting Off
+        const x2 = padL + pW * 0.55;
+        if (status === 'negative') {
+            ctx.fillStyle = '#FEE2E2';
+            ctx.strokeStyle = '#DC2626';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(x2, padT + pH - 40, barW, 40);
+            ctx.strokeRect(x2, padT + pH - 40, barW, 40);
+
+            ctx.fillStyle = '#DC2626';
+            ctx.font = 'bold 10px system-ui';
+            ctx.fillText('COLAPSO', x2 + barW / 2, padT + pH - 22);
+            ctx.fillText('(< 0 Denom)', x2 + barW / 2, padT + pH - 10);
+        } else {
+            const h2 = Math.max(2, (Math.max(0, nRoi) / maxR) * pH);
+            const y2 = padT + pH - h2;
+
+            ctx.fillStyle = '#D97706';
+            ctx.fillRect(x2, y2, barW, h2);
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = 'bold 11px system-ui';
+            ctx.fillText(nRoi.toFixed(1) + '%', x2 + barW / 2, y2 - 6);
+        }
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '9px system-ui';
+        ctx.fillText('Netting Off', x2 + barW / 2, padT + pH + 15);
+        ctx.fillText('(Distorsionado)', x2 + barW / 2, padT + pH + 27);
+    }
+
+    function cargarPreset(tipo) {
+        if (tipo === 'opera') {
+            document.getElementById('in_cost').value = 400;
+            document.getElementById('in_direct_sales').value = 0;
+            document.getElementById('in_direct_mcu').value = 0;
+            document.getElementById('tv_imp').value = 0;
+            document.getElementById('tv_cpm').value = 0;
+            document.getElementById('ooh_imp').value = 400000;
+            document.getElementById('ooh_cpm').value = 1.0;
+            document.getElementById('dig_imp').value = 0;
+            document.getElementById('dig_cpm').value = 0;
+            document.getElementById('btl_imp').value = 25000;
+            document.getElementById('btl_cpm').value = 4.0;
+        } else if (tipo === 'localbrew') {
+            document.getElementById('in_cost').value = 50000000;
+            document.getElementById('in_direct_sales').value = 20000000;
+            document.getElementById('in_direct_mcu').value = 50;
+            document.getElementById('tv_imp').value = 4000000000;
+            document.getElementById('tv_cpm').value = 15.0;
+            document.getElementById('ooh_imp').value = 5000000000;
+            document.getElementById('ooh_cpm').value = 4.0;
+            document.getElementById('dig_imp').value = 1000000000;
+            document.getElementById('dig_cpm').value = 8.0;
+            document.getElementById('btl_imp').value = 50000000;
+            document.getElementById('btl_cpm').value = 40.0;
+        } else if (tipo === 'expocruz') {
+            document.getElementById('in_cost').value = 850000;
+            document.getElementById('in_direct_sales').value = 1000000;
+            document.getElementById('in_direct_mcu').value = 32;
+            document.getElementById('tv_imp').value = 96000000;
+            document.getElementById('tv_cpm').value = 15.0;
+            document.getElementById('ooh_imp').value = 450000;
+            document.getElementById('ooh_cpm').value = 6.0;
+            document.getElementById('dig_imp').value = 200000;
+            document.getElementById('dig_cpm').value = 10.0;
+            document.getElementById('btl_imp').value = 180000;
+            document.getElementById('btl_cpm').value = 50.0;
+        } else if (tipo === 'granpoder') {
+            document.getElementById('in_cost').value = 12000000;
+            document.getElementById('in_direct_sales').value = 28000000;
+            document.getElementById('in_direct_mcu').value = 55;
+            document.getElementById('tv_imp').value = 1800000000;
+            document.getElementById('tv_cpm').value = 18.0;
+            document.getElementById('ooh_imp').value = 1200000000;
+            document.getElementById('ooh_cpm').value = 5.0;
+            document.getElementById('dig_imp').value = 800000000;
+            document.getElementById('dig_cpm').value = 8.0;
+            document.getElementById('btl_imp').value = 2000000;
+            document.getElementById('btl_cpm').value = 35.0;
+        } else if (tipo === 'redbull') {
+            document.getElementById('in_cost').value = 30000000;
+            document.getElementById('in_direct_sales').value = 5000000;
+            document.getElementById('in_direct_mcu').value = 65;
+            document.getElementById('tv_imp').value = 12000000000;
+            document.getElementById('tv_cpm').value = 25.0;
+            document.getElementById('ooh_imp').value = 2000000000;
+            document.getElementById('ooh_cpm').value = 5.0;
+            document.getElementById('dig_imp').value = 15000000000;
+            document.getElementById('dig_cpm').value = 12.0;
+            document.getElementById('btl_imp').value = 10000000;
+            document.getElementById('btl_cpm').value = 50.0;
+        }
+        simular();
+    }
+
+    window.onload = function() { cargarPreset('localbrew'); };
+</script>
+</body>
+</html>

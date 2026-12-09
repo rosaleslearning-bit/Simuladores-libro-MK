@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Price Waterfall y Pocket Margin Band 9.4</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 13px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Avanzado 9.4: Price Waterfall y Matriz Pocket Margin Band</h1>
+        <p class="subtitle">Herramienta Integral de Pricing Analytics: Cascada Paso a Paso, Fugas Off-Invoice Ocultas y Curva de Dispersión por Cliente</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros Base y On-Invoice ($)</h3>
+                <div class="input-group">
+                    <label>Precio de Lista Oficial (List Price):</label>
+                    <input type="number" id="p_list" value="100.00" step="5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Descuento Distribuidor en Factura (%):</label>
+                    <input type="number" id="d_dist_pct" value="10.0" step="1" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Descuento por Volumen Orden >500 (%):</label>
+                    <input type="number" id="d_vol_pct" value="5.0" step="1" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>% Órdenes que toman Descuento Volumen:</label>
+                    <input type="number" id="p_vol_freq" value="60.0" step="5" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Fugas Fuera de Factura (Off-Invoice)</h3>
+                <div class="input-group">
+                    <label>Pronto Pago Finanzas (% sobre Invoice):</label>
+                    <input type="number" id="d_cash_pct" value="2.0" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>% Clientes con Pronto Pago:</label>
+                    <input type="number" id="p_cash_freq" value="70.0" step="5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Rebate Anual por Metas ($ / unidad):</label>
+                    <input type="number" id="d_rebate_val" value="3.00" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>% Volumen con Rebate Anual:</label>
+                    <input type="number" id="p_rebate_freq" value="80.0" step="5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Aporte Publicidad Cooperativa ($):</label>
+                    <input type="number" id="d_coop_val" value="2.50" step="0.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Subsidio Flete Logístico ($):</label>
+                    <input type="number" id="d_flete_val" value="4.00" step="0.5" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>3. Costos Variables Directos ($)</h3>
+                <div class="input-group">
+                    <label>COGS Directo Manufactura ($):</label>
+                    <input type="number" id="c_cogs" value="42.00" step="1" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Flete Troncal Distribución ($):</label>
+                    <input type="number" id="c_flete_tr" value="6.00" step="0.5" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Precio de Factura</div>
+                    <div class="kpi-value" id="k_pinvoice">$87.00</div>
+                    <span class="kpi-status">Visible en Facturación</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Pocket Price Real</div>
+                    <div class="kpi-value" id="k_ppocket" style="color:var(--secondary);">$80.23</div>
+                    <span class="kpi-status">80.2% Retención de Lista</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Pocket Margin (%)</div>
+                    <div class="kpi-value" id="k_pmargin" style="color:var(--accent);">40.2%</div>
+                    <span class="kpi-status">$32.23 / unidad</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Proporción Fuga Off-Invoice</div>
+                    <div class="kpi-value" id="k_leakoff" style="color:var(--danger);">34.2%</div>
+                    <span class="kpi-status">Fugas Ocultas Fuera Factura</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>La Cascada de Precios Detallada (12 Niveles)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nivel de la Cascada</th>
+                            <th>Naturaleza</th>
+                            <th>Monto Unitario</th>
+                            <th>% de Lista</th>
+                            <th>Control Departamental</th>
+                        </tr>
+                    </thead>
+                    <tbody id="wf_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h3>Matriz Pocket Margin Band (Diagnóstico de Cuentas)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Perfil de Cliente</th>
+                            <th>Volumen Anual</th>
+                            <th>Invoice Price</th>
+                            <th>Pocket Price</th>
+                            <th>Pocket Margin ($)</th>
+                            <th>Pocket Margin (%)</th>
+                            <th>Cuadrante Estratégico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="band_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const pList = parseFloat(document.getElementById('p_list').value) || 100;
+        const dDistPct = (parseFloat(document.getElementById('d_dist_pct').value) || 10) / 100;
+        const dVolPct = (parseFloat(document.getElementById('d_vol_pct').value) || 5) / 100;
+        const pVolFreq = (parseFloat(document.getElementById('p_vol_freq').value) || 60) / 100;
+
+        const dCashPct = (parseFloat(document.getElementById('d_cash_pct').value) || 2) / 100;
+        const pCashFreq = (parseFloat(document.getElementById('p_cash_freq').value) || 70) / 100;
+        const dRebateVal = parseFloat(document.getElementById('d_rebate_val').value) || 3;
+        const pRebateFreq = (parseFloat(document.getElementById('p_rebate_freq').value) || 80) / 100;
+        const dCoopVal = parseFloat(document.getElementById('d_coop_val').value) || 2.50;
+        const dFleteVal = parseFloat(document.getElementById('d_flete_val').value) || 4.00;
+
+        const cCogs = parseFloat(document.getElementById('c_cogs').value) || 42;
+        const cFleteTr = parseFloat(document.getElementById('c_flete_tr').value) || 6;
+        const cVarTotal = cCogs + cFleteTr;
+
+        // On-invoice
+        const dDist = pList * dDistPct;
+        const dVolWeighted = (pList * dVolPct) * pVolFreq;
+        const pInvoice = pList - dDist - dVolWeighted;
+
+        // Off-invoice
+        const dCashWeighted = (pInvoice * dCashPct) * pCashFreq;
+        const dRebateWeighted = dRebateVal * pRebateFreq;
+        const dCoopWeighted = dCoopVal * 0.50;
+        const dFleteWeighted = dFleteVal * 0.40;
+        const dMermaWeighted = 1.50 * 0.20;
+
+        const totalOff = dCashWeighted + dRebateWeighted + dCoopWeighted + dFleteWeighted + dMermaWeighted;
+        const pPocket = pInvoice - totalOff;
+        const mPocket = pPocket - cVarTotal;
+        const mPocketPct = pPocket > 0 ? (mPocket / pPocket) * 100 : 0;
+
+        const totalLeakage = (pList - pPocket);
+        const totalOn = dDist + dVolWeighted;
+        const offPctOfLeak = totalLeakage > 0 ? (totalOff / totalLeakage) * 100 : 0;
+
+        document.getElementById('k_pinvoice').textContent = '$' + pInvoice.toFixed(2);
+        document.getElementById('k_ppocket').textContent = '$' + pPocket.toFixed(2);
+        document.getElementById('k_pmargin').textContent = mPocketPct.toFixed(1) + '%';
+        document.getElementById('k_leakoff').textContent = offPctOfLeak.toFixed(1) + '%';
+
+        // Table Waterfall
+        const wfTbody = document.getElementById('wf_tbody');
+        wfTbody.innerHTML = '';
+
+        const wfRows = [
+            { name: "1. Precio de Lista Oficial (MSRP)", type: "Base", val: pList, pct: 100.0, dept: "Catálogo Corporativo" },
+            { name: "2. (-) Descuento Distribuidor en Factura", type: "On-Invoice", val: -dDist, pct: -(dDist/pList)*100, dept: "Ventas / Comercial" },
+            { name: "3. (-) Descuento por Volumen en Factura", type: "On-Invoice", val: -dVolWeighted, pct: -(dVolWeighted/pList)*100, dept: "Ventas / Comercial" },
+            { name: "= PRECIO DE FACTURA (INVOICE PRICE)", type: "Subtotal", val: pInvoice, pct: (pInvoice/pList)*100, dept: "Facturación ERP" },
+            { name: "4. (-) Descuento Pronto Pago (Cash Discount)", type: "Off-Invoice", val: -dCashWeighted, pct: -(dCashWeighted/pList)*100, dept: "Tesorería / Créditos" },
+            { name: "5. (-) Bonificaciones Anuales por Metas (Rebates)", type: "Off-Invoice", val: -dRebateWeighted, pct: -(dRebateWeighted/pList)*100, dept: "Contabilidad General" },
+            { name: "6. (-) Subsidio de Publicidad Cooperativa", type: "Off-Invoice", val: -dCoopWeighted, pct: -(dCoopWeighted/pList)*100, dept: "Trade Marketing" },
+            { name: "7. (-) Subsidio de Transporte y Entrega Local", type: "Off-Invoice", val: -dFleteWeighted, pct: -(dFleteWeighted/pList)*100, dept: "Cadena de Suministro" },
+            { name: "8. (-) Deducciones por Mermas y Devoluciones", type: "Off-Invoice", val: -dMermaWeighted, pct: -(dMermaWeighted/pList)*100, dept: "Servicio al Cliente" },
+            { name: "= PRECIO NETO DE BOLSILLO (POCKET PRICE)", type: "Subtotal", val: pPocket, pct: (pPocket/pList)*100, dept: "Tesorería Real" },
+            { name: "9. (-) Costo Variable Manufactura (COGS)", type: "Costo", val: -cCogs, pct: -(cCogs/pList)*100, dept: "Operaciones Planta" },
+            { name: "10. (-) Flete Troncal de Distribución", type: "Costo", val: -cFleteTr, pct: -(cFleteTr/pList)*100, dept: "Logística Primaria" },
+            { name: "= MARGEN NETO DE BOLSILLO (POCKET MARGIN)", type: "Resultado", val: mPocket, pct: mPocketPct, dept: "Utilidad Operativa" }
+        ];
+
+        wfRows.forEach(r => {
+            const isSub = r.type === "Subtotal" || r.type === "Resultado";
+            let bg = isSub ? "#EFF6FF" : (r.type === "Off-Invoice" ? "#FEE2E2" : "#F8FAFC");
+            let fg = isSub ? "#1F4E79" : (r.type === "Off-Invoice" ? "#B91C1C" : "#1E293B");
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:${isSub ? 'bold' : 'normal'};">${r.name}</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${r.type}</span></td>
+                <td style="font-weight:bold; color:${r.val >= 0 ? 'var(--primary)' : 'var(--danger)'};">$${r.val.toFixed(2)}</td>
+                <td style="font-weight:bold;">${r.pct.toFixed(1)}%</td>
+                <td style="font-style:italic;">${r.dept}</td>
+            `;
+            wfTbody.appendChild(tr);
+        });
+
+        // Table Band
+        const bandTbody = document.getElementById('band_tbody');
+        bandTbody.innerHTML = `
+            <tr>
+                <td><b>Cliente Alfa (Gran Distribuidor Especulativo)</b></td>
+                <td>20,000 uds</td>
+                <td>$85.00</td>
+                <td style="color:var(--danger); font-weight:bold;">$72.30</td>
+                <td style="font-weight:bold;">$24.30</td>
+                <td style="color:var(--danger); font-weight:bold;">33.6%</td>
+                <td><span style="background:#FEE2E2; color:#B91C1C; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">CUADRANTE 2: ALERTA / RE-PRECIO</span></td>
+            </tr>
+            <tr>
+                <td><b>Cliente Beta (Cuenta Mayorista Disciplinada)</b></td>
+                <td>20,000 uds</td>
+                <td>$85.00</td>
+                <td style="color:var(--accent); font-weight:bold;">$82.00</td>
+                <td style="font-weight:bold;">$34.00</td>
+                <td style="color:var(--accent); font-weight:bold;">41.5%</td>
+                <td><span style="background:#DCFCE7; color:#15803D; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">CUADRANTE 1: CUENTA ESTRELLA</span></td>
+            </tr>
+            <tr>
+                <td><b>Cliente Gamma (Ferretería Mediana Tradicional)</b></td>
+                <td>4,000 uds</td>
+                <td>$90.00</td>
+                <td style="color:var(--accent); font-weight:bold;">$88.50</td>
+                <td style="font-weight:bold;">$40.50</td>
+                <td style="color:var(--accent); font-weight:bold;">45.8%</td>
+                <td><span style="background:#FEF3C7; color:#B45309; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">CUADRANTE 3: DESARROLLO DE MARGEN</span></td>
+            </tr>
+            <tr>
+                <td><b>Cliente Delta (Pequeño Corralón Fraccionado)</b></td>
+                <td>800 uds</td>
+                <td>$90.00</td>
+                <td style="color:var(--danger); font-weight:bold;">$74.00</td>
+                <td style="font-weight:bold;">$26.00</td>
+                <td style="color:var(--danger); font-weight:bold;">35.1%</td>
+                <td><span style="background:#FEE2E2; color:#B91C1C; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">CUADRANTE 4: CUENTA PARÁSITO</span></td>
+            </tr>
+        `;
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

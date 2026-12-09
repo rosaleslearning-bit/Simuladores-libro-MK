@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Avanzado 10.3: Desduplicación, Diagramas de Venn y Embudo CPM-CPC-CPA</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1440px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        h1 { color: var(--primary); font-size: 22px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 13px; margin-top: 2px; }
+        .preset-bar { display: flex; gap: 8px; }
+        .btn-preset { background: #E2E8F0; border: none; padding: 6px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; color: #334155; cursor: pointer; transition: 0.2s; }
+        .btn-preset:hover { background: var(--secondary); color: white; }
+        
+        .grid { display: grid; grid-template-columns: 440px 1fr; gap: 20px; }
+        @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 18px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; font-weight: 800; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input[type="range"] { width: 100%; accent-color: var(--primary); }
+        .input-group input[type="number"] { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+        .kpi-sub { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        canvas { background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; width: 100%; height: 320px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+        th, td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>Simulador Avanzado 10.3: Desduplicación, Diagramas de Venn y Embudo</h1>
+            <p class="subtitle">Auditoría Cuantitativa de Cobertura Neta, Ley de Duplicación y Conversión de CPM a CPC y CPA</p>
+        </div>
+        <div class="preset-bar">
+            <button class="btn-preset" onclick="cargarPreset('fancesa')">Caso FANCESA (2 Medios)</button>
+            <button class="btn-preset" onclick="cargarPreset('cbn')">Caso CBN (3 Medios)</button>
+            <button class="btn-preset" onclick="cargarPreset('b2b')">Caso B2B Performance</button>
+        </div>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Parámetros de Cobertura y Desduplicación (Venn)</h3>
+                <div class="input-group">
+                    <label><span>Población Total Universo:</span> <span id="v_pop">2,000,000</span></label>
+                    <input type="number" id="pop_size" value="2000000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Medio A (TV Abierta) Reach (%):</span> <span id="v_ra">55.0%</span></label>
+                    <input type="range" id="reach_a" min="5" max="90" step="1" value="55" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Medio B (Radio Matutina) Reach (%):</span> <span id="v_rb">40.0%</span></label>
+                    <input type="range" id="reach_b" min="5" max="80" step="1" value="40" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Tasa de Duplicación Auditada A ∩ B (%):</span> <span id="v_rab">28.0%</span></label>
+                    <input type="range" id="reach_ab" min="0" max="40" step="1" value="28" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Parámetros del Embudo de Rendimiento</h3>
+                <div class="input-group">
+                    <label><span>Presupuesto Publicitario ($):</span> <span id="v_spend">$50,000</span></label>
+                    <input type="number" id="spend" value="50000" step="5000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Tarifa Negociada CPM ($):</span> <span id="v_cpm">$12.50</span></label>
+                    <input type="range" id="cpm" min="2" max="50" step="0.5" value="12.5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Clickthrough Rate (CTR %):</span> <span id="v_ctr">1.50%</span></label>
+                    <input type="range" id="ctr" min="0.1" max="5.0" step="0.05" value="1.50" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Tasa de Conversión a Venta (CR %):</span> <span id="v_cr">3.50%</span></label>
+                    <input type="range" id="cr" min="0.5" max="10.0" step="0.1" value="3.50" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label><span>Margen de Contribución por Pedido ($):</span> <span id="v_mcu">$48.00</span></label>
+                    <input type="number" id="mcu" value="48.00" step="2" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Alcance Neto Real</div>
+                    <div class="kpi-value" id="k_reach">67.0%</div>
+                    <span class="kpi-sub" id="k_reach_num">1.340.000 pers.</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Frecuencia Promedio</div>
+                    <div class="kpi-value" id="k_freq" style="color:var(--secondary);">1.42x</div>
+                    <span class="kpi-sub">Impactos / Contactado</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Costo por Clic (CPC)</div>
+                    <div class="kpi-value" id="k_cpc" style="color:var(--primary);">$0.83</div>
+                    <span class="kpi-sub" id="k_clics">60.000 Clics</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Costo Adquisición (CPA)</div>
+                    <div class="kpi-value" id="k_cpa" style="color:var(--accent);">$23.81</div>
+                    <span class="kpi-sub" id="k_cpa_eval">Rentable (&lt; $48)</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Diagrama Dinámico de Venn: Distribución de Audiencias</h3>
+                <canvas id="vennCanvas" width="800" height="320"></canvas>
+            </div>
+
+            <div class="panel">
+                <h3>Auditoría Causal de Medios y Métricas de Rendimiento</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Métrica Analizada</th>
+                            <th>Fórmula Formal</th>
+                            <th>Valor Evaluado</th>
+                            <th>Diagnóstico Financiero y Estratégico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="audit_tbody">
+                        <!-- Inyectado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const pop = parseFloat(document.getElementById('pop_size').value) || 2000000;
+        const ra = parseFloat(document.getElementById('reach_a').value);
+        const rb = parseFloat(document.getElementById('reach_b').value);
+        let rab = parseFloat(document.getElementById('reach_ab').value);
+
+        // Limitar overlap matemáticamente
+        const maxOverlap = Math.min(ra, rb);
+        if (rab > maxOverlap) {
+            rab = maxOverlap;
+            document.getElementById('reach_ab').value = rab;
+        }
+
+        const spend = parseFloat(document.getElementById('spend').value) || 50000;
+        const cpmVal = parseFloat(document.getElementById('cpm').value);
+        const ctrVal = parseFloat(document.getElementById('ctr').value) / 100;
+        const crVal = parseFloat(document.getElementById('cr').value) / 100;
+        const mcuVal = parseFloat(document.getElementById('mcu').value) || 48;
+
+        // Actualizar labels
+        document.getElementById('v_ra').textContent = ra.toFixed(1) + '%';
+        document.getElementById('v_rb').textContent = rb.toFixed(1) + '%';
+        document.getElementById('v_rab').textContent = rab.toFixed(1) + '%';
+        document.getElementById('v_spend').textContent = '$' + spend.toLocaleString();
+        document.getElementById('v_cpm').textContent = '$' + cpmVal.toFixed(2);
+        document.getElementById('v_ctr').textContent = (ctrVal * 100).toFixed(2) + '%';
+        document.getElementById('v_cr').textContent = (crVal * 100).toFixed(2) + '%';
+
+        // Cálculos Venn
+        const netReachPct = ra + rb - rab;
+        const netReachNum = pop * (netReachPct / 100);
+        const onlyA_pct = ra - rab;
+        const onlyB_pct = rb - rab;
+        const unreached_pct = Math.max(0, 100 - netReachPct);
+
+        const totalGrp = ra + rb;
+        const avgFreq = netReachPct > 0 ? totalGrp / netReachPct : 0;
+
+        // Embudo digital
+        const impressions = cpmVal > 0 ? (spend / (cpmVal / 1000)) : 0;
+        const clics = impressions * ctrVal;
+        const cpc = clics > 0 ? spend / clics : 0;
+        const orders = clics * crVal;
+        const cpa = orders > 0 ? spend / orders : 0;
+        const roas = (orders * 120) / spend; // Asumiendo ticket de $120
+
+        // Actualizar KPIs
+        document.getElementById('k_reach').textContent = netReachPct.toFixed(1) + '%';
+        document.getElementById('k_reach_num').textContent = Math.round(netReachNum).toLocaleString() + ' pers.';
+        document.getElementById('k_freq').textContent = avgFreq.toFixed(2) + 'x';
+        document.getElementById('k_cpc').textContent = '$' + cpc.toFixed(2);
+        document.getElementById('k_clics').textContent = Math.round(clics).toLocaleString() + ' Clics';
+        document.getElementById('k_cpa').textContent = '$' + cpa.toFixed(2);
+
+        const cpaStatus = document.getElementById('k_cpa_eval');
+        if (cpa <= mcuVal) {
+            cpaStatus.textContent = 'Rentable (< $' + mcuVal.toFixed(2) + ')';
+            cpaStatus.style.background = '#DCFCE7';
+            cpaStatus.style.color = '#15803D';
+        } else {
+            cpaStatus.textContent = 'Destruye Margen (> $' + mcuVal.toFixed(2) + ')';
+            cpaStatus.style.background = '#FEE2E2';
+            cpaStatus.style.color = '#B91C1C';
+        }
+
+        // Renderizar Canvas Venn
+        dibujarVenn(onlyA_pct, onlyB_pct, rab, unreached_pct, ra, rb, pop);
+
+        // Actualizar Tabla
+        const tb = document.getElementById('audit_tbody');
+        tb.innerHTML = `
+            <tr>
+                <td><b>Suma Bruta Ilusoria</b></td>
+                <td>Reach_A + Reach_B</td>
+                <td style="color:var(--danger); font-weight:bold;">${totalGrp.toFixed(1)}%</td>
+                <td>Sobreestima la cobertura al no descontar las duplicaciones de contacto</td>
+            </tr>
+            <tr style="background:#EFF6FF;">
+                <td><b>Alcance Neto Real (Venn)</b></td>
+                <td>R(A ∪ B) = A + B - AB</td>
+                <td style="color:var(--primary); font-weight:bold;">${netReachPct.toFixed(1)}%</td>
+                <td><b>${Math.round(netReachNum).toLocaleString()} personas únicas</b> expuestas al menos una vez (1+)</td>
+            </tr>
+            <tr>
+                <td><b>Población Sin Exposición</b></td>
+                <td>100% - R(A ∪ B)</td>
+                <td style="color:var(--warning); font-weight:bold;">${unreached_pct.toFixed(1)}%</td>
+                <td>Mercado no alcanzado (${Math.round(pop * (unreached_pct/100)).toLocaleString()} personas que jamás vieron el anuncio)</td>
+            </tr>
+            <tr>
+                <td><b>Costo por Clic (CPC)</b></td>
+                <td>CPM / (1.000 × CTR)</td>
+                <td style="font-weight:bold;">$${cpc.toFixed(2)}</td>
+                <td>Costo por cada visitante cualificado dirigido a la plataforma</td>
+            </tr>
+            <tr style="background:${cpa <= mcuVal ? '#F0FDF4' : '#FEF2F2'};">
+                <td><b>Costo por Adquisición (CPA)</b></td>
+                <td>CPC / CR</td>
+                <td style="color:${cpa <= mcuVal ? 'var(--accent)' : 'var(--danger)'}; font-weight:bold;">$${cpa.toFixed(2)}</td>
+                <td>${cpa <= mcuVal ? 'Operación rentable: Margen unitario de $' + (mcuVal - cpa).toFixed(2) + ' por cliente' : 'Alerta: El costo de compra supera el margen de $' + mcuVal.toFixed(2)}</td>
+            </tr>
+        `;
+    }
+
+    function dibujarVenn(onlyA, onlyB, ab, unreach, ra, rb, pop) {
+        const cvs = document.getElementById('vennCanvas');
+        const ctx = cvs.getContext('2d');
+        const w = cvs.width;
+        const h = cvs.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Fondo Universo
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(10, 10, w - 20, h - 20);
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(10, 10, w - 20, h - 20);
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = 'bold 11px system-ui';
+        ctx.fillText(`Universo Total: ${pop.toLocaleString()} personas (100%)`, 25, 30);
+        ctx.fillText(`Población No Alcanzada: ${unreach.toFixed(1)}% (${Math.round(pop * (unreach/100)).toLocaleString()} pers.)`, 25, h - 20);
+
+        // Parámetros de Círculos
+        const r1 = 100;
+        const r2 = 90;
+        // Distancia dinámica basada en el overlap
+        const overlapFactor = ab / Math.min(ra, rb);
+        const dist = 220 - (overlapFactor * 90);
+
+        const c1x = (w / 2) - (dist / 2);
+        const c1y = h / 2 + 5;
+        const c2x = (w / 2) + (dist / 2);
+        const c2y = h / 2 + 5;
+
+        // Círculo A (TV)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(c1x, c1y, r1, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 114, 178, 0.35)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#0072B2';
+        ctx.stroke();
+        ctx.restore();
+
+        // Círculo B (Radio)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(c2x, c2y, r2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(230, 159, 0, 0.35)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#E69F00';
+        ctx.stroke();
+        ctx.restore();
+
+        // Etiquetas
+        ctx.fillStyle = '#004B7A';
+        ctx.font = 'bold 11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Solo Medio A (TV)', c1x - 45, c1y - 15);
+        ctx.fillText(`${onlyA.toFixed(1)}%`, c1x - 45, c1y + 5);
+        ctx.font = '10px system-ui';
+        ctx.fillText(`(${Math.round(pop * (onlyA/100)).toLocaleString()})`, c1x - 45, c1y + 20);
+
+        ctx.fillStyle = '#995A00';
+        ctx.font = 'bold 11px system-ui';
+        ctx.fillText('Solo Medio B (Radio)', c2x + 45, c2y - 15);
+        ctx.fillText(`${onlyB.toFixed(1)}%`, c2x + 45, c2y + 5);
+        ctx.font = '10px system-ui';
+        ctx.fillText(`(${Math.round(pop * (onlyB/100)).toLocaleString()})`, c2x + 45, c2y + 20);
+
+        // Zona Intersección
+        const midX = (c1x + c2x) / 2;
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 11px system-ui';
+        ctx.fillText('A ∩ B (Dupl.)', midX, c1y - 15);
+        ctx.fillText(`${ab.toFixed(1)}%`, midX, c1y + 5);
+        ctx.font = '10px system-ui';
+        ctx.fillText(`(${Math.round(pop * (ab/100)).toLocaleString()})`, midX, c1y + 20);
+    }
+
+    function cargarPreset(tipo) {
+        if (tipo === 'fancesa') {
+            document.getElementById('pop_size').value = 2000000;
+            document.getElementById('reach_a').value = 55;
+            document.getElementById('reach_b').value = 40;
+            document.getElementById('reach_ab').value = 28;
+            document.getElementById('spend').value = 85000;
+            document.getElementById('cpm').value = 8.5;
+            document.getElementById('ctr').value = 1.2;
+            document.getElementById('cr').value = 3.0;
+            document.getElementById('mcu').value = 45;
+        } else if (tipo === 'cbn') {
+            document.getElementById('pop_size').value = 2000000;
+            document.getElementById('reach_a').value = 50;
+            document.getElementById('reach_b').value = 35;
+            document.getElementById('reach_ab').value = 19;
+            document.getElementById('spend').value = 120000;
+            document.getElementById('cpm').value = 15.0;
+            document.getElementById('ctr').value = 1.8;
+            document.getElementById('cr').value = 4.2;
+            document.getElementById('mcu').value = 55;
+        } else if (tipo === 'b2b') {
+            document.getElementById('pop_size').value = 2000000;
+            document.getElementById('reach_a').value = 50;
+            document.getElementById('reach_b').value = 30;
+            document.getElementById('reach_ab').value = 15;
+            document.getElementById('spend').value = 40000;
+            document.getElementById('cpm').value = 8.0;
+            document.getElementById('ctr').value = 1.25;
+            document.getElementById('cr').value = 4.0;
+            document.getElementById('mcu').value = 32;
+        }
+        simular();
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

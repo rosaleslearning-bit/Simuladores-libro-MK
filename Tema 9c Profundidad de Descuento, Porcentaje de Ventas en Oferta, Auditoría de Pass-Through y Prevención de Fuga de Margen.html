@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Pass-Through y Trade Promotions 9.3</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --warning: #D97706;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        .panel h3 { color: var(--primary); font-size: 13px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Avanzado 9.3: Trade Promotions y Auditoría de Pass-Through</h1>
+        <p class="subtitle">Herramienta Cuantitativa de Canal: Fórmulas de Farris et al., Fuga de Subsidios, Forward Buying y Análisis Off-Invoice vs. Scan-Back</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="panel">
+                <h3>1. Precios y Descuento del Fabricante</h3>
+                <div class="input-group">
+                    <label>Precio de Lista Mayorista Regular ($):</label>
+                    <input type="number" id="p_mfg_reg" value="150.00" step="5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Descuento Comercial al Canal ($ ΔP_mfg):</label>
+                    <input type="number" id="p_mfg_disc" value="25.00" step="1" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Precio Venta Público (PVP) Sugerido ($):</label>
+                    <input type="number" id="p_ret_reg" value="200.00" step="5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Volumen Total Comprado en Oferta (# unidades):</label>
+                    <input type="number" id="v_units_promo" value="40000" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Ventas Totales del Trimestre (# unidades):</label>
+                    <input type="number" id="v_units_total" value="90000" oninput="simular()">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>2. Comportamiento y Traslado del Canal</h3>
+                <div class="input-group">
+                    <label>% Volumen Cumplidor (Pass-Through 100%):</label>
+                    <input type="number" id="pct_grp_a" value="40.0" step="5" oninput="simular()">
+                </div>
+                <div class="input-group">
+                    <label>Rebaja en Góndola Grupo Especulativo ($):</label>
+                    <input type="number" id="disc_grp_b" value="10.00" step="1" oninput="simular()">
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Pass-Through Global</div>
+                    <div class="kpi-value" id="k_pt_global">64.0%</div>
+                    <span class="kpi-status">Ponderado en Canal</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Subsidio Fuga Capturado</div>
+                    <div class="kpi-value" id="k_leakage" style="color:var(--danger);">$360K</div>
+                    <span class="kpi-status">Margen Extra del Retail</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Depth of Discount</div>
+                    <div class="kpi-value" id="k_depth">16.7%</div>
+                    <span class="kpi-status">% sobre Precio de Lista</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">% Sales on Deal</div>
+                    <div class="kpi-value" id="k_psod" style="color:var(--warning);">44.4%</div>
+                    <span class="kpi-status">Dependencia Comercial</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Auditoría de Pass-Through por Grupo de Minoristas</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Segmento Minorista</th>
+                            <th>Volumen (#)</th>
+                            <th>Descuento Fábrica</th>
+                            <th>Rebaja Anaquel</th>
+                            <th>Pass-Through (%)</th>
+                            <th>Margen Retenido Canal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pt_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h3>Conciliación Financiera y Comparativa de Esquemas</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Esquema Comercial</th>
+                            <th>Descuento Bruto Fábrica</th>
+                            <th>Descuento Efectivo Consumidor</th>
+                            <th>Ahorro para la Empresa</th>
+                            <th>Riesgo de Forward Buying</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comp_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const pMfgReg = parseFloat(document.getElementById('p_mfg_reg').value) || 150;
+        const dMfg = parseFloat(document.getElementById('p_mfg_disc').value) || 25;
+        const pRetReg = parseFloat(document.getElementById('p_ret_reg').value) || 200;
+        const qPromo = parseFloat(document.getElementById('v_units_promo').value) || 40000;
+        const qTotal = parseFloat(document.getElementById('v_units_total').value) || 90000;
+        const pctA = (parseFloat(document.getElementById('pct_grp_a').value) || 40) / 100;
+        const dRetB = parseFloat(document.getElementById('disc_grp_b').value) || 10;
+
+        // Depth & Sales on Deal
+        const depthDisc = pMfgReg > 0 ? (dMfg / pMfgReg) * 100 : 0;
+        const psod = qTotal > 0 ? (qPromo / qTotal) * 100 : 0;
+
+        // Volumes
+        const qA = qPromo * pctA;
+        const qB = qPromo * (1 - pctA);
+
+        // Pass-through A (100% transfer)
+        const dRetA = dMfg;
+        const ptA = 100.0;
+        const retA = 0.0;
+
+        // Pass-through B
+        const ptB = dMfg > 0 ? (dRetB / dMfg) * 100 : 0;
+        const retB = Math.max(0, dMfg - dRetB);
+
+        // Monetary
+        const totalMfgDiscount = qPromo * dMfg;
+        const totalConsumerBenefit = (qA * dRetA) + (qB * dRetB);
+        const totalChannelLeakage = qB * retB;
+        const ptGlobal = totalMfgDiscount > 0 ? (totalConsumerBenefit / totalMfgDiscount) * 100 : 0;
+
+        // Update KPIs
+        document.getElementById('k_pt_global').textContent = ptGlobal.toFixed(1) + '%';
+        document.getElementById('k_leakage').textContent = '$' + Math.round(totalChannelLeakage / 1000) + 'K';
+        document.getElementById('k_depth').textContent = depthDisc.toFixed(1) + '%';
+        document.getElementById('k_psod').textContent = psod.toFixed(1) + '%';
+
+        // Table 1: Groups
+        const ptTbody = document.getElementById('pt_tbody');
+        ptTbody.innerHTML = `
+            <tr>
+                <td><b>Grupo A (Cumplidores)</b></td>
+                <td>${Math.round(qA).toLocaleString()}</td>
+                <td>$${dMfg.toFixed(2)}</td>
+                <td style="color:var(--accent); font-weight:bold;">$${dRetA.toFixed(2)}</td>
+                <td style="color:var(--accent); font-weight:bold;">${ptA.toFixed(1)}%</td>
+                <td style="color:var(--accent); font-weight:bold;">$0.00</td>
+            </tr>
+            <tr>
+                <td><b>Grupo B (Especulativos)</b></td>
+                <td>${Math.round(qB).toLocaleString()}</td>
+                <td>$${dMfg.toFixed(2)}</td>
+                <td style="color:var(--danger); font-weight:bold;">$${dRetB.toFixed(2)}</td>
+                <td style="color:var(--danger); font-weight:bold;">${ptB.toFixed(1)}%</td>
+                <td style="color:var(--danger); font-weight:bold;">$${retB.toFixed(2)} ($${Math.round(totalChannelLeakage).toLocaleString()})</td>
+            </tr>
+            <tr style="background:#EFF6FF; font-weight:bold;">
+                <td>TOTAL CONCILIADO</td>
+                <td>${Math.round(qPromo).toLocaleString()}</td>
+                <td>$${totalMfgDiscount.toLocaleString()}</td>
+                <td>$${totalConsumerBenefit.toLocaleString()}</td>
+                <td style="color:var(--primary);">${ptGlobal.toFixed(1)}%</td>
+                <td style="color:var(--danger);">$${Math.round(totalChannelLeakage).toLocaleString()}</td>
+            </tr>
+        `;
+
+        // Table 2: Schemes
+        const compTbody = document.getElementById('comp_tbody');
+        compTbody.innerHTML = `
+            <tr>
+                <td><b>Off-Invoice Tradicional</b></td>
+                <td>$${totalMfgDiscount.toLocaleString()}</td>
+                <td>$${totalConsumerBenefit.toLocaleString()}</td>
+                <td style="color:var(--danger); font-weight:bold;">$0 (Fuga $${Math.round(totalChannelLeakage).toLocaleString()})</td>
+                <td><span style="background:#FEE2E2; color:#B91C1C; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">CRÍTICO (Acaparamiento)</span></td>
+            </tr>
+            <tr>
+                <td><b>Scan-Back Auditado POS</b></td>
+                <td>$${totalConsumerBenefit.toLocaleString()}</td>
+                <td>$${totalConsumerBenefit.toLocaleString()}</td>
+                <td style="color:var(--accent); font-weight:bold;">+$${Math.round(totalChannelLeakage).toLocaleString()} Ahorrados</td>
+                <td><span style="background:#DCFCE7; color:#15803D; padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px;">NULO (Venta en Caja)</span></td>
+            </tr>
+        `;
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo de Métricas de Negocio y Marketing</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .panel h3 { color: var(--primary); font-size: 16px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+        
+        .input-group { margin-bottom: 14px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 16px; border-radius: 8px; border-left: 4px solid var(--primary); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .kpi-card.success { border-left-color: var(--accent); }
+        .kpi-card.danger { border-left-color: var(--danger); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--primary); margin: 6px 0; }
+        .kpi-status { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+        .status-good { background: #DCFCE7; color: #15803D; }
+        .status-bad { background: #FEE2E2; color: #B91C1C; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th, td { padding: 8px; border: 1px solid var(--border); text-align: left; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo de Métricas de Negocio & Unit Economics</h1>
+        <p class="subtitle">Herramienta Pedagógica de Análisis de Sensibilidad para Profesores, Estudiantes y Ejecutivos</p>
+    </header>
+
+    <div class="grid">
+        <!-- Panel de Entradas -->
+        <div class="panel">
+            <h3>Variables de Entrada (Supuestos)</h3>
+            <div class="input-group">
+                <label>Presupuesto Marketing & Ventas ($ USD):</label>
+                <input type="number" id="inp_mkt" value="150000" oninput="calcularMetricas()">
+            </div>
+            <div class="input-group">
+                <label>Nuevos Clientes Adquiridos (#):</label>
+                <input type="number" id="inp_cust" value="500" oninput="calcularMetricas()">
+            </div>
+            <div class="input-group">
+                <label>Ingreso Promedio por Cliente ARPU ($/Año):</label>
+                <input type="number" id="inp_arpu" value="1200" oninput="calcularMetricas()">
+            </div>
+            <div class="input-group">
+                <label>Margen de Contribución (%):</label>
+                <input type="number" id="inp_margin" value="45" min="1" max="100" oninput="calcularMetricas()">
+            </div>
+            <div class="input-group">
+                <label>Tasa de Churn Anual (%):</label>
+                <input type="number" id="inp_churn" value="10" min="1" max="100" oninput="calcularMetricas()">
+            </div>
+        </div>
+
+        <!-- Panel de Resultados -->
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card" id="card_cac">
+                    <div class="kpi-title">Costo Adquisición (CAC)</div>
+                    <div class="kpi-value" id="kpi_cac">$300.00</div>
+                    <span class="kpi-status status-good">Costo Unitario</span>
+                </div>
+                <div class="kpi-card" id="card_ltv">
+                    <div class="kpi-title">Lifetime Value (LTV)</div>
+                    <div class="kpi-value" id="kpi_ltv">$5,400.00</div>
+                    <span class="kpi-status status-good">Valor por Cliente</span>
+                </div>
+                <div class="kpi-card success" id="card_ratio">
+                    <div class="kpi-title">Ratio LTV / CAC</div>
+                    <div class="kpi-value" id="kpi_ratio">18.0x</div>
+                    <span class="kpi-status status-good" id="st_ratio">Saludable (> 3.0x)</span>
+                </div>
+                <div class="kpi-card" id="card_life">
+                    <div class="kpi-title">Vida Media Cliente</div>
+                    <div class="kpi-value" id="kpi_life">10.0 Años</div>
+                    <span class="kpi-status status-good">Duración Relación</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Resumen Diagnóstico del Modelo Comercial</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Métrica Evaluada</th>
+                            <th>Fórmula Aplicada</th>
+                            <th>Resultado Calculado</th>
+                            <th>Evaluación Estándar de Industria</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Costo Adquisición (CAC)</strong></td>
+                            <td>Gasto Mkt / Nuevos Clientes</td>
+                            <td id="tb_cac">$300.00 USD</td>
+                            <td>Inversión directa requerida por cliente</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Customer Lifetime Value (LTV)</strong></td>
+                            <td>(ARPU × Margen %) / Churn</td>
+                            <td id="tb_ltv">$5,400.00 USD</td>
+                            <td>Valor presente neto aportado por cuenta</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ratio LTV / CAC</strong></td>
+                            <td>LTV / CAC</td>
+                            <td id="tb_ratio">18.00x</td>
+                            <td id="tb_eval">Excelente eficiencia comercial (> 3.0x)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calcularMetricas() {
+        const mkt = parseFloat(document.getElementById('inp_mkt').value) || 0;
+        const cust = parseFloat(document.getElementById('inp_cust').value) || 1;
+        const arpu = parseFloat(document.getElementById('inp_arpu').value) || 0;
+        const margin = (parseFloat(document.getElementById('inp_margin').value) || 0) / 100;
+        const churn = (parseFloat(document.getElementById('inp_churn').value) || 1) / 100;
+
+        const cac = mkt / cust;
+        const ltv = (arpu * margin) / churn;
+        const ratio = ltv / cac;
+        const life = 1 / churn;
+
+        document.getElementById('kpi_cac').textContent = '$' + cac.toFixed(2);
+        document.getElementById('kpi_ltv').textContent = '$' + ltv.toFixed(2);
+        document.getElementById('kpi_ratio').textContent = ratio.toFixed(1) + 'x';
+        document.getElementById('kpi_life').textContent = life.toFixed(1) + ' Años';
+
+        document.getElementById('tb_cac').textContent = '$' + cac.toFixed(2) + ' USD';
+        document.getElementById('tb_ltv').textContent = '$' + ltv.toFixed(2) + ' USD';
+        document.getElementById('tb_ratio').textContent = ratio.toFixed(2) + 'x';
+
+        const stRatio = document.getElementById('st_ratio');
+        const cardRatio = document.getElementById('card_ratio');
+        const tbEval = document.getElementById('tb_eval');
+
+        if (ratio >= 3.0) {
+            stRatio.textContent = 'Saludable (≥ 3.0x)';
+            stRatio.className = 'kpi-status status-good';
+            cardRatio.className = 'kpi-card success';
+            tbEval.textContent = 'Excelente eficiencia comercial y escalabilidad (≥ 3.0x)';
+        } else {
+            stRatio.textContent = 'Riesgo (< 3.0x)';
+            stRatio.className = 'kpi-status status-bad';
+            cardRatio.className = 'kpi-card danger';
+            tbEval.textContent = 'Alerta: Modelo ineficiente o insostenible (< 3.0x)';
+        }
+    }
+    window.onload = calcularMetricas;
+</script>
+</body>
+</html>
+

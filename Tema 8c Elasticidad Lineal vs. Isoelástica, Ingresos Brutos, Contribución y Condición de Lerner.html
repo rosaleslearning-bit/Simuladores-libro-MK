@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador: Elasticidad Precio (Linear vs. Constant)</title>
+    <style>
+        :root {
+            --primary: #1F4E79;
+            --secondary: #2F5496;
+            --accent: #16A34A;
+            --danger: #DC2626;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --text: #0F172A;
+            --border: #CBD5E1;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { border-bottom: 3px solid var(--primary); padding-bottom: 12px; margin-bottom: 20px; }
+        h1 { color: var(--primary); font-size: 24px; font-weight: 800; }
+        p.subtitle { color: #64748B; font-size: 14px; margin-top: 4px; }
+        
+        .grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+        @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+        
+        .panel { background: var(--card); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
+        .panel h3 { color: var(--primary); font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 6px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 2px; }
+        .input-group input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; background: #F1F5F9; font-weight: 600; }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: var(--card); padding: 14px; border-radius: 8px; border-left: 4px solid var(--primary); border: 1px solid var(--border); }
+        .kpi-title { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .kpi-status { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: inline-block; background: #DCFCE7; color: #15803D; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+        th, td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; }
+        th { background: #F1F5F9; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+        td:first-child { font-weight: 600; text-align: left; }
+        tr:nth-child(even) { background-color: #F8FAFC; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador Interactivo: Elasticidad Precio (Linear vs. Constant)</h1>
+        <p class="subtitle">Herramienta Microeconómica: Derivación Logarítmica ➔ Pendiente vs. Elasticidad ➔ P* Óptimo de Lerner</p>
+    </header>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Parámetros de Observación Empírica</h3>
+            <div class="input-group">
+                <label>Punto 1: Precio P1 ($ BOB):</label>
+                <input type="number" id="p1_val" value="45.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Punto 1: Cantidad Q1 (Bolsas):</label>
+                <input type="number" id="q1_val" value="1400000" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Punto 2: Precio P2 ($ BOB):</label>
+                <input type="number" id="p2_val" value="55.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Punto 2: Cantidad Q2 (Bolsas):</label>
+                <input type="number" id="q2_val" value="933333" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Costo Variable Unitario (VC $ BOB):</label>
+                <input type="number" id="vc_val" value="28.00" step="0.5" oninput="simular()">
+            </div>
+            <div class="input-group">
+                <label>Precio Simulado a Evaluar (P $ BOB):</label>
+                <input type="number" id="peval_val" value="48.00" step="0.5" oninput="simular()">
+            </div>
+        </div>
+
+        <div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Elasticidad Lineal E(P)</div>
+                    <div class="kpi-value" id="k_elas_lin">-1.78</div>
+                    <span class="kpi-status">-P / (MRP - P)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Elasticidad Constante</div>
+                    <div class="kpi-value" id="k_elas_const">-2.02</div>
+                    <span class="kpi-status">ln(Q2/Q1) / ln(P2/P1)</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Precio Óptimo Lineal (P*)</div>
+                    <div class="kpi-value" id="k_popt_lin" style="color:var(--accent);">$51.50</div>
+                    <span class="kpi-status">(MRP + VC) / 2</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Precio Óptimo Constante</div>
+                    <div class="kpi-value" id="k_popt_const" style="color:var(--secondary);">$55.44</div>
+                    <span class="kpi-status">VC × [|E| / (|E| - 1)]</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Sensibilidad de la Demanda y Comparación en Niveles de Precio</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Precio P ($)</th>
+                            <th>Q Lineal</th>
+                            <th>Q Constante</th>
+                            <th>E Lineal</th>
+                            <th>E Constante</th>
+                            <th>Ingreso Lineal ($)</th>
+                            <th>Contrib Lineal ($)</th>
+                            <th>Régimen Lineal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="elas_tbody">
+                        <!-- JS Injected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simular() {
+        const p1 = parseFloat(document.getElementById('p1_val').value) || 45;
+        const q1 = parseFloat(document.getElementById('q1_val').value) || 1400000;
+        const p2 = parseFloat(document.getElementById('p2_val').value) || 55;
+        const q2 = parseFloat(document.getElementById('q2_val').value) || 933333;
+        const vc = parseFloat(document.getElementById('vc_val').value) || 28;
+        const pEval = parseFloat(document.getElementById('peval_val').value) || 48;
+
+        // Linear Parameters
+        const slope = (q2 - q1) / (p2 - p1);
+        const mrp = p1 - (q1 / slope);
+        const mwb = q1 - (slope * p1);
+
+        // Constant Elasticity Parameters
+        const elasConst = (p2 > p1 && q1 > 0 && q2 > 0) ? Math.log(q2 / q1) / Math.log(p2 / p1) : -2;
+        const aScale = q1 / Math.pow(p1, elasConst);
+
+        // Optimal Prices
+        const pOptLin = (mrp + vc) / 2;
+        const pOptConst = Math.abs(elasConst) > 1 ? vc * (Math.abs(elasConst) / (Math.abs(elasConst) - 1)) : 0;
+
+        // Current Evaluation
+        const eLinEval = pEval < mrp ? -pEval / (mrp - pEval) : -99;
+
+        document.getElementById('k_elas_lin').textContent = eLinEval.toFixed(2);
+        document.getElementById('k_elas_const').textContent = elasConst.toFixed(2);
+        document.getElementById('k_popt_lin').textContent = '$' + pOptLin.toFixed(2);
+        document.getElementById('k_popt_const').textContent = '$' + pOptConst.toFixed(2);
+
+        const tbody = document.getElementById('elas_tbody');
+        tbody.innerHTML = '';
+
+        const samplePrices = [20.0, 28.0, 35.0, 37.5, 45.0, 48.0, pOptLin, 55.0, 60.0, 70.0];
+
+        samplePrices.forEach(p => {
+            const qLin = Math.max(0, mwb * (1 - p / mrp));
+            const qConst = aScale * Math.pow(p, elasConst);
+            const eLin = p < mrp ? -p / (mrp - p) : -99;
+            const revLin = p * qLin;
+            const contribLin = (p - vc) * qLin;
+
+            let st = "";
+            let bg = "";
+            let fg = "";
+            if (Math.abs(p - pOptLin) < 0.1) { st = "P* ÓPTIMO BENEFICIO"; bg = "#DCFCE7"; fg = "#15803D"; }
+            else if (Math.abs(p - (mrp / 2)) < 0.1) { st = "MÁXIMO INGRESO (E=-1)"; bg = "#EFF6FF"; fg = "#1F4E79"; }
+            else if (Math.abs(eLin) < 1.0) { st = "INELÁSTICA (|E| < 1)"; bg = "#F8FAFC"; fg = "#475569"; }
+            else { st = "ELÁSTICA (|E| > 1)"; bg = "#FEE2E2"; fg = "#B91C1C"; }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:bold;">$${p.toFixed(2)}</td>
+                <td>${Math.round(qLin).toLocaleString()}</td>
+                <td>${Math.round(qConst).toLocaleString()}</td>
+                <td style="font-weight:bold; color:var(--primary);">${eLin.toFixed(2)}</td>
+                <td>${elasConst.toFixed(2)}</td>
+                <td>$${(revLin / 1e6).toFixed(2)}M</td>
+                <td style="font-weight:bold; color:var(--accent);">$${(contribLin / 1e6).toFixed(2)}M</td>
+                <td><span style="padding:2px 6px; border-radius:4px; font-weight:bold; font-size:10px; background:${bg}; color:${fg};">${st}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    window.onload = simular;
+</script>
+</body>
+</html>
