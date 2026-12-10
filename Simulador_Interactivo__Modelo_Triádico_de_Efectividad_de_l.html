@@ -1,0 +1,2529 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="briefing">
+  <title>Simulador SFE · Modelo Triádico de Efectividad de la Fuerza de Ventas (Tema 6)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing style tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      --font-headline: 'Source Serif 4', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* 2. Shared semantic & surface tint tokens */
+      --positive: #2b6e52;
+      --positive-soft: #e6f2ec;
+      --warning: #785008;
+      --warning-soft: #fbf3dc;
+      --error-soft: #fdeceb;
+      --info-soft: #e7f0f3;
+      --badge-tag-bg: #f5e6c4;
+      --btn-secondary-border: #c8c4b8;
+      --focus: #1f4e5f;
+
+      /* 3. Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.35rem + 1.3vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* 4. Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* 5. Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Briefing Dossier Header */
+    .dossier-header {
+      padding-bottom: var(--space-md);
+      border-bottom: var(--section-rule);
+    }
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+      display: inline-block;
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .save-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--positive);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--secondary);
+      margin: var(--space-xs) 0 0 0;
+      max-width: 72ch;
+      line-height: 1.4;
+    }
+
+    /* Preset & Action Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+    }
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .preset-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      margin-right: var(--space-xs);
+    }
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      border: 1px solid var(--btn-secondary-border);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn:active:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+    .btn-preset {
+      min-height: 44px;
+      font-size: 0.8125rem;
+      padding: var(--space-xs) 0.75rem;
+    }
+    .btn-preset.is-active {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+    .btn-danger-armed {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+    .btn-danger-armed:hover:not(:disabled) {
+      background: var(--error);
+      opacity: 0.92;
+    }
+    .btn-compact {
+      min-height: 44px;
+      font-size: 0.8125rem;
+      padding: var(--space-xs) 0.75rem;
+    }
+
+    /* Top KPI Strip (Lead with the Result) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .figure-card-highlight {
+      border-top: 3px solid var(--secondary);
+    }
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+    }
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .figure-card .value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.625rem, 1.35rem + 0.9vw, 2.125rem);
+      font-variant-numeric: lining-nums tabular-nums;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .kpi-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+      font-variant-numeric: tabular-nums;
+    }
+    .delta-pos { background: var(--positive-soft); color: var(--positive); }
+    .delta-neg { background: var(--error-soft); color: var(--error); }
+    .delta-neu { background: var(--surface-container); color: var(--on-surface-variant); }
+    .kpi-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Quadrant Verdict Banner */
+    .verdict-banner {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      border-bottom: var(--card-border);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+    }
+    .verdict-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .quad-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      padding: 0.35rem 0.65rem;
+      border-radius: var(--badge-radius);
+    }
+    .quad-1 { background: var(--positive-soft); color: var(--positive); }
+    .quad-2 { background: var(--warning-soft); color: var(--warning); }
+    .quad-3 { background: var(--error-soft); color: var(--error); }
+    .quad-4 { background: var(--info-soft); color: var(--secondary); }
+    .verdict-text strong {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      color: var(--on-surface);
+      display: block;
+    }
+    .verdict-text span {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .verdict-staffing {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Asymmetric Simulation Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Left Panel: Inputs grouped by Triadic Vertex */
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .section-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-xs);
+      margin-bottom: var(--space-xs);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .vertex-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+    .vertex-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .vertex-title {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      color: var(--secondary);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .vertex-score-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      background: var(--badge-tag-bg);
+      color: var(--tertiary);
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--rounded);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .param-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .param-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .param-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .param-unit {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .param-input-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      height: 24px;
+      margin: 0;
+    }
+    input[type="number"] {
+      width: 100%;
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--btn-secondary-border);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    input[type="number"]:focus {
+      border-color: var(--secondary);
+    }
+
+    /* Right Panel: Triadic Visuals & 2x2 Matrix */
+    .visuals-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .viz-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .viz-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .viz-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+    }
+    .viz-subtitle {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: var(--space-xs);
+    }
+
+    /* SVG Diagram Containers */
+    .svg-stage {
+      width: 100%;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      max-height: 430px;
+      display: block;
+    }
+
+    /* Interactive Inspector Box below Triadic Diagram */
+    .inspector-box {
+      margin-top: var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md);
+      border-radius: 0 0 var(--rounded) var(--rounded);
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .inspector-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--secondary);
+      font-weight: 600;
+    }
+    .inspector-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.125rem;
+      margin: var(--space-xs) 0;
+    }
+    .inspector-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .inspector-formula-box {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .inspector-formula-box .formula-label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Matrix Legend & Controls */
+    .matrix-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+    }
+
+    .matrix-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .matrix-quad-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .quad-summary-btn {
+      text-align: left;
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .quad-summary-btn:hover {
+      background: var(--surface-container);
+    }
+    .quad-summary-btn.is-current {
+      box-shadow: inset 3px 0 0 var(--secondary);
+      background: var(--surface-container);
+    }
+    .quad-summary-btn .q-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--secondary);
+      display: block;
+    }
+    .quad-summary-btn .q-name {
+      font-weight: 700;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      display: block;
+      margin-top: 2px;
+    }
+    .quad-summary-btn .q-rule {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    /* Bottom Section: Managerial Interventions + P&L / Formulas */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .filter-tab {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: 1px solid var(--btn-secondary-border);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .filter-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .action-cards {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .action-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: 4px solid var(--secondary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .action-card.priority-high {
+      border-left-color: var(--error);
+    }
+    .action-card.priority-med {
+      border-left-color: var(--data-2);
+    }
+    .action-card.priority-ok {
+      border-left-color: var(--positive);
+    }
+    .action-card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .action-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .level-tag {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      padding: 0.18rem 0.45rem;
+      border-radius: var(--badge-radius);
+      background: var(--badge-tag-bg);
+      color: var(--tertiary);
+    }
+    .vertex-tag {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      padding: 0.18rem 0.45rem;
+      border-radius: var(--badge-radius);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .action-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0 0;
+    }
+    .action-rationale {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .action-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+      padding-top: var(--space-xs);
+      border-top: 1px solid var(--outline-variant);
+    }
+    .action-expected {
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--positive);
+      font-weight: 600;
+    }
+
+    /* P&L Financial Table */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .data-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-xs);
+      border-bottom: var(--section-rule);
+    }
+    .data-table th.num,
+    .data-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .data-table td {
+      padding: 0.55rem var(--space-xs);
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+    }
+    .data-table tr.row-total td {
+      font-weight: 700;
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      border-bottom: var(--section-rule);
+    }
+
+    /* Formulas & Methodology Box */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+    .formula-item {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .formula-item .f-name {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--secondary);
+    }
+    .formula-item .f-eq {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+    .formula-item .f-live {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .sources-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Interactive SVG Element Styles */
+    .svg-node-btn {
+      cursor: pointer;
+    }
+    .svg-node-btn:focus-visible {
+      outline: 2px solid var(--focus);
+    }
+    .svg-transition {
+      transition: transform var(--dur-short) var(--ease-out),
+                  opacity var(--dur-short) var(--ease-out);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .inspector-box {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .viz-card {
+        padding: var(--space-md);
+      }
+      .matrix-quad-grid {
+        grid-template-columns: 1fr;
+      }
+      .param-input-group {
+        grid-template-columns: minmax(0, 1fr) 78px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- ENCABEZADO DOSSIER -->
+    <header class="dossier-header">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">Tema 6 · Simulador SFE</span>
+          <span class="dossier-meta">Modelo Triádico · Triángulo de Evaluación · Matriz de Cuadrantes</span>
+        </div>
+        <span class="save-status" id="save-status" aria-live="polite">Listo para simular</span>
+      </div>
+
+      <h1 class="title">Simulador del Modelo Triádico de Efectividad de la Fuerza de Ventas (SFE)</h1>
+      <p class="standfirst">
+        Experimente cómo el Esfuerzo Comercial, el Potencial de Mercado y los Resultados de Ventas configuran la Eficacia, Eficiencia y Productividad comercial, ubicando al equipo en la Matriz de Efectividad y priorizando acciones de intervención gerencial.
+      </p>
+
+      <div class="toolbar">
+        <div class="preset-group" role="group" aria-label="Escenarios preconfigurados">
+          <span class="preset-label">Escenarios:</span>
+          <button type="button" class="btn btn-preset is-active" id="preset-base" onclick="applyPreset('base')">Caso Base</button>
+          <button type="button" class="btn btn-preset" id="preset-star" onclick="applyPreset('star')">C-I · Fuerza Estrella</button>
+          <button type="button" class="btn btn-preset" id="preset-over" onclick="applyPreset('over')">C-II · Exceso Descuento</button>
+          <button type="button" class="btn btn-preset" id="preset-crit" onclick="applyPreset('crit')">C-III · Zona Crítica</button>
+          <button type="button" class="btn btn-preset" id="preset-under" onclick="applyPreset('under')">C-IV · Subdimensionada</button>
+        </div>
+
+        <div class="action-group">
+          <button type="button" class="btn" id="btn-baseline" onclick="toggleBaseline()">Fijar Línea Base</button>
+          <button type="button" class="btn" onclick="exportCsv()">Exportar CSV</button>
+          <button type="button" class="btn" id="btn-reset" onclick="resetSimulator(this)">Restablecer</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- RESULTADOS PRINCIPALES (KPI STRIP) -->
+    <section aria-label="Indicadores clave del Triángulo de Evaluación SFE">
+      <div class="kpi-grid">
+        <article class="figure-card figure-card-highlight">
+          <div class="kpi-head">
+            <span class="index-num">01 · Eficacia Comercial</span>
+            <span class="kpi-delta delta-neu" id="delta-efficacy">Base</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="value" id="kpi-efficacy">104.8%</span>
+          </div>
+          <div class="kpi-sub" id="sub-efficacy">Ventas netas vs. cuota territorial</div>
+        </article>
+
+        <article class="figure-card figure-card-highlight">
+          <div class="kpi-head">
+            <span class="index-num">02 · Eficiencia Operativa</span>
+            <span class="kpi-delta delta-neu" id="delta-efficiency">Base</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="value" id="kpi-efficiency">101.3%</span>
+          </div>
+          <div class="kpi-sub" id="sub-efficiency">Control de presupuesto, costo y descuentos</div>
+        </article>
+
+        <article class="figure-card figure-card-highlight">
+          <div class="kpi-head">
+            <span class="index-num">03 · Productividad</span>
+            <span class="kpi-delta delta-neu" id="delta-productivity">Base</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="value" id="kpi-productivity">$35.7k</span>
+          </div>
+          <div class="kpi-sub" id="sub-productivity">Venta neta mensual por vendedor (meta $35.0k)</div>
+        </article>
+
+        <article class="figure-card figure-card-highlight">
+          <div class="kpi-head">
+            <span class="index-num">04 · Índice Global SFE</span>
+            <span class="kpi-delta delta-neu" id="delta-sfe">Base</span>
+          </div>
+          <div class="kpi-value-row">
+            <span class="value" id="kpi-sfe">102.7 pts</span>
+          </div>
+          <div class="kpi-sub" id="sub-sfe">Beneficio comercial neto y equilibrio triádico</div>
+        </article>
+      </div>
+
+      <div class="verdict-banner" id="verdict-banner">
+        <div class="verdict-main">
+          <span class="quad-pill quad-1" id="verdict-pill">Cuadrante I</span>
+          <div class="verdict-text">
+            <strong id="verdict-title">Fuerza de Ventas Estrella · Alto Desempeño Sostenible</strong>
+            <span id="verdict-desc">Supera la meta territorial con disciplina presupuestaria y control de descuentos.</span>
+          </div>
+        </div>
+        <div class="verdict-staffing" id="verdict-staffing">
+          Dotación actual N = 25 · Óptima N* = 27
+        </div>
+      </div>
+    </section>
+
+    <!-- ESPACIO PRINCIPAL: PARÁMETROS TRIÁDICOS + MODELO Y MATRIZ -->
+    <main class="workspace-grid">
+
+      <!-- COLUMNA IZQUIERDA: PALANCAS DEL MODELO TRIÁDICO -->
+      <section class="controls-column" aria-label="Variables de entrada del Modelo Triádico">
+        <div class="section-head-row">
+          <h2 class="section-title">Palancas del Modelo Triádico</h2>
+          <span class="dossier-meta">Ajuste en tiempo real</span>
+        </div>
+
+        <!-- VÉRTICE 1: ESFUERZO COMERCIAL -->
+        <div class="vertex-card">
+          <div class="vertex-card-head">
+            <h3 class="vertex-title">Vértice A · Esfuerzo Comercial</h3>
+            <span class="vertex-score-chip" id="score-effort">Índice: 100</span>
+          </div>
+          <div class="param-list">
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-nReps">Dotación de fuerza de ventas (N)</label>
+                <span class="param-unit">vendedores</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-nReps" min="5" max="60" step="1" value="25" oninput="handleRangeInput('nReps', this.value)">
+                <input type="number" id="num-nReps" min="5" max="60" step="1" value="25" aria-label="Dotación de fuerza de ventas" oninput="handleNumberInput('nReps', this.value)" onchange="handleNumberBlur('nReps', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-turnover">Tasa de rotación anual (T)</label>
+                <span class="param-unit">% anual</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-turnover" min="0" max="45" step="1" value="12" oninput="handleRangeInput('turnover', this.value)">
+                <input type="number" id="num-turnover" min="0" max="45" step="1" value="12" aria-label="Tasa de rotación anual" oninput="handleNumberInput('turnover', this.value)" onchange="handleNumberBlur('turnover', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-visitsPerRep">Visitas efectivas por vendedor</label>
+                <span class="param-unit">visitas / mes</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-visitsPerRep" min="10" max="75" step="1" value="38" oninput="handleRangeInput('visitsPerRep', this.value)">
+                <input type="number" id="num-visitsPerRep" min="10" max="75" step="1" value="38" aria-label="Visitas efectivas por vendedor" oninput="handleNumberInput('visitsPerRep', this.value)" onchange="handleNumberBlur('visitsPerRep', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-budgetRatio">Gasto comercial real vs. previsto</label>
+                <span class="param-unit">% presupuesto</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-budgetRatio" min="65" max="150" step="1" value="100" oninput="handleRangeInput('budgetRatio', this.value)">
+                <input type="number" id="num-budgetRatio" min="65" max="150" step="1" value="100" aria-label="Gasto comercial real sobre presupuesto" oninput="handleNumberInput('budgetRatio', this.value)" onchange="handleNumberBlur('budgetRatio', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-discountPct">Descuento comercial promedio</label>
+                <span class="param-unit">% s/ venta bruta</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-discountPct" min="0" max="30" step="0.5" value="6.5" oninput="handleRangeInput('discountPct', this.value)">
+                <input type="number" id="num-discountPct" min="0" max="30" step="0.5" value="6.5" aria-label="Descuento comercial promedio" oninput="handleNumberInput('discountPct', this.value)" onchange="handleNumberBlur('discountPct', this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VÉRTICE 2: POTENCIAL DE MERCADO -->
+        <div class="vertex-card">
+          <div class="vertex-card-head">
+            <h3 class="vertex-title">Vértice B · Potencial de Mercado</h3>
+            <span class="vertex-score-chip" id="score-potential">Índice: 100</span>
+          </div>
+          <div class="param-list">
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-marketPotential">Potencial total del territorio</label>
+                <span class="param-unit">miles USD / mes</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-marketPotential" min="400" max="2400" step="50" value="1200" oninput="handleRangeInput('marketPotential', this.value)">
+                <input type="number" id="num-marketPotential" min="400" max="2400" step="50" value="1200" aria-label="Potencial total del territorio" oninput="handleNumberInput('marketPotential', this.value)" onchange="handleNumberBlur('marketPotential', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-cdi">Índice Desarrollo Categoría (CDI)</label>
+                <span class="param-unit">base 100</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-cdi" min="60" max="150" step="1" value="105" oninput="handleRangeInput('cdi', this.value)">
+                <input type="number" id="num-cdi" min="60" max="150" step="1" value="105" aria-label="Índice de desarrollo de categoría CDI" oninput="handleNumberInput('cdi', this.value)" onchange="handleNumberBlur('cdi', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-competition">Presión competitiva</label>
+                <span class="param-unit">% intensidad</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-competition" min="20" max="95" step="1" value="55" oninput="handleRangeInput('competition', this.value)">
+                <input type="number" id="num-competition" min="20" max="95" step="1" value="55" aria-label="Presión competitiva" oninput="handleNumberInput('competition', this.value)" onchange="handleNumberBlur('competition', this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VÉRTICE 3: RESULTADOS DE VENTAS -->
+        <div class="vertex-card">
+          <div class="vertex-card-head">
+            <h3 class="vertex-title">Vértice C · Capacidad de Conversión y Cartera</h3>
+            <span class="vertex-score-chip" id="score-results">Índice: 100</span>
+          </div>
+          <div class="param-list">
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-conversionPct">Tasa de conversión de visitas</label>
+                <span class="param-unit">% visitas con venta</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-conversionPct" min="10" max="60" step="1" value="32" oninput="handleRangeInput('conversionPct', this.value)">
+                <input type="number" id="num-conversionPct" min="10" max="60" step="1" value="32" aria-label="Tasa de conversión de visitas" oninput="handleNumberInput('conversionPct', this.value)" onchange="handleNumberBlur('conversionPct', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-avgTicket">Ticket promedio por pedido</label>
+                <span class="param-unit">miles USD</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-avgTicket" min="1.0" max="10.0" step="0.1" value="3.6" oninput="handleRangeInput('avgTicket', this.value)">
+                <input type="number" id="num-avgTicket" min="1.0" max="10.0" step="0.1" value="3.6" aria-label="Ticket promedio por pedido" oninput="handleNumberInput('avgTicket', this.value)" onchange="handleNumberBlur('avgTicket', this.value)">
+              </div>
+            </div>
+
+            <div class="param-row">
+              <div class="param-label-row">
+                <label class="param-label" for="range-retentionPct">Tasa de retención de clientes</label>
+                <span class="param-unit">% cartera retenida</span>
+              </div>
+              <div class="param-input-group">
+                <input type="range" id="range-retentionPct" min="55" max="98" step="1" value="88" oninput="handleRangeInput('retentionPct', this.value)">
+                <input type="number" id="num-retentionPct" min="55" max="98" step="1" value="88" aria-label="Tasa de retención de clientes" oninput="handleNumberInput('retentionPct', this.value)" onchange="handleNumberBlur('retentionPct', this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: TRIÁNGULO SFE Y MATRIZ DE CUADRANTES -->
+      <section class="visuals-column" aria-label="Modelos visuales interactivos SFE">
+
+        <!-- 1. MODELO TRIÁDICO Y TRIÁNGULO DE EVALUACIÓN SFE -->
+        <div class="viz-card">
+          <div class="viz-head">
+            <div>
+              <h2 class="viz-title">Modelo Triádico y Triángulo de Evaluación SFE</h2>
+              <div class="viz-subtitle">Haga clic en un vértice o arista para inspeccionar su relación y ecuación</div>
+            </div>
+            <span class="dossier-pill" id="triad-balance-tag">Equilibrio: 96%</span>
+          </div>
+
+          <div class="svg-stage" id="triad-svg-container">
+            <svg id="triad-svg" viewBox="0 0 640 400" role="img" aria-label="Diagrama interactivo del Modelo Triádico y Triángulo de Evaluación SFE">
+              <defs>
+                <marker id="arrow-bi" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--secondary)" />
+                </marker>
+              </defs>
+
+              <!-- Polígono de referencia 100% (fondo) -->
+              <polygon points="320,70 110,330 530,330" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="5 5" />
+
+              <!-- Triángulo dinámico de equilibrio SFE -->
+              <polygon id="svg-dynamic-poly" points="320,95 140,315 500,315" fill="var(--info-soft)" fill-opacity="0.75" stroke="var(--secondary)" stroke-width="2" />
+
+              <!-- Arista 1: Esfuerzo <-> Resultados (EFICIENCIA) -->
+              <g class="svg-node-btn" tabindex="0" role="button" aria-label="Inspeccionar Eficiencia Operativa" onclick="selectTriadElement('efficiency')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTriadElement('efficiency');}">
+                <line x1="126" y1="312" x2="306" y2="88" stroke="var(--data-2)" stroke-width="6" stroke-linecap="round" id="edge-efficiency" />
+                <rect x="130" y="168" width="144" height="44" rx="4" fill="var(--surface-container-low)" stroke="var(--data-2)" stroke-width="1.5" />
+                <text x="202" y="186" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--tertiary)">EFICIENCIA</text>
+                <text id="svg-val-efficiency" x="202" y="203" text-anchor="middle" font-family="var(--font-headline)" font-size="15" font-weight="700" fill="var(--on-surface)">101.3%</text>
+              </g>
+
+              <!-- Arista 2: Potencial <-> Resultados (EFICACIA) -->
+              <g class="svg-node-btn" tabindex="0" role="button" aria-label="Inspeccionar Eficacia Comercial" onclick="selectTriadElement('efficacy')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTriadElement('efficacy');}">
+                <line x1="514" y1="312" x2="334" y2="88" stroke="var(--data-1)" stroke-width="6" stroke-linecap="round" id="edge-efficacy" />
+                <rect x="366" y="168" width="144" height="44" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5" />
+                <text x="438" y="186" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--secondary)">EFICACIA</text>
+                <text id="svg-val-efficacy" x="438" y="203" text-anchor="middle" font-family="var(--font-headline)" font-size="15" font-weight="700" fill="var(--on-surface)">104.8%</text>
+              </g>
+
+              <!-- Arista 3: Esfuerzo <-> Potencial (PRODUCTIVIDAD) -->
+              <g class="svg-node-btn" tabindex="0" role="button" aria-label="Inspeccionar Productividad Comercial" onclick="selectTriadElement('productivity')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTriadElement('productivity');}">
+                <line x1="150" y1="330" x2="490" y2="330" stroke="var(--data-3)" stroke-width="6" stroke-linecap="round" id="edge-productivity" />
+                <rect x="242" y="308" width="156" height="44" rx="4" fill="var(--surface-container-low)" stroke="var(--data-3)" stroke-width="1.5" />
+                <text x="320" y="326" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--positive)">PRODUCTIVIDAD</text>
+                <text id="svg-val-productivity" x="320" y="343" text-anchor="middle" font-family="var(--font-headline)" font-size="15" font-weight="700" fill="var(--on-surface)">102.0%</text>
+              </g>
+
+              <!-- Centro del Triángulo: Índice SFE -->
+              <circle cx="320" cy="238" r="44" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5" />
+              <text x="320" y="229" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface-variant)">ÍNDICE SFE</text>
+              <text id="svg-val-sfe" x="320" y="251" text-anchor="middle" font-family="var(--font-headline)" font-size="19" font-weight="700" fill="var(--secondary)">102.7</text>
+
+              <!-- Vértice Superior: RESULTADOS DE VENTAS -->
+              <g class="svg-node-btn" tabindex="0" role="button" aria-label="Inspeccionar Vértice Resultados de Ventas" onclick="selectTriadElement('results')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTriadElement('results');}">
+                <rect x="220" y="14" width="200" height="58" rx="6" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5" />
+                <rect x="220" y="14" width="200" height="6" rx="2" fill="var(--secondary)" />
+                <text x="320" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--secondary)">RESULTADOS DE VENTAS</text>
+                <text id="svg-node-results" x="320" y="57" text-anchor="middle" font-family="var(--font-headline)" font-size="16" font-weight="700" fill="var(--on-surface)">$892.9k · 105 pts</text>
+              </g>
+
+              <!-- Vértice Inferior Izquierdo: ESFUERZO COMERCIAL -->
+              <g class="svg-node-btn" tabindex="0" role="button" aria-label="Inspeccionar Vértice Esfuerzo Comercial" onclick="selectTriadElement('effort')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTriadElement('effort');}">
+                <rect x="16" y="310" width="184" height="64" rx="6" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5" />
+                <rect x="16" y="310" width="184" height="6" rx="2" fill="var(--data-2)" />
+                <text x="108" y="333" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--tertiary)">ESFUERZO COMERCIAL</text>
+                <text id="svg-node-effort" x="108" y="355" text-anchor="middle" font-family="var(--font-headline)" font-size="15" font-weight="700" fill="var(--on-surface)">25 vend. · 910 vis.</text>
+              </g>
+
+              <!-- Vértice Inferior Derecho: POTENCIAL DE MERCADO -->
+              <g class="svg-node-btn" tabindex="0" role="button" aria-label="Inspeccionar Vértice Potencial de Mercado" onclick="selectTriadElement('potential')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTriadElement('potential');}">
+                <rect x="440" y="310" width="184" height="64" rx="6" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5" />
+                <rect x="440" y="310" width="184" height="6" rx="2" fill="var(--data-3)" />
+                <text x="532" y="333" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--positive)">POTENCIAL MERCADO</text>
+                <text id="svg-node-potential" x="532" y="355" text-anchor="middle" font-family="var(--font-headline)" font-size="15" font-weight="700" fill="var(--on-surface)">$1,200k · CDI 105</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="inspector-box" id="triad-inspector">
+            <div>
+              <span class="inspector-badge" id="insp-badge">Arista del Triángulo SFE</span>
+              <h3 class="inspector-title" id="insp-title">Eficacia Comercial (Potencial ↔ Resultados)</h3>
+              <p class="inspector-desc" id="insp-desc">
+                Mide el grado en que la fuerza de ventas logra la cuota asignada y captura el potencial disponible del territorio.
+              </p>
+            </div>
+            <div class="inspector-formula-box">
+              <span class="formula-label">Cálculo activo</span>
+              <div id="insp-formula">Eficacia = (Ventas Netas / Meta Territorial) × 100 = 104.8%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. MATRIZ DE EFECTIVIDAD DE LA FUERZA DE VENTAS (2x2) -->
+        <div class="viz-card">
+          <div class="viz-head">
+            <div>
+              <h2 class="viz-title">Matriz de Efectividad de la Fuerza de Ventas</h2>
+              <div class="viz-subtitle">Eje X: Eficiencia Operativa (%) · Eje Y: Eficacia Comercial (%) · Umbral de corte: 100%</div>
+            </div>
+            <div class="matrix-controls">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chk-benchmarks" checked onchange="toggleBenchmarks(this.checked)">
+                Mostrar territorios de referencia
+              </label>
+            </div>
+          </div>
+
+          <div class="svg-stage" id="matrix-svg-container">
+            <svg id="matrix-svg" viewBox="0 0 640 420" role="img" aria-label="Matriz de Efectividad de la Fuerza de Ventas por Cuadrantes">
+              <defs>
+                <marker id="arrow-delta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+                </marker>
+              </defs>
+
+              <!-- Fondo de cuadrantes (Plot area: x=[70..590] width=520, y=[30..360] height=330; midpoint 100% -> x=330, y=195) -->
+              <!-- Cuadrante II (Sup. Izq: Baja Eficiencia, Alta Eficacia) -->
+              <rect x="70" y="30" width="260" height="165" fill="var(--warning-soft)" fill-opacity="0.7" />
+              <!-- Cuadrante I (Sup. Der: Alta Eficiencia, Alta Eficacia) -->
+              <rect x="330" y="30" width="260" height="165" fill="var(--positive-soft)" fill-opacity="0.75" />
+              <!-- Cuadrante III (Inf. Izq: Baja Eficiencia, Baja Eficacia) -->
+              <rect x="70" y="195" width="260" height="165" fill="var(--error-soft)" fill-opacity="0.7" />
+              <!-- Cuadrante IV (Inf. Der: Alta Eficiencia, Baja Eficacia) -->
+              <rect x="330" y="195" width="260" height="165" fill="var(--info-soft)" fill-opacity="0.75" />
+
+              <!-- Etiquetas de Cuadrantes -->
+              <text x="82" y="50" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--warning)">C-II · SOBRE-ESFUERZO COSTOSO</text>
+              <text x="82" y="65" font-family="var(--font-body)" font-size="10.5" fill="var(--on-surface-variant)">Cumple cuota con exceso de gasto/descuento</text>
+
+              <text x="578" y="50" text-anchor="end" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--positive)">C-I · FUERZA ESTRELLA</text>
+              <text x="578" y="65" text-anchor="end" font-family="var(--font-body)" font-size="10.5" fill="var(--on-surface-variant)">Alto logro con disciplina operativa</text>
+
+              <text x="82" y="335" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--error)">C-III · ZONA CRÍTICA</text>
+              <text x="82" y="350" font-family="var(--font-body)" font-size="10.5" fill="var(--on-surface-variant)">Subcumplimiento e ineficiencia estructural</text>
+
+              <text x="578" y="335" text-anchor="end" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--secondary)">C-IV · SUBDIMENSIONADA</text>
+              <text x="578" y="350" text-anchor="end" font-family="var(--font-body)" font-size="10.5" fill="var(--on-surface-variant)">Alta disciplina pero deja potencial ocioso</text>
+
+              <!-- Rejilla de apoyo -->
+              <line x1="200" y1="30" x2="200" y2="360" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="460" y1="30" x2="460" y2="360" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="70" y1="112.5" x2="590" y2="112.5" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="70" y1="277.5" x2="590" y2="277.5" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="3 3" />
+
+              <!-- Ejes de corte 100% -->
+              <line x1="330" y1="30" x2="330" y2="360" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="6 4" />
+              <line x1="70" y1="195" x2="590" y2="195" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="6 4" />
+
+              <!-- Borde del gráfico -->
+              <rect x="70" y="30" width="520" height="330" fill="none" stroke="var(--outline)" stroke-width="1.25" />
+
+              <!-- Ticks Eje X (40% a 160%) -->
+              <text x="70" y="378" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">40%</text>
+              <text x="200" y="378" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">70%</text>
+              <text x="330" y="378" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">100%</text>
+              <text x="460" y="378" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">130%</text>
+              <text x="590" y="378" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">160%</text>
+              <text x="330" y="402" text-anchor="middle" font-family="var(--font-label)" font-size="11.5" font-weight="600" fill="var(--on-surface)">EFICIENCIA OPERATIVA (%)</text>
+
+              <!-- Ticks Eje Y (40% a 160%) -->
+              <text x="60" y="364" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">40%</text>
+              <text x="60" y="281.5" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">70%</text>
+              <text x="60" y="199" text-anchor="end" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">100%</text>
+              <text x="60" y="116.5" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">130%</text>
+              <text x="60" y="34" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">160%</text>
+              <text x="20" y="195" text-anchor="middle" transform="rotate(-90 20 195)" font-family="var(--font-label)" font-size="11.5" font-weight="600" fill="var(--on-surface)">EFICACIA COMERCIAL (%)</text>
+
+              <!-- Capa de Benchmarks -->
+              <g id="matrix-benchmarks-layer"></g>
+
+              <!-- Capa de Línea Base y Vector -->
+              <g id="matrix-baseline-layer"></g>
+
+              <!-- Punto Simulado Actual -->
+              <g id="matrix-current-layer">
+                <circle id="matrix-halo" cx="335" cy="182" r="22" fill="var(--primary-container)" fill-opacity="0.35" stroke="var(--primary-container)" stroke-width="1.5" />
+                <circle id="matrix-dot" cx="335" cy="182" r="10" fill="var(--secondary)" stroke="var(--surface-container-low)" stroke-width="2.5" />
+                <rect id="matrix-tag-bg" x="350" y="164" width="136" height="32" rx="3" fill="var(--primary)" />
+                <text id="matrix-tag-txt" x="358" y="184" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary)">ACTUAL (101%, 105%)</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="matrix-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--secondary);"></span>Equipo Simulado (tamaño = Productividad)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--data-context);"></span>Territorios de referencia (Norte, Centro, Sur, Mayorista)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--primary-container);"></span>Línea Base fijada (si está activa)</span>
+          </div>
+
+          <!-- Guía rápida de cuadrantes -->
+          <div class="matrix-quad-grid" id="matrix-quad-guide">
+            <button type="button" class="quad-summary-btn" id="qbtn-1" onclick="applyPreset('star')">
+              <span class="q-code">Cuadrante I · Eficacia ≥100% &amp; Eficiencia ≥100%</span>
+              <span class="q-name">Fuerza Estrella</span>
+              <span class="q-rule">Escalar buenas prácticas, proteger retención y expandir cuentas clave.</span>
+            </button>
+            <button type="button" class="quad-summary-btn" id="qbtn-2" onclick="applyPreset('over')">
+              <span class="q-code">Cuadrante II · Eficacia ≥100% &amp; Eficiencia &lt;100%</span>
+              <span class="q-name">Sobre-esfuerzo Costoso</span>
+              <span class="q-rule">Frenar erosión por descuentos y auditar gasto comercial excedido.</span>
+            </button>
+            <button type="button" class="quad-summary-btn" id="qbtn-3" onclick="applyPreset('crit')">
+              <span class="q-code">Cuadrante III · Eficacia &lt;100% &amp; Eficiencia &lt;100%</span>
+              <span class="q-name">Zona Crítica</span>
+              <span class="q-rule">Reestructurar carga de visitas, contener rotación y reentrenar cierre.</span>
+            </button>
+            <button type="button" class="quad-summary-btn" id="qbtn-4" onclick="applyPreset('under')">
+              <span class="q-code">Cuadrante IV · Eficacia &lt;100% &amp; Eficiencia ≥100%</span>
+              <span class="q-name">Fuerza Subdimensionada</span>
+              <span class="q-rule">Aumentar dotación hacia N* y reasignar cobertura en zonas de alto CDI.</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOTOR DE INTERVENCIÓN GERENCIAL + ESTADO DE RESULTADOS COMERCIAL -->
+    <section class="bottom-grid" aria-label="Acciones de intervención gerencial y desglose financiero">
+      <div class="viz-card">
+        <div class="viz-head">
+          <div>
+            <h2 class="viz-title">Acciones de Intervención Gerencial</h2>
+            <div class="viz-subtitle">Priorizadas según cuadrante activo y brechas del Modelo Triádico</div>
+          </div>
+          <div class="filter-tabs" role="tablist" aria-label="Filtrar intervenciones por nivel de decisión">
+            <button type="button" class="filter-tab is-active" id="tab-all" onclick="setInterventionFilter('all')">Todas</button>
+            <button type="button" class="filter-tab" id="tab-est" onclick="setInterventionFilter('Estratégico')">Estratégico</button>
+            <button type="button" class="filter-tab" id="tab-tac" onclick="setInterventionFilter('Táctico')">Táctico</button>
+            <button type="button" class="filter-tab" id="tab-ope" onclick="setInterventionFilter('Operativo')">Operativo</button>
+          </div>
+        </div>
+
+        <div class="action-cards" id="interventions-list">
+          <!-- Generado dinámicamente por JS -->
+        </div>
+      </div>
+
+      <div class="viz-card">
+        <div class="viz-head">
+          <div>
+            <h2 class="viz-title">Cuadro de Mando Operativo y P&amp;L SFE</h2>
+            <div class="viz-subtitle">Métricas mensuales en miles de USD e indicadores de desempeño</div>
+          </div>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Métrica / Rubro Comercial</th>
+              <th class="num">Simulado</th>
+              <th class="num">Referencia</th>
+            </tr>
+          </thead>
+          <tbody id="pnl-table-body">
+            <!-- Generado dinámicamente por JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ECUACIONES Y NOTA METODOLÓGICA -->
+    <section class="aside-box" aria-label="Ecuaciones del Modelo SFE y metodología">
+      <div class="section-head-row">
+        <h2 class="section-title">Ecuaciones del Modelo y Cuadro de Mando (Tema 6)</h2>
+        <span class="dossier-meta">Cálculo transparente en vivo</span>
+      </div>
+      <div class="formula-grid" id="formula-grid">
+        <!-- Generado dinámicamente por JS -->
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <span>
+        <strong>Fuentes y marcos integrados:</strong> Cuadro de Mando Operativo y métricas de esfuerzo comercial (descuentos, costo de fuerza de ventas, eficacia y eficiencia de área), cálculo de dotación y carga de trabajo N = (1 + T)·S / P, matrices 2×2 de desarrollo territorial (CDI/BDI) e importancia-desempeño, tasa de retención de clientes y niveles de decisión gerencial (estratégico, táctico y operativo).
+      </span>
+      <span class="dossier-meta">Simulador SFE · Tema 6</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const DEFAULT_PARAMS = {
+      nReps: 25,
+      turnover: 12,
+      visitsPerRep: 38,
+      budgetRatio: 100,
+      discountPct: 6.5,
+      marketPotential: 1200,
+      cdi: 105,
+      competition: 55,
+      conversionPct: 32,
+      avgTicket: 3.6,
+      retentionPct: 88
+    };
+
+    const PARAM_BOUNDS = {
+      nReps: { min: 5, max: 60, step: 1 },
+      turnover: { min: 0, max: 45, step: 1 },
+      visitsPerRep: { min: 10, max: 75, step: 1 },
+      budgetRatio: { min: 65, max: 150, step: 1 },
+      discountPct: { min: 0, max: 30, step: 0.5 },
+      marketPotential: { min: 400, max: 2400, step: 50 },
+      cdi: { min: 60, max: 150, step: 1 },
+      competition: { min: 20, max: 95, step: 1 },
+      conversionPct: { min: 10, max: 60, step: 1 },
+      avgTicket: { min: 1.0, max: 10.0, step: 0.1 },
+      retentionPct: { min: 55, max: 98, step: 1 }
+    };
+
+    const PRESETS = {
+      base: { ...DEFAULT_PARAMS },
+      star: {
+        nReps: 30,
+        turnover: 6,
+        visitsPerRep: 46,
+        budgetRatio: 88,
+        discountPct: 4.5,
+        marketPotential: 1300,
+        cdi: 112,
+        competition: 45,
+        conversionPct: 38,
+        avgTicket: 3.9,
+        retentionPct: 93
+      },
+      over: {
+        nReps: 28,
+        turnover: 16,
+        visitsPerRep: 44,
+        budgetRatio: 128,
+        discountPct: 21.0,
+        marketPotential: 1150,
+        cdi: 105,
+        competition: 65,
+        conversionPct: 36,
+        avgTicket: 3.8,
+        retentionPct: 84
+      },
+      crit: {
+        nReps: 18,
+        turnover: 34,
+        visitsPerRep: 24,
+        budgetRatio: 130,
+        discountPct: 16.0,
+        marketPotential: 1300,
+        cdi: 100,
+        competition: 75,
+        conversionPct: 20,
+        avgTicket: 2.8,
+        retentionPct: 70
+      },
+      under: {
+        nReps: 14,
+        turnover: 7,
+        visitsPerRep: 42,
+        budgetRatio: 84,
+        discountPct: 4.0,
+        marketPotential: 1450,
+        cdi: 115,
+        competition: 50,
+        conversionPct: 35,
+        avgTicket: 3.7,
+        retentionPct: 91
+      }
+    };
+
+    const BENCHMARK_TERRITORIES = [
+      { id: 'norte', name: `Zona Norte`, efficiency: 118, efficacy: 124, productivity: 115 },
+      { id: 'centro', name: `Zona Centro`, efficiency: 82, efficacy: 112, productivity: 96 },
+      { id: 'sur', name: `Zona Sur`, efficiency: 72, efficacy: 68, productivity: 64 },
+      { id: 'mayor', name: `Mayorista`, efficiency: 122, efficacy: 78, productivity: 104 }
+    ];
+
+    const TRIAD_INFO = {
+      efficacy: {
+        badge: `Arista del Triángulo SFE`,
+        title: `Eficacia Comercial (Potencial ↔ Resultados)`,
+        desc: `Evalúa en qué medida la fuerza de ventas alcanza la cuota asignada y convierte el potencial territorial disponible en ventas reales netas.`,
+        buildFormula: (m) => `Eficacia = ($${m.netSales.toFixed(1)}k / $${m.metaQuota.toFixed(1)}k) × 100 = ${m.efficacy.toFixed(1)}% · Captura de potencial: ${m.potentialCapture.toFixed(1)}%`
+      },
+      efficiency: {
+        badge: `Arista del Triángulo SFE`,
+        title: `Eficiencia Operativa (Esfuerzo ↔ Resultados)`,
+        desc: `Mide la relación entre los resultados obtenidos y los recursos consumidos: disciplina presupuestaria, ratio de costo comercial y contención de descuentos.`,
+        buildFormula: (m) => `Eficiencia = ${m.efficiency.toFixed(1)}% (Presup: ${m.budgetEffPct.toFixed(0)}% · Costo/Venta: ${m.costToSalesPct.toFixed(1)}% · Desc: ${m.params.discountPct.toFixed(1)}%)`
+      },
+      productivity: {
+        badge: `Arista del Triángulo SFE`,
+        title: `Productividad Comercial (Esfuerzo ↔ Potencial)`,
+        desc: `Mide el rendimiento por unidad de capacidad comercial: venta neta por vendedor activo, ingreso por visita efectiva y brecha frente a la dotación óptima N*.`,
+        buildFormula: (m) => `P = $${m.prodPerRep.toFixed(1)}k/vend. (${m.productivity.toFixed(1)}% vs $35k) · Ingreso/visita: $${m.revPerVisit.toFixed(2)}k · N* = ${m.nOpt.toFixed(1)}`
+      },
+      effort: {
+        badge: `Vértice A del Modelo Triádico`,
+        title: `Esfuerzo Comercial`,
+        desc: `Agrupa la capacidad desplegada en campo: tamaño de la dotación (N), estabilidad del equipo (1 - rotación), intensidad de visitas efectivas y disciplina de gasto y descuentos.`,
+        buildFormula: (m) => `Índice EC = ${m.effortScore.toFixed(0)} pts · N efectivo: ${m.nEff.toFixed(1)} vend. · Visitas totales: ${m.totalVisits.toFixed(0)}/mes`
+      },
+      potential: {
+        badge: `Vértice B del Modelo Triádico`,
+        title: `Potencial de Mercado`,
+        desc: `Representa la oportunidad objetiva del territorio según su tamaño de demanda, Índice de Desarrollo de Categoría (CDI) y presión competitiva.`,
+        buildFormula: (m) => `Índice PM = ${m.potentialScore.toFixed(0)} pts · Potencial: $${m.params.marketPotential}k · Meta asignada: $${m.metaQuota.toFixed(1)}k`
+      },
+      results: {
+        badge: `Vértice C del Modelo Triádico`,
+        title: `Resultados de Ventas`,
+        desc: `Sintetiza la generación de ingresos netos, la rentabilidad comercial después de descuentos y costos de fuerza de ventas, y la retención de cartera.`,
+        buildFormula: (m) => `Índice RV = ${m.resultsScore.toFixed(0)} pts · Venta neta: $${m.netSales.toFixed(1)}k · Beneficio comercial: $${m.netProfit.toFixed(1)}k`
+      }
+    };
+
+    let appState = {
+      params: { ...DEFAULT_PARAMS },
+      activePreset: 'base',
+      selectedTriad: 'efficacy',
+      showBenchmarks: true,
+      interventionFilter: 'all',
+      baseline: null
+    };
+
+    function clamp(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function computeModel(params) {
+      const p = params;
+      const P_OBJ = 35.0; // Productividad objetivo mensual por vendedor (miles USD)
+
+      // Capacidad efectiva ajustada por rotación (curva de aprendizaje / vacantes)
+      const nEff = p.nReps * (1 - 0.35 * (p.turnover / 100));
+      const totalVisits = nEff * p.visitsPerRep;
+
+      // Factores causales de mercado y cartera
+      const factorCDI = 0.75 + 0.25 * (p.cdi / 100);
+      const factorComp = 1.15 - 0.35 * (p.competition / 100);
+      const factorDiscVol = 1 + 0.45 * (p.discountPct / 100);
+      const factorRet = 0.70 + 0.35 * (p.retentionPct / 100);
+
+      // Pedidos y ventas brutas con saturación suave al acercarse al potencial del territorio
+      const closedOrders = totalVisits * (p.conversionPct / 100) * factorCDI * factorComp;
+      const rawGrossSales = closedOrders * p.avgTicket * factorDiscVol * factorRet;
+      const ceiling = p.marketPotential * 1.25;
+      const grossSales = rawGrossSales / Math.pow(1 + Math.pow(rawGrossSales / ceiling, 3), 1 / 3);
+
+      const discountAmount = grossSales * (p.discountPct / 100);
+      const netSales = grossSales - discountAmount;
+
+      // Meta / Cuota territorial asignada según potencial y CDI
+      const metaQuota = p.marketPotential * (0.50 + 0.20 * (p.cdi / 100));
+      const potentialCapture = (netSales / p.marketPotential) * 100;
+
+      // Costos de Fuerza de Ventas
+      const budgetPlanned = metaQuota * 0.14;
+      const baseTeamCost = (p.nReps * 2.6 + netSales * 0.055) * (p.budgetRatio / 100);
+      const turnoverCost = p.nReps * (p.turnover / 100) * 1.8;
+      const actualCost = baseTeamCost + turnoverCost;
+
+      // Margen comercial bruto (42% sobre venta bruta antes de descuentos) y beneficio neto del área
+      const grossMarginBeforeDisc = grossSales * 0.42;
+      const grossMarginAfterDisc = grossMarginBeforeDisc - discountAmount;
+      const netProfit = grossMarginAfterDisc - actualCost;
+      const salesRoi = actualCost > 0 ? (netProfit / actualCost) * 100 : 0;
+
+      // 3 Pilares del Triángulo de Evaluación SFE
+      const efficacy = clamp((netSales / metaQuota) * 100, 15, 165);
+
+      const budgetEffRatio = actualCost > 0 ? budgetPlanned / actualCost : 1;
+      const budgetEffPct = budgetEffRatio * 100;
+      const costToSalesPct = netSales > 0 ? (actualCost / netSales) * 100 : 40;
+      const costRatioScore = Math.min(1.35, 14 / Math.max(5, costToSalesPct));
+      const discPenaltyScore = Math.max(0.25, 1 - Math.max(0, p.discountPct - 7) / 24);
+      const efficiency = clamp(100 * (0.45 * Math.min(1.4, budgetEffRatio) + 0.30 * costRatioScore + 0.25 * discPenaltyScore), 20, 160);
+
+      const prodPerRep = p.nReps > 0 ? netSales / p.nReps : 0;
+      const productivity = clamp((prodPerRep / P_OBJ) * 100, 15, 165);
+      const revPerVisit = totalVisits > 0 ? netSales / totalVisits : 0;
+
+      // Dotación óptima requerida N* = (1 + T) * S / P_obj
+      const nOpt = ((1 + p.turnover / 100) * metaQuota) / P_OBJ;
+
+      // Índice Global SFE y equilibrio del triángulo
+      const sfeIndex = (efficacy + efficiency + productivity) / 3;
+      const maxEdge = Math.max(efficacy, efficiency, productivity);
+      const minEdge = Math.min(efficacy, efficiency, productivity);
+      const triadBalance = clamp(100 - ((maxEdge - minEdge) * 0.65), 25, 100);
+
+      // Puntajes de los 3 vértices del Modelo Triádico (base 100)
+      const effortScore = clamp(
+        100 * (0.40 * Math.min(1.3, p.nReps / Math.max(1, nOpt)) + 0.35 * (p.visitsPerRep / 38) + 0.25 * (1 - p.turnover / 65)),
+        25, 150
+      );
+      const potentialScore = clamp(
+        100 * (0.45 * (p.marketPotential / 1200) + 0.35 * (p.cdi / 100) + 0.20 * ((100 - p.competition) / 45)),
+        30, 150
+      );
+      const profitRatio = metaQuota > 0 ? netProfit / (metaQuota * 0.22) : 0;
+      const resultsScore = clamp(
+        100 * (0.45 * (netSales / metaQuota) + 0.30 * (p.retentionPct / 88) + 0.25 * clamp(profitRatio, 0.1, 1.5)),
+        20, 155
+      );
+
+      // Clasificación por Cuadrante en la Matriz SFE (Corte 100% / 100%)
+      let quadrant = 1;
+      let quadCode = `Cuadrante I`;
+      let quadTitle = `Fuerza de Ventas Estrella · Alto Desempeño Sostenible`;
+      let quadDesc = `Supera la cuota asignada con disciplina presupuestaria, alta productividad y control de descuentos.`;
+      let quadClass = `quad-1`;
+
+      if (efficacy >= 100 && efficiency >= 100) {
+        quadrant = 1;
+      } else if (efficacy >= 100 && efficiency < 100) {
+        quadrant = 2;
+        quadCode = `Cuadrante II`;
+        quadTitle = `Sobre-esfuerzo Costoso · Erosión de Margen Comercial`;
+        quadDesc = `Logra la meta de ventas, pero sacrificando rentabilidad vía descuentos excesivos, sobrecosto operativo o alta rotación.`;
+        quadClass = `quad-2`;
+      } else if (efficacy < 100 && efficiency < 100) {
+        quadrant = 3;
+        quadCode = `Cuadrante III`;
+        quadTitle = `Zona Crítica · Subdesempeño Estructural`;
+        quadDesc = `Incumple la cuota territorial y excede el costo relativo. Requiere intervención urgente en estructura, carga de trabajo y conversión.`;
+        quadClass = `quad-3`;
+      } else {
+        quadrant = 4;
+        quadCode = `Cuadrante IV`;
+        quadTitle = `Fuerza Subdimensionada · Potencial Territorial Ocioso`;
+        quadDesc = `Opera con alta eficiencia y control de gasto, pero deja mercado sin capturar por dotación insuficiente o baja cobertura.`;
+        quadClass = `quad-4`;
+      }
+
+      // Métrica de esfuerzo comercial (Ventas / Descuento)
+      const commercialEffortRatio = discountAmount > 0.1 ? netSales / discountAmount : 99;
+
+      return {
+        params: { ...p },
+        nEff,
+        totalVisits,
+        closedOrders,
+        grossSales,
+        discountAmount,
+        netSales,
+        metaQuota,
+        potentialCapture,
+        budgetPlanned,
+        actualCost,
+        turnoverCost,
+        grossMarginAfterDisc,
+        netProfit,
+        salesRoi,
+        efficacy,
+        efficiency,
+        productivity,
+        sfeIndex,
+        triadBalance,
+        prodPerRep,
+        revPerVisit,
+        nOpt,
+        budgetEffPct,
+        costToSalesPct,
+        commercialEffortRatio,
+        effortScore,
+        potentialScore,
+        resultsScore,
+        quadrant,
+        quadCode,
+        quadTitle,
+        quadDesc,
+        quadClass
+      };
+    }
+
+    function buildInterventions(m) {
+      const p = m.params;
+      const list = [];
+
+      // 1. Intervención según déficit o exceso de dotación (N vs N*)
+      const nDiff = m.nOpt - p.nReps;
+      if (nDiff >= 2.5) {
+        const targetN = Math.round(clamp(m.nOpt, 5, 60));
+        list.push({
+          id: 'fix-staffing-up',
+          level: `Estratégico`,
+          vertex: `Esfuerzo ↔ Potencial`,
+          priority: m.quadrant === 4 ? `priority-high` : `priority-med`,
+          title: `Ampliar dotación de fuerza de ventas hacia N* (${p.nReps} → ${targetN} vendedores)`,
+          rationale: `Con una meta de $${m.metaQuota.toFixed(0)}k y rotación de ${p.turnover}%, el modelo de carga de trabajo exige N* = ${m.nOpt.toFixed(1)} vendedores. El déficit actual deja potencial sin cubrir.`,
+          expected: `+${((targetN - p.nReps) * 2.4).toFixed(0)}% cobertura y captura de cuota`,
+          patch: { nReps: targetN }
+        });
+      } else if (nDiff <= -4 && m.efficiency < 100) {
+        const targetN = Math.round(clamp(m.nOpt + 1, 5, 60));
+        list.push({
+          id: 'fix-staffing-down',
+          level: `Estratégico`,
+          vertex: `Esfuerzo Comercial`,
+          priority: `priority-med`,
+          title: `Redimensionar territorios y ajustar dotación a N* (${p.nReps} → ${targetN} vendedores)`,
+          rationale: `La plantilla actual excede en ${Math.abs(nDiff).toFixed(1)} posiciones el requerimiento óptimo N* = ${m.nOpt.toFixed(1)}, elevando el gasto fijo sobre ventas (${m.costToSalesPct.toFixed(1)}%).`,
+          expected: `Mejora de eficiencia presupuestaria`,
+          patch: { nReps: targetN }
+        });
+      }
+
+      // 2. Política de descuentos excesivos
+      if (p.discountPct > 9) {
+        const targetDisc = Math.max(5.5, Number((p.discountPct * 0.55).toFixed(1)));
+        list.push({
+          id: 'fix-discounts',
+          level: `Táctico`,
+          vertex: `Esfuerzo ↔ Resultados`,
+          priority: `priority-high`,
+          title: `Establecer topes de descuento por escalón y comité de precios (${p.discountPct.toFixed(1)}% → ${targetDisc}%)`,
+          rationale: `Los descuentos consumen $${m.discountAmount.toFixed(1)}k mensuales (ratio de esfuerzo Ventas/Descuento = ${m.commercialEffortRatio.toFixed(1)}x), erosionando el margen comercial neto.`,
+          expected: `Recupera margen neto y eleva Eficiencia`,
+          patch: { discountPct: targetDisc }
+        });
+      }
+
+      // 3. Control de presupuesto comercial
+      if (p.budgetRatio > 106) {
+        const targetBudget = Math.max(95, Math.round(p.budgetRatio - 18));
+        list.push({
+          id: 'fix-budget',
+          level: `Táctico`,
+          vertex: `Esfuerzo Comercial`,
+          priority: `priority-high`,
+          title: `Auditar viáticos, comisiones no alineadas y gasto comercial (${p.budgetRatio}% → ${targetBudget}%)`,
+          rationale: `El gasto real ($${m.actualCost.toFixed(1)}k) supera al presupuesto planificado ($${m.budgetPlanned.toFixed(1)}k), reduciendo el ROI del área de ventas a ${m.salesRoi.toFixed(0)}%.`,
+          expected: `Ahorro directo en costo comercial`,
+          patch: { budgetRatio: targetBudget }
+        });
+      }
+
+      // 4. Alta rotación de fuerza de ventas
+      if (p.turnover > 15) {
+        const targetTurn = Math.max(8, Math.round(p.turnover * 0.55));
+        list.push({
+          id: 'fix-turnover',
+          level: `Estratégico`,
+          vertex: `Esfuerzo Comercial`,
+          priority: `priority-high`,
+          title: `Plan de retención de talento comercial e incentivos (${p.turnover}% → ${targetTurn}% rotación)`,
+          rationale: `La rotación anual genera un costo oculto de $${m.turnoverCost.toFixed(1)}k/mes y reduce la capacidad efectiva a ${m.nEff.toFixed(1)} vendedores por curva de aprendizaje.`,
+          expected: `Eleva productividad efectiva sin contratar`,
+          patch: { turnover: targetTurn }
+        });
+      }
+
+      // 5. Baja tasa de conversión en visitas
+      if (p.conversionPct < 30) {
+        const targetConv = Math.min(42, p.conversionPct + 7);
+        list.push({
+          id: 'fix-conversion',
+          level: `Operativo`,
+          vertex: `Resultados de Ventas`,
+          priority: m.quadrant === 3 ? `priority-high` : `priority-med`,
+          title: `Entrenamiento en venta consultiva y calificación de oportunidades (${p.conversionPct}% → ${targetConv}%)`,
+          rationale: `Solo ${p.conversionPct}% de las ${m.totalVisits.toFixed(0)} visitas mensuales concluyen en pedido. Mejorar la preparación por cuenta eleva ingresos sin sumar costo fijo.`,
+          expected: `+${((targetConv / p.conversionPct - 1) * 100).toFixed(0)}% pedidos cerrados`,
+          patch: { conversionPct: targetConv }
+        });
+      }
+
+      // 6. Baja frecuencia de visitas efectivas
+      if (p.visitsPerRep < 34) {
+        const targetVisits = Math.min(48, p.visitsPerRep + 10);
+        list.push({
+          id: 'fix-visits',
+          level: `Operativo`,
+          vertex: `Esfuerzo Comercial`,
+          priority: `priority-med`,
+          title: `Ruteo inteligente y metas de visitas por segmento Diamante/Platino (${p.visitsPerRep} → ${targetVisits} vis/mes)`,
+          rationale: `La cadencia actual de ${p.visitsPerRep} visitas/vendedor está por debajo del estándar operativo, subutilizando el tiempo productivo en campo.`,
+          expected: `Mayor cobertura de cartera activa`,
+          patch: { visitsPerRep: targetVisits }
+        });
+      }
+
+      // 7. Retención de clientes
+      if (p.retentionPct < 85) {
+        const targetRet = Math.min(93, p.retentionPct + 6);
+        list.push({
+          id: 'fix-retention',
+          level: `Táctico`,
+          vertex: `Resultados de Ventas`,
+          priority: `priority-med`,
+          title: `Programa de fidelización y gestión postventa de cuentas clave (${p.retentionPct}% → ${targetRet}%)`,
+          rationale: `Una retención de ${p.retentionPct}% obliga a reemplazar cartera constantemente, elevando el costo de captación y frenando la recurrencia de pedidos.`,
+          expected: `Estabiliza flujo de ingresos recurrentes`,
+          patch: { retentionPct: targetRet }
+        });
+      }
+
+      // 8. Si está en Cuadrante I o con pocas alertas, ofrecer acciones de consolidación / excelencia
+      if (list.length < 2) {
+        list.push({
+          id: 'scale-ticket',
+          level: `Estratégico`,
+          vertex: `Potencial ↔ Resultados`,
+          priority: `priority-ok`,
+          title: `Estrategia de venta cruzada y paquetes de valor (+10% en ticket promedio)`,
+          rationale: `Con el equipo en equilibrio operativo (Cuadrante I), la mayor palanca de crecimiento marginal es incrementar el valor por transacción en cuentas de alto CDI (${p.cdi}).`,
+          expected: `Escala ventas netas manteniendo eficiencia`,
+          patch: { avgTicket: Math.min(10, Number((p.avgTicket * 1.1).toFixed(1))) }
+        });
+        list.push({
+          id: 'scale-cdi',
+          level: `Táctico`,
+          vertex: `Potencial de Mercado`,
+          priority: `priority-ok`,
+          title: `Replicar protocolo de cuentas estrella hacia territorios de menor penetración`,
+          rationale: `La captura actual del territorio es ${m.potentialCapture.toFixed(1)}%. Sistematizar la cadencia de visitas y disciplina de precios consolida la ventaja competitiva.`,
+          expected: `Consolida liderazgo en Cuadrante I`,
+          patch: { conversionPct: Math.min(60, p.conversionPct + 2), retentionPct: Math.min(98, p.retentionPct + 1) }
+        });
+      }
+
+      return list;
+    }
+
+    function formatDeltaBadge(el, curr, base, suffix, decimals) {
+      if (!el) return;
+      if (base === null || base === undefined) {
+        el.className = 'kpi-delta delta-neu';
+        el.textContent = `Sin base`;
+        return;
+      }
+      const diff = curr - base;
+      if (Math.abs(diff) < 0.05) {
+        el.className = 'kpi-delta delta-neu';
+        el.textContent = `0.0${suffix}`;
+        return;
+      }
+      const sign = diff > 0 ? `+` : ``;
+      el.className = diff > 0 ? 'kpi-delta delta-pos' : 'kpi-delta delta-neg';
+      el.textContent = `${sign}${diff.toFixed(decimals)}${suffix}`;
+    }
+
+    function mapAxisX(val) {
+      // 40%..160% -> 70..590
+      const clamped = clamp(val, 40, 160);
+      return 70 + ((clamped - 40) / 120) * 520;
+    }
+
+    function mapAxisY(val) {
+      // 40%..160% -> 360..30
+      const clamped = clamp(val, 40, 160);
+      return 360 - ((clamped - 40) / 120) * 330;
+    }
+
+    function renderAll() {
+      const m = computeModel(appState.params);
+      const baseM = appState.baseline ? computeModel(appState.baseline) : null;
+
+      // Sync all input controls to appState.params
+      Object.keys(PARAM_BOUNDS).forEach((key) => {
+        const rangeEl = document.getElementById(`range-${key}`);
+        const numEl = document.getElementById(`num-${key}`);
+        if (rangeEl && Number(rangeEl.value) !== appState.params[key]) {
+          rangeEl.value = appState.params[key];
+        }
+        if (numEl && document.activeElement !== numEl && Number(numEl.value) !== appState.params[key]) {
+          numEl.value = appState.params[key];
+        }
+      });
+
+      // Top KPI Cards
+      const kpiEff = document.getElementById('kpi-efficacy');
+      const kpiEfi = document.getElementById('kpi-efficiency');
+      const kpiPrd = document.getElementById('kpi-productivity');
+      const kpiSfe = document.getElementById('kpi-sfe');
+
+      if (kpiEff) kpiEff.textContent = `${m.efficacy.toFixed(1)}%`;
+      if (kpiEfi) kpiEfi.textContent = `${m.efficiency.toFixed(1)}%`;
+      if (kpiPrd) kpiPrd.textContent = `$${m.prodPerRep.toFixed(1)}k`;
+      if (kpiSfe) kpiSfe.textContent = `${m.sfeIndex.toFixed(1)} pts`;
+
+      const subEff = document.getElementById('sub-efficacy');
+      const subEfi = document.getElementById('sub-efficiency');
+      const subPrd = document.getElementById('sub-productivity');
+      const subSfe = document.getElementById('sub-sfe');
+
+      if (subEff) subEff.textContent = `Venta neta $${m.netSales.toFixed(1)}k vs. meta $${m.metaQuota.toFixed(1)}k`;
+      if (subEfi) subEfi.textContent = `Costo FV ${m.costToSalesPct.toFixed(1)}% s/ ventas · Desc. ${m.params.discountPct.toFixed(1)}%`;
+      if (subPrd) subPrd.textContent = `${m.productivity.toFixed(1)}% de meta ($35.0k/vend.) · $${m.revPerVisit.toFixed(2)}k/visita`;
+      if (subSfe) subSfe.textContent = `Beneficio neto comercial: $${m.netProfit.toFixed(1)}k/mes`;
+
+      formatDeltaBadge(document.getElementById('delta-efficacy'), m.efficacy, baseM ? baseM.efficacy : null, `%`, 1);
+      formatDeltaBadge(document.getElementById('delta-efficiency'), m.efficiency, baseM ? baseM.efficiency : null, `%`, 1);
+      formatDeltaBadge(document.getElementById('delta-productivity'), m.prodPerRep, baseM ? baseM.prodPerRep : null, `k`, 1);
+      formatDeltaBadge(document.getElementById('delta-sfe'), m.sfeIndex, baseM ? baseM.sfeIndex : null, ` pts`, 1);
+
+      // Verdict Banner
+      const vPill = document.getElementById('verdict-pill');
+      const vTitle = document.getElementById('verdict-title');
+      const vDesc = document.getElementById('verdict-desc');
+      const vStaff = document.getElementById('verdict-staffing');
+
+      if (vPill) {
+        vPill.className = `quad-pill ${m.quadClass}`;
+        vPill.textContent = m.quadCode;
+      }
+      if (vTitle) vTitle.textContent = m.quadTitle;
+      if (vDesc) vDesc.textContent = m.quadDesc;
+      if (vStaff) {
+        const gap = m.nReps !== undefined ? (m.params.nReps - m.nOpt) : 0;
+        const gapTxt = Math.abs(gap) < 1 ? `En equilibrio` : (gap < 0 ? `Déficit ${Math.abs(gap).toFixed(1)}` : `Exceso +${gap.toFixed(1)}`);
+        vStaff.textContent = `Dotación N = ${m.params.nReps} · Óptima N* = ${m.nOpt.toFixed(1)} (${gapTxt})`;
+      }
+
+      // Vertex Score Chips
+      const scEff = document.getElementById('score-effort');
+      const scPot = document.getElementById('score-potential');
+      const scRes = document.getElementById('score-results');
+      if (scEff) scEff.textContent = `Índice: ${m.effortScore.toFixed(0)}`;
+      if (scPot) scPot.textContent = `Índice: ${m.potentialScore.toFixed(0)}`;
+      if (scRes) scRes.textContent = `Índice: ${m.resultsScore.toFixed(0)}`;
+
+      // Triadic Diagram SVG updates
+      const balTag = document.getElementById('triad-balance-tag');
+      if (balTag) balTag.textContent = `Equilibrio Triádico: ${m.triadBalance.toFixed(0)}%`;
+
+      const svgEff = document.getElementById('svg-val-efficiency');
+      const svgEfc = document.getElementById('svg-val-efficacy');
+      const svgPrd = document.getElementById('svg-val-productivity');
+      const svgSfe = document.getElementById('svg-val-sfe');
+      const svgNodeRes = document.getElementById('svg-node-results');
+      const svgNodeEff = document.getElementById('svg-node-effort');
+      const svgNodePot = document.getElementById('svg-node-potential');
+
+      if (svgEff) svgEff.textContent = `${m.efficiency.toFixed(1)}%`;
+      if (svgEfc) svgEfc.textContent = `${m.efficacy.toFixed(1)}%`;
+      if (svgPrd) svgPrd.textContent = `${m.productivity.toFixed(1)}%`;
+      if (svgSfe) svgSfe.textContent = `${m.sfeIndex.toFixed(1)}`;
+      if (svgNodeRes) svgNodeRes.textContent = `$${m.netSales.toFixed(1)}k · ${m.resultsScore.toFixed(0)} pts`;
+      if (svgNodeEff) svgNodeEff.textContent = `${m.params.nReps} vend. · ${m.totalVisits.toFixed(0)} vis.`;
+      if (svgNodePot) svgNodePot.textContent = `$${m.params.marketPotential}k · CDI ${m.params.cdi}`;
+
+      // Dynamic inner polygon scaled from centroid (320, 243) toward vertices by vertex scores
+      const cx = 320;
+      const cy = 243;
+      const topScale = clamp(m.resultsScore / 115, 0.35, 1.08);
+      const leftScale = clamp(m.effortScore / 115, 0.35, 1.08);
+      const rightScale = clamp(m.potentialScore / 115, 0.35, 1.08);
+
+      const topPt = `${(cx + (320 - cx) * topScale).toFixed(1)},${(cy + (70 - cy) * topScale).toFixed(1)}`;
+      const leftPt = `${(cx + (110 - cx) * leftScale).toFixed(1)},${(cy + (330 - cy) * leftScale).toFixed(1)}`;
+      const rightPt = `${(cx + (530 - cx) * rightScale).toFixed(1)},${(cy + (330 - cy) * rightScale).toFixed(1)}`;
+      const dynPoly = document.getElementById('svg-dynamic-poly');
+      if (dynPoly) dynPoly.setAttribute('points', `${topPt} ${leftPt} ${rightPt}`);
+
+      // Triad Inspector Box
+      const info = TRIAD_INFO[appState.selectedTriad] || TRIAD_INFO.efficacy;
+      const iBadge = document.getElementById('insp-badge');
+      const iTitle = document.getElementById('insp-title');
+      const iDesc = document.getElementById('insp-desc');
+      const iForm = document.getElementById('insp-formula');
+      if (iBadge) iBadge.textContent = info.badge;
+      if (iTitle) iTitle.textContent = info.title;
+      if (iDesc) iDesc.textContent = info.desc;
+      if (iForm) iForm.textContent = info.buildFormula(m);
+
+      // 2x2 Matrix Plotting
+      const px = mapAxisX(m.efficiency);
+      const py = mapAxisY(m.efficacy);
+      const dotR = clamp(7 + (m.productivity - 60) * 0.08, 6, 15);
+
+      const haloEl = document.getElementById('matrix-halo');
+      const dotEl = document.getElementById('matrix-dot');
+      const tagBg = document.getElementById('matrix-tag-bg');
+      const tagTxt = document.getElementById('matrix-tag-txt');
+
+      if (haloEl) {
+        haloEl.setAttribute('cx', px.toFixed(1));
+        haloEl.setAttribute('cy', py.toFixed(1));
+        haloEl.setAttribute('r', (dotR + 9).toFixed(1));
+      }
+      if (dotEl) {
+        dotEl.setAttribute('cx', px.toFixed(1));
+        dotEl.setAttribute('cy', py.toFixed(1));
+        dotEl.setAttribute('r', dotR.toFixed(1));
+      }
+      const tagOnLeft = px > 420;
+      const tagX = tagOnLeft ? px - 156 : px + 16;
+      const tagY = clamp(py - 16, 36, 322);
+      if (tagBg) {
+        tagBg.setAttribute('x', tagX.toFixed(1));
+        tagBg.setAttribute('y', tagY.toFixed(1));
+      }
+      if (tagTxt) {
+        tagTxt.setAttribute('x', (tagX + 8).toFixed(1));
+        tagTxt.setAttribute('y', (tagY + 20).toFixed(1));
+        tagTxt.textContent = `ACTUAL (${m.efficiency.toFixed(0)}%, ${m.efficacy.toFixed(0)}%)`;
+      }
+
+      // Benchmarks Layer
+      const benchLayer = document.getElementById('matrix-benchmarks-layer');
+      if (benchLayer) {
+        if (appState.showBenchmarks) {
+          benchLayer.innerHTML = BENCHMARK_TERRITORIES.map((b) => {
+            const bx = mapAxisX(b.efficiency).toFixed(1);
+            const by = mapAxisY(b.efficacy).toFixed(1);
+            const br = clamp(6 + (b.productivity - 60) * 0.06, 5, 11).toFixed(1);
+            return `<g>
+              <circle cx="${bx}" cy="${by}" r="${br}" fill="var(--data-context)" stroke="var(--on-surface)" stroke-width="1.2" />
+              <text x="${bx}" y="${(Number(by) - Number(br) - 5).toFixed(1)}" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface-variant)">${b.name}</text>
+            </g>`;
+          }).join('');
+        } else {
+          benchLayer.innerHTML = '';
+        }
+      }
+
+      // Baseline Layer
+      const baseLayer = document.getElementById('matrix-baseline-layer');
+      const btnBase = document.getElementById('btn-baseline');
+      if (baseLayer) {
+        if (baseM) {
+          const bpx = mapAxisX(baseM.efficiency).toFixed(1);
+          const bpy = mapAxisY(baseM.efficacy).toFixed(1);
+          baseLayer.innerHTML = `
+            <line x1="${bpx}" y1="${bpy}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--primary)" stroke-width="1.75" stroke-dasharray="4 3" marker-end="url(#arrow-delta)" />
+            <circle cx="${bpx}" cy="${bpy}" r="7" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5" />
+            <text x="${bpx}" y="${(Number(bpy) + 18).toFixed(1)}" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">LÍNEA BASE</text>
+          `;
+          if (btnBase) btnBase.textContent = `Quitar Línea Base`;
+        } else {
+          baseLayer.innerHTML = '';
+          if (btnBase) btnBase.textContent = `Fijar Línea Base`;
+        }
+      }
+
+      // Highlight active quadrant button in guide
+      [1, 2, 3, 4].forEach((q) => {
+        const qb = document.getElementById(`qbtn-${q}`);
+        if (qb) {
+          qb.classList.toggle('is-current', m.quadrant === q);
+        }
+      });
+
+      // Highlight active preset button
+      ['base', 'star', 'over', 'crit', 'under'].forEach((k) => {
+        const pb = document.getElementById(`preset-${k}`);
+        if (pb) {
+          pb.classList.toggle('is-active', appState.activePreset === k);
+        }
+      });
+
+      // Render Managerial Interventions
+      renderInterventions(m);
+
+      // Render P&L Table
+      renderPnlTable(m, baseM);
+
+      // Render Live Formulas
+      renderFormulaGrid(m);
+    }
+
+    function renderInterventions(m) {
+      const container = document.getElementById('interventions-list');
+      if (!container) return;
+
+      const allActions = buildInterventions(m);
+      const filtered = appState.interventionFilter === 'all'
+        ? allActions
+        : allActions.filter((a) => a.level === appState.interventionFilter);
+
+      // Sync filter tabs
+      const tabMap = {
+        all: 'tab-all',
+        'Estratégico': 'tab-est',
+        'Táctico': 'tab-tac',
+        'Operativo': 'tab-ope'
+      };
+      Object.keys(tabMap).forEach((k) => {
+        const tabEl = document.getElementById(tabMap[k]);
+        if (tabEl) tabEl.classList.toggle('is-active', appState.interventionFilter === k);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="action-card priority-ok">
+            <p class="action-title">Sin alertas críticas en el nivel ${appState.interventionFilter}</p>
+            <p class="action-rationale">Los parámetros actuales no muestran brechas prioritarias para este horizonte de decisión. Seleccione «Todas» para ver acciones de escalamiento.</p>
+            <div class="action-footer">
+              <span class="action-expected">Estado controlado</span>
+              <button type="button" class="btn btn-compact" onclick="setInterventionFilter('all')">Ver todas las acciones</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      window.__currentInterventions = allActions;
+      container.innerHTML = filtered.map((act) => {
+        return `
+          <article class="action-card ${act.priority}">
+            <div class="action-card-top">
+              <div class="action-tags">
+                <span class="level-tag">${act.level}</span>
+                <span class="vertex-tag">${act.vertex}</span>
+              </div>
+            </div>
+            <h3 class="action-title">${act.title}</h3>
+            <p class="action-rationale">${act.rationale}</p>
+            <div class="action-footer">
+              <span class="action-expected">Impacto esperado: ${act.expected}</span>
+              <button type="button" class="btn btn-primary btn-compact" onclick="applyIntervention('${act.id}')">Aplicar en simulador</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderPnlTable(m, baseM) {
+      const tbody = document.getElementById('pnl-table-body');
+      if (!tbody) return;
+
+      const refVal = (curr, base, fmt) => {
+        if (base === null || base === undefined) return fmt;
+        return base;
+      };
+
+      const rows = [
+        { label: `Potencial del territorio`, curr: `$${m.params.marketPotential.toFixed(0)}k`, ref: baseM ? `$${baseM.params.marketPotential.toFixed(0)}k` : `CDI ${m.params.cdi}` },
+        { label: `Meta / Cuota territorial`, curr: `$${m.metaQuota.toFixed(1)}k`, ref: baseM ? `$${baseM.metaQuota.toFixed(1)}k` : `100% meta` },
+        { label: `Ventas brutas generadas`, curr: `$${m.grossSales.toFixed(1)}k`, ref: baseM ? `$${baseM.grossSales.toFixed(1)}k` : `${m.closedOrders.toFixed(0)} ped.` },
+        { label: `(-) Descuentos otorgados (${m.params.discountPct.toFixed(1)}%)`, curr: `-$${m.discountAmount.toFixed(1)}k`, ref: baseM ? `-$${baseM.discountAmount.toFixed(1)}k` : `≤ 7.0%` },
+        { label: `Ventas netas reales`, curr: `$${m.netSales.toFixed(1)}k`, ref: baseM ? `$${baseM.netSales.toFixed(1)}k` : `${m.potentialCapture.toFixed(1)}% pot.`, isTotal: true },
+        { label: `Margen comercial tras descuento`, curr: `$${m.grossMarginAfterDisc.toFixed(1)}k`, ref: baseM ? `$${baseM.grossMarginAfterDisc.toFixed(1)}k` : `42% bruto` },
+        { label: `(-) Costo total fuerza de ventas`, curr: `-$${m.actualCost.toFixed(1)}k`, ref: baseM ? `-$${baseM.actualCost.toFixed(1)}k` : `Ppto $${m.budgetPlanned.toFixed(1)}k` },
+        { label: `   Incl. costo oculto por rotación`, curr: `$${m.turnoverCost.toFixed(1)}k`, ref: baseM ? `$${baseM.turnoverCost.toFixed(1)}k` : `${m.params.turnover}% rot.` },
+        { label: `Beneficio neto del área de ventas`, curr: `$${m.netProfit.toFixed(1)}k`, ref: baseM ? `$${baseM.netProfit.toFixed(1)}k` : `ROI ${m.salesRoi.toFixed(0)}%`, isTotal: true },
+        { label: `Esfuerzo comercial (Ventas / Descuento)`, curr: `${m.commercialEffortRatio.toFixed(1)}x`, ref: baseM ? `${baseM.commercialEffortRatio.toFixed(1)}x` : `≥ 14.0x` },
+        { label: `Dotación actual vs. óptima (N / N*)`, curr: `${m.params.nReps} / ${m.nOpt.toFixed(1)}`, ref: baseM ? `${baseM.params.nReps} / ${baseM.nOpt.toFixed(1)}` : `Efec. ${m.nEff.toFixed(1)}` }
+      ];
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr class="${r.isTotal ? 'row-total' : ''}">
+          <td>${r.label}</td>
+          <td class="num">${r.curr}</td>
+          <td class="num">${r.ref}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderFormulaGrid(m) {
+      const grid = document.getElementById('formula-grid');
+      if (!grid) return;
+
+      const items = [
+        {
+          name: `Eficacia Comercial`,
+          eq: `Eficacia = (Ventas Netas / Cuota Territorial) × 100`,
+          live: `(${m.netSales.toFixed(1)} / ${m.metaQuota.toFixed(1)}) × 100 = ${m.efficacy.toFixed(1)}%`
+        },
+        {
+          name: `Eficiencia Presupuestaria y Comercial`,
+          eq: `Eficiencia = f(Gasto Prev./Real, Costo FV/Ventas, Descuentos)`,
+          live: `Gasto Prev/Real: ${m.budgetEffPct.toFixed(0)}% · Costo FV/Venta: ${m.costToSalesPct.toFixed(1)}% · Eficiencia: ${m.efficiency.toFixed(1)}%`
+        },
+        {
+          name: `Productividad & Dotación Óptima`,
+          eq: `P = Ventas / N · N* = [(1 + T) × Cuota] / P_obj`,
+          live: `P = $${m.prodPerRep.toFixed(1)}k/vend. · N* = [(1 + ${(m.params.turnover/100).toFixed(2)}) × ${m.metaQuota.toFixed(0)}] / 35 = ${m.nOpt.toFixed(1)} vend.`
+        },
+        {
+          name: `Esfuerzo Comercial & Visita Efectiva`,
+          eq: `Esfuerzo = Ventas / Descuento · Ingreso/Visita = Ventas / Visitas`,
+          live: `Esfuerzo = ${m.commercialEffortRatio.toFixed(1)}x · Ingreso/Visita = $${m.revPerVisit.toFixed(2)}k (${m.totalVisits.toFixed(0)} vis.)`
+        }
+      ];
+
+      grid.innerHTML = items.map((it) => `
+        <div class="formula-item">
+          <div class="f-name">${it.name}</div>
+          <div class="f-eq">${it.eq}</div>
+          <div class="f-live">${it.live}</div>
+        </div>
+      `).join('');
+    }
+
+    // Input handlers (Dedicated slider & number directions to prevent snap-back)
+    function handleRangeInput(key, rawVal) {
+      const bounds = PARAM_BOUNDS[key];
+      if (!bounds) return;
+      const val = clamp(Number(rawVal), bounds.min, bounds.max);
+      if (Number.isNaN(val)) return;
+      appState.params[key] = val;
+      appState.activePreset = 'custom';
+      const numEl = document.getElementById(`num-${key}`);
+      if (numEl) numEl.value = val;
+      renderAll();
+      persistState(`Parámetro actualizado`);
+    }
+
+    function handleNumberInput(key, rawVal) {
+      const bounds = PARAM_BOUNDS[key];
+      if (!bounds || rawVal === '') return;
+      const parsed = Number(rawVal);
+      if (Number.isNaN(parsed)) return;
+      const val = clamp(parsed, bounds.min, bounds.max);
+      appState.params[key] = val;
+      appState.activePreset = 'custom';
+      const rangeEl = document.getElementById(`range-${key}`);
+      if (rangeEl) rangeEl.value = val;
+      renderAll();
+      persistState(`Parámetro actualizado`);
+    }
+
+    function handleNumberBlur(key, rawVal) {
+      const bounds = PARAM_BOUNDS[key];
+      if (!bounds) return;
+      const parsed = Number(rawVal);
+      const val = Number.isNaN(parsed) ? DEFAULT_PARAMS[key] : clamp(parsed, bounds.min, bounds.max);
+      appState.params[key] = val;
+      const numEl = document.getElementById(`num-${key}`);
+      const rangeEl = document.getElementById(`range-${key}`);
+      if (numEl) numEl.value = val;
+      if (rangeEl) rangeEl.value = val;
+      renderAll();
+      persistState(`Parámetro validado`);
+    }
+
+    function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      appState.params = { ...preset };
+      appState.activePreset = presetKey;
+      renderAll();
+      persistState(`Escenario cargado`);
+    }
+
+    function selectTriadElement(elementKey) {
+      appState.selectedTriad = elementKey;
+      renderAll();
+      persistState(`Vista del triángulo guardada`);
+    }
+
+    function toggleBenchmarks(checked) {
+      appState.showBenchmarks = Boolean(checked);
+      renderAll();
+      persistState(`Capas actualizadas`);
+    }
+
+    function setInterventionFilter(level) {
+      appState.interventionFilter = level;
+      renderAll();
+      persistState(`Filtro actualizado`);
+    }
+
+    function applyIntervention(actionId) {
+      const actions = window.__currentInterventions || [];
+      const found = actions.find((a) => a.id === actionId);
+      if (!found || !found.patch) return;
+
+      // Si no había línea base, guardamos automáticamente el estado previo para que el usuario vea el delta
+      if (!appState.baseline) {
+        appState.baseline = { ...appState.params };
+      }
+
+      Object.keys(found.patch).forEach((k) => {
+        const bounds = PARAM_BOUNDS[k];
+        if (bounds) {
+          appState.params[k] = clamp(found.patch[k], bounds.min, bounds.max);
+        }
+      });
+      appState.activePreset = 'custom';
+      renderAll();
+      persistState(`Intervención aplicada`);
+    }
+
+    function toggleBaseline() {
+      if (appState.baseline) {
+        appState.baseline = null;
+        renderAll();
+        persistState(`Línea base removida`);
+      } else {
+        appState.baseline = { ...appState.params };
+        renderAll();
+        persistState(`Línea base fijada`);
+      }
+    }
+
+    function resetSimulator(btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.classList.add('btn-danger-armed');
+        btn.textContent = `Confirmar restablecer`;
+        setTimeout(() => {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.classList.remove('btn-danger-armed');
+            btn.textContent = `Restablecer`;
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.classList.remove('btn-danger-armed');
+        btn.textContent = `Restablecer`;
+      }
+      appState = {
+        params: { ...DEFAULT_PARAMS },
+        activePreset: 'base',
+        selectedTriad: 'efficacy',
+        showBenchmarks: true,
+        interventionFilter: 'all',
+        baseline: null
+      };
+      const chk = document.getElementById('chk-benchmarks');
+      if (chk) chk.checked = true;
+      renderAll();
+      persistState(`Simulador restablecido`);
+    }
+
+    function exportCsv() {
+      const m = computeModel(appState.params);
+      const lines = [
+        `Dimension,Metrica,Valor`,
+        `Esfuerzo Comercial,Dotacion Actual (N),${m.params.nReps}`,
+        `Esfuerzo Comercial,Dotacion Optima (N*),${m.nOpt.toFixed(2)}`,
+        `Esfuerzo Comercial,Rotacion Anual (%),${m.params.turnover}`,
+        `Esfuerzo Comercial,Visitas Efectivas Mensuales,${m.totalVisits.toFixed(0)}`,
+        `Esfuerzo Comercial,Descuento Promedio (%),${m.params.discountPct}`,
+        `Potencial de Mercado,Potencial Territorio (k USD),${m.params.marketPotential}`,
+        `Potencial de Mercado,Indice CDI,${m.params.cdi}`,
+        `Potencial de Mercado,Meta Territorial (k USD),${m.metaQuota.toFixed(2)}`,
+        `Resultados de Ventas,Ventas Brutas (k USD),${m.grossSales.toFixed(2)}`,
+        `Resultados de Ventas,Ventas Netas (k USD),${m.netSales.toFixed(2)}`,
+        `Resultados de Ventas,Costo Fuerza de Ventas (k USD),${m.actualCost.toFixed(2)}`,
+        `Resultados de Ventas,Beneficio Comercial Neto (k USD),${m.netProfit.toFixed(2)}`,
+        `Triangulo SFE,Eficacia Comercial (%),${m.efficacy.toFixed(2)}`,
+        `Triangulo SFE,Eficiencia Operativa (%),${m.efficiency.toFixed(2)}`,
+        `Triangulo SFE,Productividad (%),${m.productivity.toFixed(2)}`,
+        `Triangulo SFE,Indice Global SFE,${m.sfeIndex.toFixed(2)}`,
+        `Matriz SFE,Cuadrante,${m.quadCode}`
+      ];
+      const csvContent = lines.join('\n');
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: 'simulacion_sfe_tema6.csv'
+        });
+      }
+      const status = document.getElementById('save-status');
+      if (status) status.textContent = `CSV exportado`;
+    }
+
+    async function persistState(statusLabel) {
+      const statusEl = document.getElementById('save-status');
+      if (statusEl && statusLabel) statusEl.textContent = statusLabel;
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `Modo sesión local`;
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.params) {
+            appState = {
+              params: { ...DEFAULT_PARAMS, ...saved.params },
+              activePreset: saved.activePreset || 'custom',
+              selectedTriad: saved.selectedTriad || 'efficacy',
+              showBenchmarks: saved.showBenchmarks !== undefined ? Boolean(saved.showBenchmarks) : true,
+              interventionFilter: saved.interventionFilter || 'all',
+              baseline: saved.baseline ? { ...DEFAULT_PARAMS, ...saved.baseline } : null
+            };
+          }
+        } catch (err) {
+          // Continuar con valores por defecto
+        }
+      }
+
+      const chk = document.getElementById('chk-benchmarks');
+      if (chk) chk.checked = appState.showBenchmarks;
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
