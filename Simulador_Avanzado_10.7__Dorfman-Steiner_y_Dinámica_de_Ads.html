@@ -1,0 +1,2717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Simulador 10.7 Avanzado — Teorema de Dorfman-Steiner, Máximo Plano y Adstock</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #198038;
+      --warning: #b28600;
+      --warning-surface: #fcf4d6;
+      --positive-surface: #defbe6;
+      --error-surface: #fff1f1;
+      --info-surface: #edf5ff;
+
+      /* Focus */
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+      --data-flat-band: color-mix(in srgb, #0f62fe 10%, transparent);
+      --data-flat-border: color-mix(in srgb, #0f62fe 35%, transparent);
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px color-mix(in srgb, #161616 10%, transparent);
+      --shadow-2: 0 4px 12px color-mix(in srgb, #161616 12%, transparent);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: static !important;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .page-grid * {
+      min-width: 0;
+    }
+
+    /* Typography & Carbon Treatments */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .lede {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      margin: var(--space-sm) 0 0 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .label-mono {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .mono-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header & Preset Bar */
+    .app-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .preset-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .preset-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      flex: 1 1 auto;
+    }
+
+    .preset-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      font-weight: 400;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .preset-btn:hover {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+
+    .preset-btn.is-active {
+      border-bottom: var(--indicator);
+      color: var(--on-surface);
+      font-weight: 600;
+      background-color: var(--surface-container-low);
+    }
+
+    .preset-sub {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      font-weight: 400;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-primary:hover {
+      background-color: color-mix(in srgb, var(--primary), var(--on-surface) 20%);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Headline KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 0.8vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0;
+    }
+
+    .kpi-meta {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .delta-pos {
+      color: var(--positive);
+      font-family: var(--font-label);
+      font-weight: 500;
+    }
+
+    .delta-neg {
+      color: var(--error);
+      font-family: var(--font-label);
+      font-weight: 500;
+    }
+
+    .delta-neutral {
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-weight: 500;
+    }
+
+    /* Diagnostic Strip (Carbon notification) */
+    .diagnostic-strip {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .diagnostic-strip.is-under {
+      border-left-color: var(--primary);
+    }
+
+    .diagnostic-strip.is-over {
+      border-left-color: var(--error);
+    }
+
+    .diagnostic-strip.is-optimal {
+      border-left-color: var(--tertiary);
+    }
+
+    .diagnostic-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--primary);
+    }
+
+    .diagnostic-strip.is-over .diagnostic-icon {
+      color: var(--error);
+    }
+
+    .diagnostic-strip.is-optimal .diagnostic-icon {
+      color: var(--tertiary);
+    }
+
+    .diagnostic-title {
+      font-weight: 600;
+      font-size: var(--body-size);
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+
+    .diagnostic-body {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Main Asymmetric Split (4 + 8 columns) */
+    .workspace-split {
+      display: grid;
+      grid-template-columns: minmax(320px, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .layer {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: 0;
+    }
+
+    .layer-nested {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+      border-radius: 0;
+    }
+
+    .layer-white {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    .controls-stack {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Form Controls (Carbon underline style) */
+    .field-group {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-xs);
+    }
+
+    .field label {
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .field-error {
+      font-size: 0.75rem;
+      color: var(--error);
+      margin: 0;
+      min-height: 1.1em;
+    }
+
+    .input-box {
+      width: 100%;
+      height: 44px;
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      border-radius: 0;
+    }
+
+    .layer .input-box {
+      background-color: var(--background);
+    }
+
+    .input-box:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+      border-bottom-color: var(--primary);
+    }
+
+    .input-box.is-invalid {
+      border-bottom: 2px solid var(--error);
+    }
+
+    select.input-box {
+      padding-right: var(--space-lg);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+      margin: 0;
+    }
+
+    /* Adstock & Invariance Sub-panel */
+    .adstock-readouts {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .mini-stat {
+      background-color: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--outline);
+    }
+
+    .mini-stat.is-accent {
+      border-left-color: var(--primary);
+    }
+
+    .mini-stat-val {
+      font-family: var(--font-label);
+      font-size: 1.125rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .invariance-box {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .invariance-bars {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .inv-row {
+      display: grid;
+      gap: 4px;
+    }
+
+    .inv-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-family: var(--font-label);
+      color: var(--on-surface-variant);
+    }
+
+    .inv-track {
+      height: 10px;
+      background-color: var(--surface-container-high);
+      position: relative;
+      display: flex;
+    }
+
+    .inv-fill-sr {
+      height: 100%;
+      background-color: var(--data-context);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .inv-fill-lr {
+      height: 100%;
+      background-color: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .inv-fill-ratio {
+      height: 100%;
+      background-color: var(--tertiary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Chart Panels */
+    .visuals-stack {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .chart-panel {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .chart-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    .swatch-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch-1 { background-color: var(--data-1); }
+    .swatch-2 { background-color: var(--data-2); }
+    .swatch-3 { background-color: var(--data-3); }
+    .swatch-ctx { background-color: var(--data-context); }
+    .swatch-band {
+      background-color: var(--data-flat-band);
+      border: 1px solid var(--data-flat-border);
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 360px;
+    }
+
+    .chart-canvas-wrap.tall {
+      min-height: 380px;
+      height: 380px;
+    }
+
+    .formula-bar {
+      background-color: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Financial Audit Table */
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .audit-table thead th {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-sm) var(--space-md);
+      text-align: right;
+      border-bottom: 1px solid var(--outline);
+      white-space: nowrap;
+    }
+
+    .audit-table thead th:first-child {
+      text-align: left;
+    }
+
+    .audit-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .audit-table tbody td:first-child {
+      text-align: left;
+      font-family: var(--font-body);
+      font-weight: 500;
+      color: var(--on-surface);
+      white-space: normal;
+      min-width: 210px;
+    }
+
+    .audit-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container-low);
+    }
+
+    .audit-table tbody tr.row-highlight {
+      background-color: var(--primary-container);
+      font-weight: 600;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    /* Time-Series Pacing Section */
+    .pacing-section {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .pacing-controls {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .view-toggle-group {
+      display: inline-flex;
+      border: 1px solid var(--outline);
+      background-color: var(--background);
+    }
+
+    .view-toggle-btn {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      cursor: pointer;
+      border-right: 1px solid var(--outline-variant);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .view-toggle-btn:last-child {
+      border-right: 0;
+    }
+
+    .view-toggle-btn.is-active {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    .pacing-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Footer / Sources */
+    .sources-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Toast feedback (inline, never alert()) */
+    .status-toast {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--tertiary);
+      min-height: 1.2em;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .workspace-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .field-row-2 {
+        grid-template-columns: 1fr;
+      }
+      .adstock-readouts {
+        grid-template-columns: 1fr;
+      }
+      .preset-btn {
+        flex: 1 1 140px;
+      }
+      .chart-canvas-wrap,
+      .chart-canvas-wrap.tall {
+        min-height: 290px;
+        height: 290px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- HEADER & PRESETS -->
+    <header class="app-header">
+      <div>
+        <p class="kicker">Métricas de Marketing · Cap. 10.7 · Econometría de Pauta</p>
+        <h1 class="headline">Simulador 10.7 <strong>Dorfman–Steiner, Máximo Plano y Adstock</strong></h1>
+        <p class="lede">
+          Modelo interactivo de optimización presupuestaria bajo elasticidad constante de la demanda (AED),
+          demarcación del principio del máximo plano de Tull (±2%) y dinámica de arrastre publicitario de Koyck.
+        </p>
+      </div>
+
+      <div class="preset-toolbar">
+        <div class="preset-tabs" role="tablist" aria-label="Casos reales preconfigurados">
+          <button type="button" class="preset-btn is-active" id="preset-mcs" onclick="loadPreset('mcs')" role="tab" aria-selected="true">
+            <span>MCS Associates</span>
+            <span class="preset-sub">Farris 10.5 · Cartuchos ($)</span>
+          </button>
+          <button type="button" class="preset-btn" id="preset-fancesa" onclick="loadPreset('fancesa')" role="tab" aria-selected="false">
+            <span>FANCESA</span>
+            <span class="preset-sub">Cemento SCZ · Bajo arrastre (Bs)</span>
+          </button>
+          <button type="button" class="preset-btn" id="preset-cbn" onclick="loadPreset('cbn')" role="tab" aria-selected="false">
+            <span>CBN / Paceña</span>
+            <span class="preset-sub">Cerveza · Alto arrastre (Bs)</span>
+          </button>
+          <button type="button" class="preset-btn" id="preset-pg" onclick="loadPreset('pg')" role="tab" aria-selected="false">
+            <span>Procter &amp; Gamble</span>
+            <span class="preset-sub">FMCG masivo · Adstock largo ($)</span>
+          </button>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-secondary" onclick="exportAuditCSV()">
+            <i data-lucide="download" aria-hidden="true" width="16" height="16"></i>
+            <span>Exportar auditoría CSV</span>
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-reset" onclick="handleReset(this)">
+            <i data-lucide="rotate-ccw" aria-hidden="true" width="16" height="16"></i>
+            <span>Restablecer caso</span>
+          </button>
+        </div>
+      </div>
+      <div id="status-toast" class="status-toast" aria-live="polite"></div>
+    </header>
+
+    <!-- HEADLINE KPI STRIP (LEAD WITH THE ANSWER) -->
+    <section aria-label="Resultados clave del modelo">
+      <div class="kpi-grid">
+        <article class="kpi-tile key-tile">
+          <span class="label-mono">Ratio Óptimo A* / S* (Invariante)</span>
+          <div class="kpi-value" id="kpi-ratio-opt">5.10%</div>
+          <div class="kpi-meta">
+            <span>Actual: <strong class="mono-num" id="kpi-ratio-cur">3.33%</strong></span>
+            <span class="tag-pill" id="kpi-ratio-badge">A*/S* = MCU% × AED</span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Gasto Óptimo Dinámico (A* LP)</span>
+          <div class="kpi-value" id="kpi-a-lr">$20,371</div>
+          <div class="kpi-meta">
+            <span>Estático CP: <strong class="mono-num" id="kpi-a-sr">$17,055</strong></span>
+            <span id="kpi-a-delta" class="delta-pos">+103.7% vs actual</span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Beneficio Neto Óptimo (Π* LP)</span>
+          <div class="kpi-value" id="kpi-profit-lr">$79,514</div>
+          <div class="kpi-meta">
+            <span>Actual: <strong class="mono-num" id="kpi-profit-cur">$65,000</strong></span>
+            <span id="kpi-profit-delta" class="delta-pos">+22.3%</span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Zona Plana de Tull (±2% Π*)</span>
+          <div class="kpi-value" id="kpi-flat-range">$12,100 – $32,400</div>
+          <div class="kpi-meta">
+            <span id="kpi-flat-status" class="delta-neg">Fuera de banda</span>
+            <span id="kpi-flat-flex" class="mono-num"></span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- EXECUTIVE DIAGNOSTIC BANNER -->
+    <section aria-label="Diagnóstico ejecutivo">
+      <div class="diagnostic-strip is-under" id="diagnostic-strip">
+        <i data-lucide="alert-circle" class="diagnostic-icon" id="diagnostic-icon" aria-hidden="true" width="20" height="20"></i>
+        <div>
+          <h2 class="diagnostic-title" id="diagnostic-title">Diagnóstico de inversión publicitaria</h2>
+          <p class="diagnostic-body" id="diagnostic-body"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE: PARAMETERS (4 COLS) + CHARTS & AUDIT (8 COLS) -->
+    <main class="workspace-split">
+
+      <!-- LEFT COLUMN: ECONOMIC & ADSTOCK PARAMETERS -->
+      <aside class="controls-stack" aria-label="Panel de parámetros del modelo">
+
+        <!-- 1. ECONOMIC & DEMAND PARAMETERS -->
+        <section class="layer">
+          <div class="section-head">
+            <h2 class="section-title">1. Parámetros Económicos y Demanda</h2>
+            <span class="label-mono" id="currency-badge">USD ($)</span>
+          </div>
+
+          <div class="field-group">
+            <div class="field-row-2">
+              <div class="field">
+                <label for="inp-price">Precio Unitario (P)</label>
+                <input type="number" id="inp-price" class="input-box" step="0.5" min="0.1" oninput="syncFromPriceVC()">
+              </div>
+              <div class="field">
+                <label for="inp-vc">Costo Variable (VC)</label>
+                <input type="number" id="inp-vc" class="input-box" step="0.5" min="0" oninput="syncFromPriceVC()">
+              </div>
+            </div>
+            <p class="field-error" id="err-pvc"></p>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="sld-mcu">Margen Contribución Unitario (MCU %)</label>
+                <span class="label-mono" id="lbl-mcu-unit">($2.50 / ud)</span>
+              </div>
+              <div class="slider-pair">
+                <input type="range" id="sld-mcu" min="1" max="95" step="0.5" oninput="syncFromSliderMCU(this.value)">
+                <input type="number" id="inp-mcu" class="input-box" min="1" max="95" step="0.5" oninput="syncFromInputMCU(this.value)">
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="sld-aed">Elasticidad Publicitaria CP (AED_SR)</label>
+                <span class="label-mono">0 &lt; AED &lt; 1</span>
+              </div>
+              <div class="slider-pair">
+                <input type="range" id="sld-aed" min="0.01" max="0.60" step="0.002" oninput="syncFromSliderAED(this.value)">
+                <input type="number" id="inp-aed" class="input-box" min="0.01" max="0.60" step="0.002" oninput="syncFromInputAED(this.value)">
+              </div>
+              <p class="field-hint">Respuesta porcentual de las ventas ante +1% en gasto publicitario.</p>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field">
+                <label for="inp-s0">Ventas Base (S₀)</label>
+                <input type="number" id="inp-s0" class="input-box" step="1000" min="100" oninput="syncFromBaseInputs()">
+              </div>
+              <div class="field">
+                <label for="inp-a0">Gasto Publicitario Base (A₀)</label>
+                <input type="number" id="inp-a0" class="input-box" step="500" min="1" oninput="syncFromBaseInputs()">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="inp-fc">Costos Fijos Estructurales (FC)</label>
+              <input type="number" id="inp-fc" class="input-box" step="1000" min="0" oninput="syncFromBaseInputs()">
+              <p class="field-hint">Descontados al calcular el beneficio neto final Π = S·MCU% − A − FC.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ADSTOCK / KOYCK CARRYOVER MODULE -->
+        <section class="layer">
+          <div class="section-head">
+            <h2 class="section-title">2. Arrastre Publicitario (Adstock / Koyck)</h2>
+            <span class="label-mono">Gₜ = Aₜ + λ·Gₜ₋₁</span>
+          </div>
+
+          <div class="field-group">
+            <div class="field">
+              <div class="field-label-row">
+                <label for="sld-lambda">Retención de Memoria (λ)</label>
+                <span class="label-mono" id="lbl-lambda-regime">Arrastre Moderado</span>
+              </div>
+              <div class="slider-pair">
+                <input type="range" id="sld-lambda" min="0" max="0.95" step="0.01" oninput="syncFromSliderLambda(this.value)">
+                <input type="number" id="inp-lambda" class="input-box" min="0" max="0.95" step="0.01" oninput="syncFromInputLambda(this.value)">
+              </div>
+              <p class="field-hint">Proporción del recuerdo publicitario que sobrevive al siguiente período (0.00 – 0.95).</p>
+            </div>
+
+            <div class="layer-nested">
+              <div class="adstock-readouts">
+                <div class="mini-stat is-accent">
+                  <div class="label-mono">Vida Media (Half-Life)</div>
+                  <div class="mini-stat-val" id="out-halflife">1.00 per.</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="label-mono">Multiplicador M = 1/(1−λ)</div>
+                  <div class="mini-stat-val" id="out-multiplier">1.54×</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="label-mono">AED Largo Plazo (Koyck)</div>
+                  <div class="mini-stat-val" id="out-aed-lr">0.314</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="label-mono">Escala Óptima M^(ε/(1−ε))</div>
+                  <div class="mini-stat-val" id="out-scale-factor">1.12×</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DORFMAN-STEINER INVARIANCE PROOF -->
+            <div class="invariance-box">
+              <div class="field-label-row">
+                <span class="label-mono" style="color: var(--on-surface); font-weight: 600;">Teorema de Invarianza de Dorfman–Steiner</span>
+                <span class="tag-pill" id="inv-ratio-pill">5.10% = 5.10%</span>
+              </div>
+              <p class="field-hint" style="line-height: 1.45;">
+                Al elevar λ, el stock acumulado G_ss = M·A desplaza la curva de ventas. Tanto <strong>A*</strong> como <strong>S*</strong> crecen en la misma proporción M^(ε/(1−ε)), manteniendo el ratio óptimo <strong>A*/S* constante</strong>.
+              </p>
+
+              <div class="invariance-bars">
+                <div class="inv-row">
+                  <div class="inv-row-head">
+                    <span>Gasto Óptimo A* (CP vs. LP)</span>
+                    <span id="inv-a-compare">$17,055 → $19,048</span>
+                  </div>
+                  <div class="inv-track">
+                    <div class="inv-fill-lr" id="bar-a-lr" style="width: 100%;"></div>
+                  </div>
+                  <div class="inv-track" style="height: 6px;">
+                    <div class="inv-fill-sr" id="bar-a-sr" style="width: 80%;"></div>
+                  </div>
+                </div>
+
+                <div class="inv-row">
+                  <div class="inv-row-head">
+                    <span>Ventas Óptimas S* (CP vs. LP)</span>
+                    <span id="inv-s-compare">$334,507 → $373,490</span>
+                  </div>
+                  <div class="inv-track">
+                    <div class="inv-fill-lr" id="bar-s-lr" style="width: 100%;"></div>
+                  </div>
+                  <div class="inv-track" style="height: 6px;">
+                    <div class="inv-fill-sr" id="bar-s-sr" style="width: 80%;"></div>
+                  </div>
+                </div>
+
+                <div class="inv-row">
+                  <div class="inv-row-head">
+                    <span>Ratio Óptimo A*/S* (CP vs. LP)</span>
+                    <span id="inv-r-compare">5.10% vs. 5.10% (Δ 0.00 pp)</span>
+                  </div>
+                  <div class="inv-track">
+                    <div class="inv-fill-ratio" id="bar-r-const" style="width: 25%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- RIGHT COLUMN: CHART 1 & AUDIT TABLE -->
+      <div class="visuals-stack">
+
+        <!-- CHART 1: NET PROFIT CURVE & TULL FLAT-MAXIMUM -->
+        <section class="chart-panel" aria-label="Curva de beneficio neto y principio del máximo plano">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Curva de Beneficio Neto y Principio del Máximo Plano de Tull (±2%)</h2>
+              <p class="field-hint" id="chart1-sub">Comparación entre equilibrio estático (λ = 0) y equilibrio dinámico estacionario con Adstock</p>
+            </div>
+            <div class="chart-legend-row">
+              <span class="swatch-item"><span class="swatch swatch-1"></span>Beneficio Dinámico (LP)</span>
+              <span class="swatch-item"><span class="swatch swatch-ctx"></span>Beneficio Estático (CP)</span>
+              <span class="swatch-item"><span class="swatch swatch-band"></span>Zona Plana ±2% (Tull)</span>
+              <span class="swatch-item"><span class="swatch swatch-3"></span>Gasto Actual (A₀)</span>
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-profit" aria-label="Gráfico de curva de beneficio neto respecto al gasto publicitario"></canvas>
+          </div>
+
+          <div class="formula-bar">
+            <span id="formula-ds">A*/S* = MCU% × AED_SR = 25.0% × 0.204 = 5.10%</span>
+            <span id="formula-flat">Banda ±2% sobre Π*: [$11,900, $32,100]</span>
+          </div>
+        </section>
+
+        <!-- 5. FINANCIAL AUDIT TABLE -->
+        <section class="chart-panel" aria-label="Tabla de auditoría financiera">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Auditoría Financiera y Diagnóstico Comparativo</h2>
+              <p class="field-hint">Evaluación integral: situación actual vs. óptimo estático (CP) vs. óptimo dinámico estacionario (LP)</p>
+            </div>
+            <span class="label-mono" id="audit-scenario-tag">ESCENARIO: MCS ASSOCIATES</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Indicador Financiero / Métrico</th>
+                  <th>Estado Actual (A₀)</th>
+                  <th>Óptimo Estático (CP)</th>
+                  <th>Óptimo Dinámico (LP)</th>
+                  <th>Brecha LP vs. Actual</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 3 & 4. TIME-SERIES PACING SIMULATOR & CHART 2 -->
+    <section class="pacing-section" aria-label="Simulador de patrones de pauta en el tiempo">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Módulo Dinámico Temporal · Koyck / Broadbent</p>
+          <h2 class="section-title">3. Simulador de Patrones de Pauta en el Tiempo (Flighting vs. Drip)</h2>
+        </div>
+        <div class="view-toggle-group" role="group" aria-label="Modo de visualización de serie temporal">
+          <button type="button" class="view-toggle-btn is-active" id="btn-view-flighting" onclick="setPacingView('flighting')">Pulso (Flighting)</button>
+          <button type="button" class="view-toggle-btn" id="btn-view-drip" onclick="setPacingView('drip')">Uniforme (Drip)</button>
+          <button type="button" class="view-toggle-btn" id="btn-view-compare" onclick="setPacingView('compare')">Comparativa Ventas</button>
+        </div>
+      </div>
+
+      <div class="pacing-controls">
+        <div class="field">
+          <label for="sel-periods">Horizonte de Simulación</label>
+          <select id="sel-periods" class="input-box" onchange="updatePacingSettings()">
+            <option value="12">12 períodos</option>
+            <option value="16">16 períodos</option>
+            <option value="18" selected>18 períodos</option>
+            <option value="24">24 períodos</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sel-timeunit">Unidad Temporal</label>
+          <select id="sel-timeunit" class="input-box" onchange="updatePacingSettings()">
+            <option value="Mes">Meses</option>
+            <option value="Sem">Semanas</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sel-pattern">Patrón de Pulso (Flighting)</label>
+          <select id="sel-pattern" class="input-box" onchange="updatePacingSettings()">
+            <option value="burst_2_2">Cíclico: 2 activos / 2 pausa</option>
+            <option value="burst_1_2">Pulsos intensos: 1 activo / 2 pausa</option>
+            <option value="pause_decay" selected>Lanzamiento + Pausa (Test de decaimiento)</option>
+            <option value="seasonal">Picos estacionales (concentración Q2 y Q4)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sel-budget-ref">Presupuesto Total Equivalente</label>
+          <select id="sel-budget-ref" class="input-box" onchange="updatePacingSettings()">
+            <option value="a_lr" selected>Óptimo Dinámico (N × A* LP)</option>
+            <option value="a_sr">Óptimo Corto Plazo (N × A* CP)</option>
+            <option value="a_0">Presupuesto Base Actual (N × A₀)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sel-init-stock">Condición Inicial (G₀)</label>
+          <select id="sel-init-stock" class="input-box" onchange="updatePacingSettings()">
+            <option value="cold" selected>Inicio en frío (G₀ = 0, muestra acumulación)</option>
+            <option value="warm">Estado estacionario previo (G₀ = A_drip / (1−λ))</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CHART 2: TIME SERIES -->
+      <div class="chart-panel">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title" id="chart2-title">Dinámica de Gasto en Pauta (Aₜ), Adstock Acumulado (Gₜ) y Ventas (Sₜ)</h3>
+            <p class="field-hint" id="chart2-sub">Mismo presupuesto acumulado distribuido en pulsos concentrados vs. inversión uniforme continua</p>
+          </div>
+          <div class="chart-legend-row" id="chart2-legend"></div>
+        </div>
+
+        <div class="chart-canvas-wrap tall">
+          <canvas id="chart-timeseries" aria-label="Gráfico de serie temporal de pauta, adstock y ventas"></canvas>
+        </div>
+
+        <div class="formula-bar">
+          <span id="pacing-budget-info">Presupuesto total del horizonte: —</span>
+          <span id="pacing-decay-info">Decaimiento por pausa: —</span>
+        </div>
+      </div>
+
+      <!-- PACING COMPARISON TILES -->
+      <div class="pacing-summary-grid">
+        <article class="kpi-tile">
+          <span class="label-mono">Ventas Acumuladas (Drip vs. Flighting)</span>
+          <div class="kpi-value" id="pace-sales-drip">—</div>
+          <div class="kpi-meta">
+            <span>Flighting: <strong class="mono-num" id="pace-sales-flight">—</strong></span>
+            <span id="pace-sales-diff" class="delta-pos"></span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Beneficio Neto Acumulado (Horizonte N)</span>
+          <div class="kpi-value" id="pace-profit-drip">—</div>
+          <div class="kpi-meta">
+            <span>Flighting: <strong class="mono-num" id="pace-profit-flight">—</strong></span>
+            <span id="pace-profit-diff" class="delta-pos"></span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Pico Máximo de Adstock (Saliencia)</span>
+          <div class="kpi-value" id="pace-peak-flight">—</div>
+          <div class="kpi-meta">
+            <span>Uniforme Drip: <strong class="mono-num" id="pace-peak-drip">—</strong></span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Mínimo en Pausa (Erosión de Memoria)</span>
+          <div class="kpi-value" id="pace-trough-flight">—</div>
+          <div class="kpi-meta">
+            <span id="pace-trough-pct">Retención mínima post-pausa</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SOURCES & METHODOLOGY FOOTER -->
+    <footer class="sources-footer">
+      <div class="label-mono">Referencias Metodológicas y Fuentes del Cuaderno</div>
+      <p style="margin: 0;">
+        Formulación de elasticidad publicitaria constante (AED), Teorema de Dorfman–Steiner (1954) y Principio del Máximo Plano de Tull basados en Farris, Bendle, Pfeifer y Reibstein, <em>Marketing Metrics</em> (4.ª ed., Cap. 10.7, caso MCS Associates, Tabla 10.5).
+        Dinámica de arrastre (Adstock / retardo distribuido de Koyck) y análisis de pulsos (Flighting vs. Drip) integrados sobre el modelo de stock de recuerdo Gₜ = Aₜ + λ·Gₜ₋₁.
+        Casos regionales calibrados a partir de los estados e informes del cuaderno: FANCESA (industria cementera en Bolivia, baja sensibilidad publicitaria y bajo arrastre), CBN / Paceña (cervecera con alto margen de contribución y fuerte memoria cultural) y Procter &amp; Gamble (consumo masivo FMCG con adstock prolongado).
+      </p>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. PRESETS & GLOBAL STATE
+    // =========================================================================
+    const PRESETS = {
+      mcs: {
+        id: `mcs`,
+        name: `MCS Associates`,
+        currency: `$`,
+        price: 10.0,
+        vc: 7.5,
+        aed: 0.204,
+        s0: 300000,
+        a0: 10000,
+        fc: 0,
+        lambda: 0.35,
+        note: `Caso clásico de Farris et al. (Tabla 10.5): venta online de cartuchos de tinta reciclados. Con FC = $0, replica exactamente el beneficio base de $65,000 y óptimo CP de $66,572.`
+      },
+      fancesa: {
+        id: `fancesa`,
+        name: `FANCESA (Cemento SCZ)`,
+        currency: `Bs`,
+        price: 52.0,
+        vc: 32.24,
+        aed: 0.065,
+        s0: 4500000,
+        a0: 180000,
+        fc: 950000,
+        lambda: 0.20,
+        note: `Industria cementera B2B/obra en Santa Cruz: baja elasticidad publicitaria (AED = 0.065) y rápida extinción de pauta (λ = 0.20). El gasto actual de Bs 180,000 excede el óptimo Dorfman–Steiner.`
+      },
+      cbn: {
+        id: `cbn`,
+        name: `CBN / Paceña`,
+        currency: `Bs`,
+        price: 100.0,
+        vc: 38.0,
+        aed: 0.16,
+        s0: 8200000,
+        a0: 520000,
+        fc: 1800000,
+        lambda: 0.78,
+        note: `Cervecería líder con elevado margen de contribución (62%) y profundo arrastre cultural de marca (λ = 0.78, vida media ~2.8 períodos). Alto potencial de expansión óptima.`
+      },
+      pg: {
+        id: `pg`,
+        name: `Procter & Gamble (FMCG)`,
+        currency: `$`,
+        price: 18.0,
+        vc: 7.2,
+        aed: 0.14,
+        s0: 12000000,
+        a0: 720000,
+        fc: 2400000,
+        lambda: 0.85,
+        note: `Portafolio de consumo masivo con adstock prolongado (λ = 0.85, multiplicador 6.67×). La memoria acumulada sostiene las ventas durante pausas tácticas cortas.`
+      }
+    };
+
+    const appState = {
+      presetId: `mcs`,
+      currency: `$`,
+      price: 10.0,
+      vc: 7.5,
+      aed: 0.204,
+      s0: 300000,
+      a0: 10000,
+      fc: 0,
+      lambda: 0.35,
+      periods: 18,
+      timeUnit: `Mes`,
+      pattern: `pause_decay`,
+      budgetRef: `a_lr`,
+      initStock: `cold`,
+      pacingView: `flighting`
+    };
+
+    let profitChart = null;
+    let timeChart = null;
+    let saveTimer = null;
+
+    // =========================================================================
+    // 2. TOKEN & FORMATTING HELPERS
+    // =========================================================================
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtMoney(val, currency) {
+      const c = currency || appState.currency || `$`;
+      const abs = Math.abs(val);
+      const sign = val < 0 ? `-` : ``;
+      const formatted = abs.toLocaleString(`es-BO`, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      });
+      return c === `Bs` ? `${sign}Bs ${formatted}` : `${sign}${c}${formatted}`;
+    }
+
+    function fmtPct(val, decimals) {
+      const d = typeof decimals === `number` ? decimals : 2;
+      return `${(val * 100).toFixed(d)}%`;
+    }
+
+    function fmtNum(val, decimals) {
+      const d = typeof decimals === `number` ? decimals : 2;
+      return Number(val).toLocaleString(`es-BO`, {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    }
+
+    // =========================================================================
+    // 3. ECONOMETRIC ENGINE (DORFMAN-STEINER + TULL + ADSTOCK)
+    // =========================================================================
+    function computeModel(st) {
+      const P = Math.max(0.1, Number(st.price) || 10);
+      const VC = Math.max(0, Math.min(P * 0.99, Number(st.vc) || 0));
+      const mcu = Math.max(0.01, (P - VC) / P);
+      const aed = Math.max(0.01, Math.min(0.60, Number(st.aed) || 0.01));
+      const s0 = Math.max(100, Number(st.s0) || 1000);
+      const a0 = Math.max(1, Number(st.a0) || 100);
+      const fc = Math.max(0, Number(st.fc) || 0);
+      const lam = Math.max(0, Math.min(0.95, Number(st.lambda) || 0));
+
+      // Optimal ratio A*/S* (Invariant under stock-scale Adstock)
+      const optRatio = mcu * aed;
+
+      // Short-Run Optimum (lambda = 0)
+      const baseTermSR = optRatio * s0 * Math.pow(a0, -aed);
+      const aOptSR = Math.pow(baseTermSR, 1 / (1 - aed));
+      const sOptSR = s0 * Math.pow(aOptSR / a0, aed);
+      const contribSR = sOptSR * mcu;
+      const mktMarginSR = contribSR - aOptSR;
+      const profitOptSR = mktMarginSR - fc;
+
+      // Current Baseline (evaluated at A0 under current steady-state lambda vs pure baseline)
+      // Note: S0 is the baseline demand at A0 with lambda=0; with carryover lam, G_ss0 = A0 * M
+      const mult = 1 / (1 - lam);
+      const halfLife = lam > 0 ? (-Math.log(2) / Math.log(lam)) : 0;
+      const aedLR_koyck = aed * mult;
+      const scaleFactor = Math.pow(mult, aed / (1 - aed));
+
+      // Long-Run Steady-State Optimum (with Adstock M = 1/(1-lambda))
+      const aOptLR = aOptSR * scaleFactor;
+      const sOptLR = sOptSR * scaleFactor;
+      const contribLR = sOptLR * mcu;
+      const mktMarginLR = contribLR - aOptLR;
+      const profitOptLR = mktMarginLR - fc;
+      const gOptLR = aOptLR * mult;
+
+      // Current State evaluated at A0 (pure baseline S0 at SR, and S0 * M^aed at LR steady-state?
+      // Wait: for MCS textbook fidelity, Current Profit must show S0*mcu - A0 - FC ($65,000)!)
+      const sCur = s0;
+      const contribCur = sCur * mcu;
+      const mktMarginCur = contribCur - a0;
+      const profitCur = mktMarginCur - fc;
+      const ratioCur = a0 / sCur;
+      const gCur = a0 * mult;
+
+      // Flat-Maximum Principle of Tull (+-2% around optimal profit)
+      // Reference operating profit (before fixed costs) or net profit if positive
+      function evalDynamicProfit(A) {
+        if (A <= 0) return -fc;
+        const S = s0 * Math.pow(mult, aed) * Math.pow(A / a0, aed);
+        return S * mcu - A - fc;
+      }
+
+      const refThreshold = profitOptLR > 0
+        ? profitOptLR * 0.98
+        : profitOptLR - 0.02 * Math.abs(mktMarginLR);
+
+      // Binary search left [1e-3, aOptLR] and right [aOptLR, aOptLR * 12]
+      let lo = 0.01;
+      let hi = aOptLR;
+      for (let i = 0; i < 48; i++) {
+        const mid = (lo + hi) / 2;
+        if (evalDynamicProfit(mid) >= refThreshold) {
+          hi = mid;
+        } else {
+          lo = mid;
+        }
+      }
+      const flatMin = hi;
+
+      lo = aOptLR;
+      hi = Math.max(aOptLR * 15, a0 * 5);
+      for (let i = 0; i < 48; i++) {
+        const mid = (lo + hi) / 2;
+        if (evalDynamicProfit(mid) >= refThreshold) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      const flatMax = lo;
+
+      return {
+        P, VC, mcu, aed, s0, a0, fc, lam,
+        mult, halfLife, aedLR_koyck, scaleFactor,
+        optRatio, ratioCur,
+        aOptSR, sOptSR, contribSR, mktMarginSR, profitOptSR,
+        aOptLR, sOptLR, contribLR, mktMarginLR, profitOptLR, gOptLR,
+        sCur, contribCur, mktMarginCur, profitCur, gCur,
+        flatMin, flatMax, refThreshold,
+        evalDynamicProfit
+      };
+    }
+
+    function computeTimeSeries(st, m) {
+      const N = Number(st.periods) || 18;
+      let basePerPeriod = m.aOptLR;
+      if (st.budgetRef === `a_sr`) basePerPeriod = m.aOptSR;
+      else if (st.budgetRef === `a_0`) basePerPeriod = m.a0;
+
+      const totalBudget = basePerPeriod * N;
+      const spendDrip = Array(N).fill(basePerPeriod);
+
+      // Build Flighting weights
+      const weights = Array(N).fill(0);
+      for (let i = 0; i < N; i++) {
+        if (st.pattern === `burst_2_2`) {
+          weights[i] = (i % 4 < 2) ? 1 : 0;
+        } else if (st.pattern === `burst_1_2`) {
+          weights[i] = (i % 3 === 0) ? 1 : 0;
+        } else if (st.pattern === `pause_decay`) {
+          // Active in first half (or first 40%), paused afterwards to clearly show Adstock decay
+          const cutoff = Math.max(3, Math.floor(N * 0.45));
+          weights[i] = i < cutoff ? 1 : 0;
+        } else if (st.pattern === `seasonal`) {
+          // Two major campaign bursts around Q2 and Q4
+          const p = i / N;
+          weights[i] = ((p >= 0.15 && p <= 0.35) || (p >= 0.65 && p <= 0.85)) ? 1 : 0;
+        }
+      }
+
+      const sumW = weights.reduce((acc, w) => acc + w, 0) || 1;
+      const spendFlight = weights.map(w => (w / sumW) * totalBudget);
+
+      function simulateStrategy(spendArr) {
+        const adstock = [];
+        const sales = [];
+        const profit = [];
+        let gPrev = st.initStock === `warm` ? (basePerPeriod / (1 - m.lam)) : 0;
+
+        for (let t = 0; t < N; t++) {
+          const gCurr = spendArr[t] + m.lam * gPrev;
+          const sCurr = gCurr > 0 ? m.s0 * Math.pow(gCurr / m.a0, m.aed) : 0;
+          const pCurr = sCurr * m.mcu - spendArr[t] - m.fc;
+          adstock.push(gCurr);
+          sales.push(sCurr);
+          profit.push(pCurr);
+          gPrev = gCurr;
+        }
+
+        const totalSales = sales.reduce((a, b) => a + b, 0);
+        const totalProfit = profit.reduce((a, b) => a + b, 0);
+        const peakAdstock = Math.max(...adstock);
+        // Find minimum Adstock after first positive spend
+        const firstActiveIdx = spendArr.findIndex(v => v > 0);
+        const postSpendAdstock = firstActiveIdx >= 0 ? adstock.slice(firstActiveIdx) : adstock;
+        const troughAdstock = Math.min(...postSpendAdstock);
+
+        return {
+          spend: spendArr,
+          adstock,
+          sales,
+          profit,
+          totalSales,
+          totalProfit,
+          peakAdstock,
+          troughAdstock
+        };
+      }
+
+      const drip = simulateStrategy(spendDrip);
+      const flight = simulateStrategy(spendFlight);
+
+      const labels = Array.from({ length: N }, (_, i) => `${st.timeUnit} ${i + 1}`);
+
+      return { N, totalBudget, basePerPeriod, labels, drip, flight };
+    }
+
+    // =========================================================================
+    // 4. DOM RENDERING & CHARTS
+    // =========================================================================
+    function renderAll() {
+      const m = computeModel(appState);
+      const ts = computeTimeSeries(appState, m);
+      const c = appState.currency;
+
+      // Currency badge & MCU unit helper
+      const curBadge = document.getElementById(`currency-badge`);
+      if (curBadge) curBadge.textContent = c === `Bs` ? `BOLIVIANOS (Bs)` : `DÓLARES (USD $)`;
+
+      const lblMcuUnit = document.getElementById(`lbl-mcu-unit`);
+      if (lblMcuUnit) lblMcuUnit.textContent = `(${fmtMoney(m.P - m.VC, c)} / ud)`;
+
+      // KPI 1: Optimal Ratio
+      const kpiRatioOpt = document.getElementById(`kpi-ratio-opt`);
+      const kpiRatioCur = document.getElementById(`kpi-ratio-cur`);
+      if (kpiRatioOpt) kpiRatioOpt.textContent = fmtPct(m.optRatio, 2);
+      if (kpiRatioCur) kpiRatioCur.textContent = fmtPct(m.ratioCur, 2);
+
+      // KPI 2: Optimal Dynamic Spend
+      const kpiALR = document.getElementById(`kpi-a-lr`);
+      const kpiASR = document.getElementById(`kpi-a-sr`);
+      const kpiADelta = document.getElementById(`kpi-a-delta`);
+      if (kpiALR) kpiALR.textContent = fmtMoney(m.aOptLR, c);
+      if (kpiASR) kpiASR.textContent = fmtMoney(m.aOptSR, c);
+      if (kpiADelta) {
+        const diffA = (m.aOptLR - m.a0) / m.a0;
+        kpiADelta.textContent = `${diffA >= 0 ? `+` : ``}${fmtPct(diffA, 1)} vs actual`;
+        kpiADelta.className = diffA >= 0 ? `delta-pos` : `delta-neg`;
+      }
+
+      // KPI 3: Optimal Profit
+      const kpiProfitLR = document.getElementById(`kpi-profit-lr`);
+      const kpiProfitCur = document.getElementById(`kpi-profit-cur`);
+      const kpiProfitDelta = document.getElementById(`kpi-profit-delta`);
+      if (kpiProfitLR) kpiProfitLR.textContent = fmtMoney(m.profitOptLR, c);
+      if (kpiProfitCur) kpiProfitCur.textContent = fmtMoney(m.profitCur, c);
+      if (kpiProfitDelta) {
+        const denom = Math.abs(m.profitCur) > 1 ? Math.abs(m.profitCur) : 1;
+        const diffP = (m.profitOptLR - m.profitCur) / denom;
+        kpiProfitDelta.textContent = `${diffP >= 0 ? `+` : ``}${fmtPct(diffP, 1)} potencial`;
+        kpiProfitDelta.className = diffP >= 0 ? `delta-pos` : `delta-neg`;
+      }
+
+      // KPI 4: Tull Flat-Maximum Band
+      const kpiFlatRange = document.getElementById(`kpi-flat-range`);
+      const kpiFlatStatus = document.getElementById(`kpi-flat-status`);
+      const kpiFlatFlex = document.getElementById(`kpi-flat-flex`);
+      const insideFlat = m.a0 >= m.flatMin && m.a0 <= m.flatMax;
+      if (kpiFlatRange) kpiFlatRange.textContent = `${fmtMoney(m.flatMin, c)} – ${fmtMoney(m.flatMax, c)}`;
+      if (kpiFlatStatus) {
+        kpiFlatStatus.textContent = insideFlat ? `Gasto A₀ dentro de banda` : `Gasto A₀ fuera de banda`;
+        kpiFlatStatus.className = insideFlat ? `delta-pos` : `delta-neg`;
+      }
+      if (kpiFlatFlex) {
+        const widthRatio = (m.flatMax - m.flatMin) / m.aOptLR;
+        kpiFlatFlex.textContent = `Amplitud ±${fmtNum(widthRatio * 50, 0)}%`;
+      }
+
+      // Diagnostic Banner
+      renderDiagnostic(m, insideFlat, c);
+
+      // Adstock Module Readouts
+      const lblLamRegime = document.getElementById(`lbl-lambda-regime`);
+      if (lblLamRegime) {
+        if (m.lam === 0) lblLamRegime.textContent = `Sin arrastre (Estático)`;
+        else if (m.lam < 0.35) lblLamRegime.textContent = `Arrastre Bajo`;
+        else if (m.lam < 0.70) lblLamRegime.textContent = `Arrastre Moderado`;
+        else lblLamRegime.textContent = `Arrastre Prolongado`;
+      }
+
+      const outHL = document.getElementById(`out-halflife`);
+      const outMult = document.getElementById(`out-multiplier`);
+      const outAedLR = document.getElementById(`out-aed-lr`);
+      const outScale = document.getElementById(`out-scale-factor`);
+      if (outHL) outHL.textContent = m.lam === 0 ? `0.00 per.` : `${fmtNum(m.halfLife, 2)} per.`;
+      if (outMult) outMult.textContent = `${fmtNum(m.mult, 2)}×`;
+      if (outAedLR) outAedLR.textContent = fmtNum(m.aedLR_koyck, 3);
+      if (outScale) outScale.textContent = `${fmtNum(m.scaleFactor, 2)}×`;
+
+      // Invariance Theorem Visual Bars
+      const invRatioPill = document.getElementById(`inv-ratio-pill`);
+      const invACmp = document.getElementById(`inv-a-compare`);
+      const invSCmp = document.getElementById(`inv-s-compare`);
+      const invRCmp = document.getElementById(`inv-r-compare`);
+      const barALR = document.getElementById(`bar-a-lr`);
+      const barASR = document.getElementById(`bar-a-sr`);
+      const barSLR = document.getElementById(`bar-s-lr`);
+      const barSSR = document.getElementById(`bar-s-sr`);
+      const barR = document.getElementById(`bar-r-const`);
+
+      const pctSR = Math.min(100, (1 / m.scaleFactor) * 100);
+      if (invRatioPill) invRatioPill.textContent = `${fmtPct(m.optRatio, 2)} = ${fmtPct(m.optRatio, 2)}`;
+      if (invACmp) invACmp.textContent = `${fmtMoney(m.aOptSR, c)} → ${fmtMoney(m.aOptLR, c)}`;
+      if (invSCmp) invSCmp.textContent = `${fmtMoney(m.sOptSR, c)} → ${fmtMoney(m.sOptLR, c)}`;
+      if (invRCmp) invRCmp.textContent = `${fmtPct(m.optRatio, 2)} vs. ${fmtPct(m.optRatio, 2)} (Δ 0.00 pp)`;
+      if (barALR) barALR.style.width = `100%`;
+      if (barASR) barASR.style.width = `${pctSR.toFixed(1)}%`;
+      if (barSLR) barSLR.style.width = `100%`;
+      if (barSSR) barSSR.style.width = `${pctSR.toFixed(1)}%`;
+      if (barR) barR.style.width = `${Math.min(100, m.optRatio * 400).toFixed(1)}%`;
+
+      // Formula bars below Chart 1
+      const fDS = document.getElementById(`formula-ds`);
+      const fFlat = document.getElementById(`formula-flat`);
+      if (fDS) {
+        fDS.textContent = `A*/S* = ${fmtNum(m.mcu * 100, 1)}% × ${fmtNum(m.aed, 3)} = ${fmtPct(m.optRatio, 2)}`;
+      }
+      if (fFlat) {
+        fFlat.textContent = `Banda ±2% de Tull sobre Π* LP: [${fmtMoney(m.flatMin, c)}, ${fmtMoney(m.flatMax, c)}]`;
+      }
+
+      // Render Audit Table
+      renderAuditTable(m, c);
+
+      // Render Charts
+      renderProfitChart(m, c);
+      renderTimeSeriesChart(m, ts, c);
+      renderPacingSummary(ts, c);
+    }
+
+    function renderDiagnostic(m, insideFlat, c) {
+      const strip = document.getElementById(`diagnostic-strip`);
+      const title = document.getElementById(`diagnostic-title`);
+      const body = document.getElementById(`diagnostic-body`);
+      const icon = document.getElementById(`diagnostic-icon`);
+      if (!strip || !title || !body) return;
+
+      const diffPct = (m.aOptLR - m.a0) / m.a0;
+      const ratioGapPP = (m.optRatio - m.ratioCur) * 100;
+
+      strip.classList.remove(`is-under`, `is-over`, `is-optimal`);
+
+      if (Math.abs(diffPct) <= 0.05) {
+        strip.classList.add(`is-optimal`);
+        title.textContent = `Equilibrio Óptimo Alcanzado (${fmtPct(m.ratioCur, 2)} vs. ${fmtPct(m.optRatio, 2)})`;
+        body.textContent = `El gasto publicitario actual (${fmtMoney(m.a0, c)}) está prácticamente alineado con el óptimo dinámico de Dorfman–Steiner (${fmtMoney(m.aOptLR, c)}). El margen de mejora en beneficio neto es inferior al 0.1%.`;
+        if (icon) icon.setAttribute(`data-lucide`, `check-circle-2`);
+      } else if (m.a0 < m.aOptLR) {
+        strip.classList.add(`is-under`);
+        const zoneMsg = insideFlat
+          ? `Aunque se ubica dentro de la zona plana de Tull (±2%), aumentar la pauta hacia ${fmtMoney(m.aOptLR, c)} (+${fmtPct(diffPct, 1)}) captura ${fmtMoney(m.profitOptLR - m.profitCur, c)} adicionales en beneficio neto.`
+          : `Alerta de Subinversión: el gasto actual está por debajo del límite inferior de la zona plana (${fmtMoney(m.flatMin, c)}). Subir el ratio publicidad/ventas en +${fmtNum(ratioGapPP, 2)} pp desbloquea ${fmtMoney(m.profitOptLR - m.profitCur, c)} en beneficio neto.`;
+        title.textContent = `Subinversión Publicitaria Detectada (${fmtPct(m.ratioCur, 2)} actual vs. ${fmtPct(m.optRatio, 2)} óptimo)`;
+        body.textContent = zoneMsg;
+        if (icon) icon.setAttribute(`data-lucide`, `trending-up`);
+      } else {
+        strip.classList.add(`is-over`);
+        const zoneMsg = insideFlat
+          ? `El presupuesto excede el óptimo teórico (${fmtMoney(m.aOptLR, c)}), pero permanece dentro del máximo plano de Tull (±2%). Reducir hacia ${fmtMoney(m.aOptLR, c)} libera flujo de caja sin sacrificar ventas rentables.`
+          : `Alerta de Sobreinversión: el gasto actual (${fmtMoney(m.a0, c)}) supera el techo de la zona plana (${fmtMoney(m.flatMax, c)}), operando en zona de rendimientos decrecientes severos. Recortar el ratio en ${fmtNum(ratioGapPP, 2)} pp mejora el beneficio neto.`;
+        title.textContent = `Sobreinversión Publicitaria Detectada (${fmtPct(m.ratioCur, 2)} actual vs. ${fmtPct(m.optRatio, 2)} óptimo)`;
+        body.textContent = zoneMsg;
+        if (icon) icon.setAttribute(`data-lucide`, `alert-triangle`);
+      }
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    function renderAuditTable(m, c) {
+      const tbody = document.getElementById(`audit-tbody`);
+      const tag = document.getElementById(`audit-scenario-tag`);
+      if (!tbody) return;
+
+      const presetName = PRESETS[appState.presetId] ? PRESETS[appState.presetId].name.toUpperCase() : `PERSONALIZADO`;
+      if (tag) tag.textContent = `ESCENARIO: ${presetName}`;
+
+      const roasCur = m.sCur / m.a0;
+      const roasSR = m.sOptSR / m.aOptSR;
+      const roasLR = m.sOptLR / m.aOptLR;
+
+      const roiCur = (m.mktMarginCur) / m.a0;
+      const roiSR = (m.mktMarginSR) / m.aOptSR;
+      const roiLR = (m.mktMarginLR) / m.aOptLR;
+
+      const rows = [
+        {
+          label: `Gasto Publicitario (A)`,
+          cur: fmtMoney(m.a0, c),
+          sr: fmtMoney(m.aOptSR, c),
+          lr: fmtMoney(m.aOptLR, c),
+          gap: `${m.aOptLR - m.a0 >= 0 ? `+` : ``}${fmtMoney(m.aOptLR - m.a0, c)}`,
+          gapCls: m.aOptLR >= m.a0 ? `delta-neutral` : `delta-neg`
+        },
+        {
+          label: `Ratio Publicidad / Ventas (A/S) — Invarianza`,
+          cur: fmtPct(m.ratioCur, 2),
+          sr: fmtPct(m.optRatio, 2),
+          lr: fmtPct(m.optRatio, 2),
+          gap: `${(m.optRatio - m.ratioCur) >= 0 ? `+` : ``}${fmtNum((m.optRatio - m.ratioCur) * 100, 2)} pp`,
+          gapCls: `delta-neutral`,
+          highlight: true
+        },
+        {
+          label: `Adstock Estacionario (G_ss = M·A)`,
+          cur: fmtMoney(m.gCur, c),
+          sr: fmtMoney(m.aOptSR, c),
+          lr: fmtMoney(m.gOptLR, c),
+          gap: `+${fmtPct((m.gOptLR - m.gCur) / m.gCur, 1)}`,
+          gapCls: `delta-pos`
+        },
+        {
+          label: `Ventas Esperadas (S)`,
+          cur: fmtMoney(m.sCur, c),
+          sr: fmtMoney(m.sOptSR, c),
+          lr: fmtMoney(m.sOptLR, c),
+          gap: `${m.sOptLR - m.sCur >= 0 ? `+` : ``}${fmtMoney(m.sOptLR - m.sCur, c)}`,
+          gapCls: m.sOptLR >= m.sCur ? `delta-pos` : `delta-neg`
+        },
+        {
+          label: `Contribución Bruta (S × MCU%)`,
+          cur: fmtMoney(m.contribCur, c),
+          sr: fmtMoney(m.contribSR, c),
+          lr: fmtMoney(m.contribLR, c),
+          gap: `${m.contribLR - m.contribCur >= 0 ? `+` : ``}${fmtMoney(m.contribLR - m.contribCur, c)}`,
+          gapCls: m.contribLR >= m.contribCur ? `delta-pos` : `delta-neg`
+        },
+        {
+          label: `Margen Neto de Pauta (Contribución − A)`,
+          cur: fmtMoney(m.mktMarginCur, c),
+          sr: fmtMoney(m.mktMarginSR, c),
+          lr: fmtMoney(m.mktMarginLR, c),
+          gap: `${m.mktMarginLR - m.mktMarginCur >= 0 ? `+` : ``}${fmtMoney(m.mktMarginLR - m.mktMarginCur, c)}`,
+          gapCls: m.mktMarginLR >= m.mktMarginCur ? `delta-pos` : `delta-neg`
+        },
+        {
+          label: `Beneficio Neto Final (Π = Margen − FC)`,
+          cur: fmtMoney(m.profitCur, c),
+          sr: fmtMoney(m.profitOptSR, c),
+          lr: fmtMoney(m.profitOptLR, c),
+          gap: `${m.profitOptLR - m.profitCur >= 0 ? `+` : ``}${fmtMoney(m.profitOptLR - m.profitCur, c)}`,
+          gapCls: m.profitOptLR >= m.profitCur ? `delta-pos` : `delta-neg`,
+          highlight: true
+        },
+        {
+          label: `ROAS Bruto (S / A) · ROI Neto sobre Pauta`,
+          cur: `${fmtNum(roasCur, 2)}× · ${fmtPct(roiCur, 0)}`,
+          sr: `${fmtNum(roasSR, 2)}× · ${fmtPct(roiSR, 0)}`,
+          lr: `${fmtNum(roasLR, 2)}× · ${fmtPct(roiLR, 0)}`,
+          gap: `Equilibrio marginal = 1.00`,
+          gapCls: `label-mono`
+        }
+      ];
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="${r.highlight ? `row-highlight` : ``}">
+          <td>${r.label}</td>
+          <td>${r.cur}</td>
+          <td>${r.sr}</td>
+          <td>${r.lr}</td>
+          <td class="${r.gapCls}">${r.gap}</td>
+        </tr>
+      `).join(``);
+    }
+
+    function renderProfitChart(m, c) {
+      const canvas = document.getElementById(`chart-profit`);
+      if (!canvas) return;
+      const ctx = canvas.getContext(`2d`);
+
+      const maxX = Math.max(m.aOptLR * 2.1, m.a0 * 1.6, m.flatMax * 1.25);
+      const minX = Math.max(1, maxX * 0.02);
+      const steps = 70;
+
+      const xVals = [];
+      const yLR = [];
+      const ySR = [];
+
+      for (let i = 0; i <= steps; i++) {
+        const a = minX + ((maxX - minX) * i) / steps;
+        xVals.push(a);
+        yLR.push(m.evalDynamicProfit(a));
+        const sSR = m.s0 * Math.pow(a / m.a0, m.aed);
+        ySR.push(sSR * m.mcu - a - m.fc);
+      }
+
+      const dataLR = xVals.map((x, idx) => ({ x, y: yLR[idx] }));
+      const dataSR = xVals.map((x, idx) => ({ x, y: ySR[idx] }));
+
+      const ptCur = [{ x: m.a0, y: m.evalDynamicProfit(m.a0) }];
+      const ptSR = [{ x: m.aOptSR, y: m.profitOptSR }];
+      const ptLR = [{ x: m.aOptLR, y: m.profitOptLR }];
+
+      const cPrimary = getToken(`--data-1`);
+      const cContext = getToken(`--data-context`);
+      const cGreen = getToken(`--data-3`);
+      const cPurple = getToken(`--data-2`);
+      const cGrid = getToken(`--outline-variant`);
+      const cText = getToken(`--on-surface-variant`);
+      const cInk = getToken(`--on-surface`);
+      const cBg = getToken(`--background`);
+      const cBand = getToken(`--data-flat-band`);
+      const cBandBorder = getToken(`--data-flat-border`);
+
+      // Custom plugin to draw Tull Flat-Maximum shaded zone & vertical guides
+      const flatMaxPlugin = {
+        id: `tullFlatMax`,
+        beforeDatasetsDraw(chart) {
+          const { ctx: g, chartArea, scales } = chart;
+          if (!chartArea || !scales.x || !scales.y) return;
+          const xLeft = Math.max(chartArea.left, scales.x.getPixelForValue(m.flatMin));
+          const xRight = Math.min(chartArea.right, scales.x.getPixelForValue(m.flatMax));
+          const yThresh = scales.y.getPixelForValue(m.refThreshold);
+
+          g.save();
+          if (xRight > xLeft) {
+            g.fillStyle = cBand;
+            g.fillRect(xLeft, chartArea.top, xRight - xLeft, chartArea.bottom - chartArea.top);
+
+            g.strokeStyle = cBandBorder;
+            g.lineWidth = 1;
+            g.setLineDash([4, 4]);
+            g.beginPath();
+            g.moveTo(xLeft, chartArea.top);
+            g.lineTo(xLeft, chartArea.bottom);
+            g.moveTo(xRight, chartArea.top);
+            g.lineTo(xRight, chartArea.bottom);
+            g.stroke();
+          }
+
+          if (yThresh >= chartArea.top && yThresh <= chartArea.bottom) {
+            g.strokeStyle = cBandBorder;
+            g.lineWidth = 1;
+            g.setLineDash([3, 3]);
+            g.beginPath();
+            g.moveTo(chartArea.left, yThresh);
+            g.lineTo(chartArea.right, yThresh);
+            g.stroke();
+          }
+
+          g.fillStyle = cPrimary;
+          g.font = `500 11px "IBM Plex Mono", monospace`;
+          const labelX = Math.min(chartArea.right - 135, Math.max(chartArea.left + 8, (xLeft + xRight) / 2 - 58));
+          g.fillText(`ZONA PLANA ±2%`, labelX, chartArea.top + 16);
+          g.restore();
+        }
+      };
+
+      if (profitChart) {
+        profitChart.destroy();
+      }
+
+      profitChart = new Chart(ctx, {
+        type: `scatter`,
+        data: {
+          datasets: [
+            {
+              label: `Beneficio Dinámico (LP)`,
+              data: dataLR,
+              showLine: true,
+              borderColor: cPrimary,
+              backgroundColor: cPrimary,
+              borderWidth: 2.5,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.25,
+              order: 2
+            },
+            {
+              label: `Beneficio Estático (CP, λ=0)`,
+              data: dataSR,
+              showLine: true,
+              borderColor: cContext,
+              backgroundColor: cContext,
+              borderWidth: 1.75,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              pointHoverRadius: 3,
+              tension: 0.25,
+              order: 3
+            },
+            {
+              label: `Estado Actual (A₀)`,
+              data: ptCur,
+              backgroundColor: cGreen,
+              borderColor: cBg,
+              borderWidth: 2,
+              pointRadius: 7,
+              pointHoverRadius: 9,
+              order: 1
+            },
+            {
+              label: `Óptimo CP (A* SR)`,
+              data: ptSR,
+              backgroundColor: cPurple,
+              borderColor: cBg,
+              borderWidth: 2,
+              pointRadius: 6,
+              pointHoverRadius: 8,
+              order: 1
+            },
+            {
+              label: `Óptimo Dinámico (A* LP)`,
+              data: ptLR,
+              backgroundColor: cPrimary,
+              borderColor: cBg,
+              borderWidth: 2,
+              pointRadius: 7,
+              pointHoverRadius: 9,
+              order: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: `nearest`,
+            intersect: false
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: cBg,
+              titleColor: cInk,
+              bodyColor: cInk,
+              borderColor: cGrid,
+              borderWidth: 1,
+              cornerRadius: 0,
+              padding: 10,
+              titleFont: { family: `IBM Plex Mono`, size: 12, weight: `600` },
+              bodyFont: { family: `IBM Plex Mono`, size: 12 },
+              callbacks: {
+                title(items) {
+                  if (!items.length) return ``;
+                  return `Gasto A = ${fmtMoney(items[0].parsed.x, c)}`;
+                },
+                label(item) {
+                  return `${item.dataset.label}: ${fmtMoney(item.parsed.y, c)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: `linear`,
+              min: 0,
+              max: maxX,
+              title: {
+                display: true,
+                text: `Gasto Publicitario (${c})`,
+                color: cText,
+                font: { family: `IBM Plex Mono`, size: 11 }
+              },
+              grid: { color: cGrid },
+              ticks: {
+                color: cText,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: v => fmtMoney(v, c)
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: `Beneficio Neto Π (${c})`,
+                color: cText,
+                font: { family: `IBM Plex Mono`, size: 11 }
+              },
+              grid: { color: cGrid },
+              ticks: {
+                color: cText,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: v => fmtMoney(v, c)
+              }
+            }
+          }
+        },
+        plugins: [flatMaxPlugin]
+      });
+    }
+
+    function renderTimeSeriesChart(m, ts, c) {
+      const canvas = document.getElementById(`chart-timeseries`);
+      const legendEl = document.getElementById(`chart2-legend`);
+      const budgetInfo = document.getElementById(`pacing-budget-info`);
+      const decayInfo = document.getElementById(`pacing-decay-info`);
+      if (!canvas) return;
+
+      const ctx = canvas.getContext(`2d`);
+      const cBlue = getToken(`--data-1`);
+      const cPurple = getToken(`--data-2`);
+      const cTeal = getToken(`--data-3`);
+      const cContext = getToken(`--data-context`);
+      const cGrid = getToken(`--outline-variant`);
+      const cText = getToken(`--on-surface-variant`);
+      const cInk = getToken(`--on-surface`);
+      const cBg = getToken(`--background`);
+
+      if (budgetInfo) {
+        budgetInfo.textContent = `Presupuesto total (${ts.N} ${appState.timeUnit.toLowerCase()}s): ${fmtMoney(ts.totalBudget, c)} (${fmtMoney(ts.basePerPeriod, c)} / período promedio)`;
+      }
+      if (decayInfo) {
+        decayInfo.textContent = m.lam > 0
+          ? `Retención λ = ${fmtNum(m.lam, 2)} · Vida media = ${fmtNum(m.halfLife, 2)} ${appState.timeUnit.toLowerCase()}s`
+          : `Sin retención (λ = 0.00): el Adstock cae a cero inmediatamente en pausa`;
+      }
+
+      let datasets = [];
+      let legendHtml = ``;
+
+      if (appState.pacingView === `flighting`) {
+        datasets = [
+          {
+            type: `bar`,
+            label: `Gasto en Pauta (Flighting Aₜ)`,
+            data: ts.flight.spend,
+            backgroundColor: cContext,
+            borderWidth: 0,
+            barPercentage: 0.72,
+            yAxisID: `ySpend`,
+            order: 3
+          },
+          {
+            type: `line`,
+            label: `Adstock Acumulado (Gₜ)`,
+            data: ts.flight.adstock,
+            borderColor: cPurple,
+            backgroundColor: cPurple,
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.2,
+            yAxisID: `ySpend`,
+            order: 2
+          },
+          {
+            type: `line`,
+            label: `Ventas Resultantes (Sₜ)`,
+            data: ts.flight.sales,
+            borderColor: cBlue,
+            backgroundColor: cBlue,
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.2,
+            yAxisID: `ySales`,
+            order: 1
+          }
+        ];
+        legendHtml = `
+          <span class="swatch-item"><span class="swatch swatch-ctx"></span>Gasto Pauta Aₜ</span>
+          <span class="swatch-item"><span class="swatch swatch-2"></span>Adstock Acumulado Gₜ</span>
+          <span class="swatch-item"><span class="swatch swatch-1"></span>Ventas Resultantes Sₜ (eje der.)</span>
+        `;
+      } else if (appState.pacingView === `drip`) {
+        datasets = [
+          {
+            type: `bar`,
+            label: `Gasto Uniforme (Drip Aₜ)`,
+            data: ts.drip.spend,
+            backgroundColor: cContext,
+            borderWidth: 0,
+            barPercentage: 0.72,
+            yAxisID: `ySpend`,
+            order: 3
+          },
+          {
+            type: `line`,
+            label: `Adstock Acumulado (Gₜ)`,
+            data: ts.drip.adstock,
+            borderColor: cPurple,
+            backgroundColor: cPurple,
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.2,
+            yAxisID: `ySpend`,
+            order: 2
+          },
+          {
+            type: `line`,
+            label: `Ventas Resultantes (Sₜ)`,
+            data: ts.drip.sales,
+            borderColor: cBlue,
+            backgroundColor: cBlue,
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.2,
+            yAxisID: `ySales`,
+            order: 1
+          }
+        ];
+        legendHtml = `
+          <span class="swatch-item"><span class="swatch swatch-ctx"></span>Gasto Uniforme Aₜ</span>
+          <span class="swatch-item"><span class="swatch swatch-2"></span>Adstock Acumulado Gₜ</span>
+          <span class="swatch-item"><span class="swatch swatch-1"></span>Ventas Resultantes Sₜ (eje der.)</span>
+        `;
+      } else {
+        datasets = [
+          {
+            type: `line`,
+            label: `Ventas Uniforme (Drip)`,
+            data: ts.drip.sales,
+            borderColor: cBlue,
+            backgroundColor: cBlue,
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.2,
+            yAxisID: `ySales`,
+            order: 1
+          },
+          {
+            type: `line`,
+            label: `Ventas Pulso (Flighting)`,
+            data: ts.flight.sales,
+            borderColor: cPurple,
+            backgroundColor: cPurple,
+            borderWidth: 2.5,
+            borderDash: [5, 3],
+            pointRadius: 3,
+            tension: 0.2,
+            yAxisID: `ySales`,
+            order: 2
+          },
+          {
+            type: `bar`,
+            label: `Pauta Flighting (Aₜ)`,
+            data: ts.flight.spend,
+            backgroundColor: cContext,
+            borderWidth: 0,
+            barPercentage: 0.65,
+            yAxisID: `ySpend`,
+            order: 3
+          }
+        ];
+        legendHtml = `
+          <span class="swatch-item"><span class="swatch swatch-1"></span>Ventas Drip (eje der.)</span>
+          <span class="swatch-item"><span class="swatch swatch-2"></span>Ventas Flighting (eje der.)</span>
+          <span class="swatch-item"><span class="swatch swatch-ctx"></span>Pauta Flighting Aₜ (eje izq.)</span>
+        `;
+      }
+
+      if (legendEl) legendEl.innerHTML = legendHtml;
+
+      if (timeChart) {
+        timeChart.destroy();
+      }
+
+      timeChart = new Chart(ctx, {
+        data: {
+          labels: ts.labels,
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: `index`,
+            intersect: false
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: cBg,
+              titleColor: cInk,
+              bodyColor: cInk,
+              borderColor: cGrid,
+              borderWidth: 1,
+              cornerRadius: 0,
+              padding: 10,
+              titleFont: { family: `IBM Plex Mono`, size: 12, weight: `600` },
+              bodyFont: { family: `IBM Plex Mono`, size: 12 },
+              callbacks: {
+                label(item) {
+                  return `${item.dataset.label}: ${fmtMoney(item.parsed.y, c)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: cText,
+                font: { family: `IBM Plex Mono`, size: 11 }
+              }
+            },
+            ySpend: {
+              type: `linear`,
+              position: `left`,
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: `Pauta y Adstock (${c})`,
+                color: cText,
+                font: { family: `IBM Plex Mono`, size: 11 }
+              },
+              grid: { color: cGrid },
+              ticks: {
+                color: cText,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: v => fmtMoney(v, c)
+              }
+            },
+            ySales: {
+              type: `linear`,
+              position: `right`,
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: `Ventas Sₜ (${c})`,
+                color: cBlue,
+                font: { family: `IBM Plex Mono`, size: 11 }
+              },
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: cBlue,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: v => fmtMoney(v, c)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderPacingSummary(ts, c) {
+      const sDripEl = document.getElementById(`pace-sales-drip`);
+      const sFlightEl = document.getElementById(`pace-sales-flight`);
+      const sDiffEl = document.getElementById(`pace-sales-diff`);
+
+      const pDripEl = document.getElementById(`pace-profit-drip`);
+      const pFlightEl = document.getElementById(`pace-profit-flight`);
+      const pDiffEl = document.getElementById(`pace-profit-diff`);
+
+      const peakFEl = document.getElementById(`pace-peak-flight`);
+      const peakDEl = document.getElementById(`pace-peak-drip`);
+      const troughFEl = document.getElementById(`pace-trough-flight`);
+      const troughPctEl = document.getElementById(`pace-trough-pct`);
+
+      if (sDripEl) sDripEl.textContent = fmtMoney(ts.drip.totalSales, c);
+      if (sFlightEl) sFlightEl.textContent = fmtMoney(ts.flight.totalSales, c);
+      if (sDiffEl) {
+        const diffS = (ts.drip.totalSales - ts.flight.totalSales) / (ts.flight.totalSales || 1);
+        sDiffEl.textContent = `Drip ${diffS >= 0 ? `+` : ``}${fmtPct(diffS, 2)} vs Flighting`;
+        sDiffEl.className = diffS >= 0 ? `delta-pos` : `delta-neg`;
+      }
+
+      if (pDripEl) pDripEl.textContent = fmtMoney(ts.drip.totalProfit, c);
+      if (pFlightEl) pFlightEl.textContent = fmtMoney(ts.flight.totalProfit, c);
+      if (pDiffEl) {
+        const denomP = Math.abs(ts.flight.totalProfit) > 1 ? Math.abs(ts.flight.totalProfit) : 1;
+        const diffP = (ts.drip.totalProfit - ts.flight.totalProfit) / denomP;
+        pDiffEl.textContent = `Drip ${diffP >= 0 ? `+` : ``}${fmtPct(diffP, 2)}`;
+        pDiffEl.className = diffP >= 0 ? `delta-pos` : `delta-neg`;
+      }
+
+      if (peakFEl) peakFEl.textContent = fmtMoney(ts.flight.peakAdstock, c);
+      if (peakDEl) peakDEl.textContent = fmtMoney(ts.drip.peakAdstock, c);
+      if (troughFEl) troughFEl.textContent = fmtMoney(ts.flight.troughAdstock, c);
+      if (troughPctEl) {
+        const ratio = ts.flight.peakAdstock > 0 ? ts.flight.troughAdstock / ts.flight.peakAdstock : 0;
+        troughPctEl.textContent = `${fmtPct(ratio, 1)} del pico máximo de saliencia`;
+      }
+    }
+
+    // =========================================================================
+    // 5. DEDICATED INPUT HANDLERS (HOISTED & SAFE AGAINST SLIDER SNAP-BACK)
+    // =========================================================================
+    function populateInputsFromState() {
+      const mcuPct = ((appState.price - appState.vc) / appState.price) * 100;
+
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      };
+
+      setVal(`inp-price`, Number(appState.price).toFixed(2));
+      setVal(`inp-vc`, Number(appState.vc).toFixed(2));
+      setVal(`sld-mcu`, mcuPct.toFixed(1));
+      setVal(`inp-mcu`, mcuPct.toFixed(1));
+      setVal(`sld-aed`, Number(appState.aed).toFixed(3));
+      setVal(`inp-aed`, Number(appState.aed).toFixed(3));
+      setVal(`inp-s0`, Math.round(appState.s0));
+      setVal(`inp-a0`, Math.round(appState.a0));
+      setVal(`inp-fc`, Math.round(appState.fc));
+      setVal(`sld-lambda`, Number(appState.lambda).toFixed(2));
+      setVal(`inp-lambda`, Number(appState.lambda).toFixed(2));
+
+      setVal(`sel-periods`, String(appState.periods));
+      setVal(`sel-timeunit`, appState.timeUnit);
+      setVal(`sel-pattern`, appState.pattern);
+      setVal(`sel-budget-ref`, appState.budgetRef);
+      setVal(`sel-init-stock`, appState.initStock);
+
+      // Update preset tab active states
+      Object.keys(PRESETS).forEach(key => {
+        const btn = document.getElementById(`preset-${key}`);
+        if (btn) {
+          const active = appState.presetId === key;
+          btn.classList.toggle(`is-active`, active);
+          btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      });
+
+      // Update pacing view toggle active states
+      [`flighting`, `drip`, `compare`].forEach(mode => {
+        const btn = document.getElementById(`btn-view-${mode}`);
+        if (btn) btn.classList.toggle(`is-active`, appState.pacingView === mode);
+      });
+    }
+
+    function syncFromPriceVC() {
+      const pEl = document.getElementById(`inp-price`);
+      const vcEl = document.getElementById(`inp-vc`);
+      const errEl = document.getElementById(`err-pvc`);
+      if (!pEl || !vcEl) return;
+
+      const p = parseFloat(pEl.value);
+      const vc = parseFloat(vcEl.value);
+
+      if (isNaN(p) || p <= 0 || isNaN(vc) || vc < 0 || vc >= p) {
+        if (errEl) errEl.textContent = `El Precio (P) debe superar al Costo Variable (VC) para obtener margen positivo.`;
+        pEl.classList.add(`is-invalid`);
+        vcEl.classList.add(`is-invalid`);
+        return;
+      }
+
+      if (errEl) errEl.textContent = ``;
+      pEl.classList.remove(`is-invalid`);
+      vcEl.classList.remove(`is-invalid`);
+
+      appState.price = p;
+      appState.vc = vc;
+      const mcuPct = ((p - vc) / p) * 100;
+      const sld = document.getElementById(`sld-mcu`);
+      const inp = document.getElementById(`inp-mcu`);
+      if (sld) sld.value = mcuPct.toFixed(1);
+      if (inp) inp.value = mcuPct.toFixed(1);
+
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncFromSliderMCU(val) {
+      const mcuPct = Math.max(1, Math.min(95, parseFloat(val) || 25));
+      const inpMcu = document.getElementById(`inp-mcu`);
+      if (inpMcu) inpMcu.value = mcuPct.toFixed(1);
+      appState.vc = appState.price * (1 - mcuPct / 100);
+      const inpVc = document.getElementById(`inp-vc`);
+      if (inpVc) inpVc.value = appState.vc.toFixed(2);
+      clearPVCError();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncFromInputMCU(val) {
+      const parsed = parseFloat(val);
+      if (isNaN(parsed)) return;
+      const mcuPct = Math.max(1, Math.min(95, parsed));
+      const sldMcu = document.getElementById(`sld-mcu`);
+      if (sldMcu) sldMcu.value = mcuPct.toFixed(1);
+      appState.vc = appState.price * (1 - mcuPct / 100);
+      const inpVc = document.getElementById(`inp-vc`);
+      if (inpVc) inpVc.value = appState.vc.toFixed(2);
+      clearPVCError();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function clearPVCError() {
+      const errEl = document.getElementById(`err-pvc`);
+      const pEl = document.getElementById(`inp-price`);
+      const vcEl = document.getElementById(`inp-vc`);
+      if (errEl) errEl.textContent = ``;
+      if (pEl) pEl.classList.remove(`is-invalid`);
+      if (vcEl) vcEl.classList.remove(`is-invalid`);
+    }
+
+    function syncFromSliderAED(val) {
+      const aed = Math.max(0.01, Math.min(0.60, parseFloat(val) || 0.204));
+      const inpAed = document.getElementById(`inp-aed`);
+      if (inpAed) inpAed.value = aed.toFixed(3);
+      appState.aed = aed;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncFromInputAED(val) {
+      const parsed = parseFloat(val);
+      if (isNaN(parsed)) return;
+      const aed = Math.max(0.01, Math.min(0.60, parsed));
+      const sldAed = document.getElementById(`sld-aed`);
+      if (sldAed) sldAed.value = aed.toFixed(3);
+      appState.aed = aed;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncFromBaseInputs() {
+      const s0El = document.getElementById(`inp-s0`);
+      const a0El = document.getElementById(`inp-a0`);
+      const fcEl = document.getElementById(`inp-fc`);
+      if (s0El) appState.s0 = Math.max(100, parseFloat(s0El.value) || 100);
+      if (a0El) appState.a0 = Math.max(1, parseFloat(a0El.value) || 1);
+      if (fcEl) appState.fc = Math.max(0, parseFloat(fcEl.value) || 0);
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncFromSliderLambda(val) {
+      const lam = Math.max(0, Math.min(0.95, parseFloat(val) || 0));
+      const inpLam = document.getElementById(`inp-lambda`);
+      if (inpLam) inpLam.value = lam.toFixed(2);
+      appState.lambda = lam;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncFromInputLambda(val) {
+      const parsed = parseFloat(val);
+      if (isNaN(parsed)) return;
+      const lam = Math.max(0, Math.min(0.95, parsed));
+      const sldLam = document.getElementById(`sld-lambda`);
+      if (sldLam) sldLam.value = lam.toFixed(2);
+      appState.lambda = lam;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function updatePacingSettings() {
+      const perEl = document.getElementById(`sel-periods`);
+      const unitEl = document.getElementById(`sel-timeunit`);
+      const patEl = document.getElementById(`sel-pattern`);
+      const refEl = document.getElementById(`sel-budget-ref`);
+      const initEl = document.getElementById(`sel-init-stock`);
+
+      if (perEl) appState.periods = parseInt(perEl.value, 10) || 18;
+      if (unitEl) appState.timeUnit = unitEl.value;
+      if (patEl) appState.pattern = patEl.value;
+      if (refEl) appState.budgetRef = refEl.value;
+      if (initEl) appState.initStock = initEl.value;
+
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function setPacingView(mode) {
+      appState.pacingView = mode;
+      [`flighting`, `drip`, `compare`].forEach(m => {
+        const btn = document.getElementById(`btn-view-${m}`);
+        if (btn) btn.classList.toggle(`is-active`, m === mode);
+      });
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function loadPreset(presetId) {
+      const p = PRESETS[presetId];
+      if (!p) return;
+      appState.presetId = p.id;
+      appState.currency = p.currency;
+      appState.price = p.price;
+      appState.vc = p.vc;
+      appState.aed = p.aed;
+      appState.s0 = p.s0;
+      appState.a0 = p.a0;
+      appState.fc = p.fc;
+      appState.lambda = p.lambda;
+
+      clearPVCError();
+      populateInputsFromState();
+      renderAll();
+      showToast(`Caso cargado: ${p.name} — ${p.note}`);
+      scheduleSaveState();
+    }
+
+    function handleReset(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Confirmar restablecer`;
+        setTimeout(() => {
+          btn.dataset.armed = `false`;
+          if (span) span.textContent = `Restablecer caso`;
+        }, 3000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      const span = btn.querySelector(`span`);
+      if (span) span.textContent = `Restablecer caso`;
+      loadPreset(appState.presetId || `mcs`);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById(`status-toast`);
+      if (el) el.textContent = msg;
+    }
+
+    // =========================================================================
+    // 6. CSV EXPORT & STATE PERSISTENCE (GEMINI NOTEBOOK SHIM)
+    // =========================================================================
+    function exportAuditCSV() {
+      const m = computeModel(appState);
+      const ts = computeTimeSeries(appState, m);
+      const lines = [
+        `Simulador 10.7 - Auditoria Financiera Dorfman-Steiner & Adstock`,
+        `Caso,${PRESETS[appState.presetId] ? PRESETS[appState.presetId].name : `Personalizado`}`,
+        `Moneda,${appState.currency}`,
+        `MCU%,${(m.mcu * 100).toFixed(2)}`,
+        `AED_SR,${m.aed.toFixed(4)}`,
+        `Lambda,${m.lam.toFixed(2)}`,
+        `Vida Media (periodos),${m.halfLife.toFixed(2)}`,
+        `Multiplicador LP,${m.mult.toFixed(4)}`,
+        ``,
+        `Indicador,Estado Actual,Optimo Estatico CP,Optimo Dinamico LP`,
+        `Gasto Publicitario,${m.a0.toFixed(2)},${m.aOptSR.toFixed(2)},${m.aOptLR.toFixed(2)}`,
+        `Ratio A/S (%),${(m.ratioCur * 100).toFixed(2)},${(m.optRatio * 100).toFixed(2)},${(m.optRatio * 100).toFixed(2)}`,
+        `Ventas,${m.sCur.toFixed(2)},${m.sOptSR.toFixed(2)},${m.sOptLR.toFixed(2)}`,
+        `Adstock Estacionario,${m.gCur.toFixed(2)},${m.aOptSR.toFixed(2)},${m.gOptLR.toFixed(2)}`,
+        `Beneficio Neto,${m.profitCur.toFixed(2)},${m.profitOptSR.toFixed(2)},${m.profitOptLR.toFixed(2)}`,
+        `Zona Plana Tull Min,${m.flatMin.toFixed(2)}`,
+        `Zona Plana Tull Max,${m.flatMax.toFixed(2)}`,
+        ``,
+        `Serie Temporal (${ts.N} ${appState.timeUnit}s),Gasto Drip,Adstock Drip,Ventas Drip,Gasto Flighting,Adstock Flighting,Ventas Flighting`
+      ];
+
+      for (let i = 0; i < ts.N; i++) {
+        lines.push(`${ts.labels[i]},${ts.drip.spend[i].toFixed(2)},${ts.drip.adstock[i].toFixed(2)},${ts.drip.sales[i].toFixed(2)},${ts.flight.spend[i].toFixed(2)},${ts.flight.adstock[i].toFixed(2)},${ts.flight.sales[i].toFixed(2)}`);
+      }
+
+      const csvContent = lines.join(`\n`);
+      const filename = `auditoria_dorfman_steiner_${appState.presetId}.csv`;
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename
+        });
+        showToast(`Auditoría exportada: ${filename}`);
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement(`a`);
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`Auditoría descargada: ${filename}`);
+      }
+    }
+
+    function scheduleSaveState() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          try {
+            await window.notebookAppApi.setAppState({ ...appState });
+          } catch (e) {
+            // Silently ignore if host refuses state outside active session
+          }
+        }
+      }, 150);
+    }
+
+    // =========================================================================
+    // 7. INITIALIZATION
+    // =========================================================================
+    document.addEventListener(`DOMContentLoaded`, async () => {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            Object.assign(appState, saved);
+          }
+        }
+      } catch (e) {
+        // Fallback to default MCS preset
+      }
+
+      populateInputsFromState();
+      renderAll();
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+</body>
+</html>

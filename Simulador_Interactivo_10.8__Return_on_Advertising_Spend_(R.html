@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="charter">
+  <title>Simulador Interactivo 10.8 — ROAS frente a ROMI Financiero</title>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Charter) */
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+
+      /* Ink */
+      --on-surface: #1c1f26;
+      --on-surface-variant: #4f5360;
+
+      /* Rules */
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+
+      /* Accents */
+      --primary: #14213d;
+      --on-primary: #f7f4ec;
+      --primary-container: #e3e6ee;
+      --on-primary-container: #14213d;
+      --secondary: #2d5a4a;
+      --tertiary: #8a6a35;
+      --error: #9b2c2c;
+      --on-error: #f7f4ec;
+
+      /* Data series */
+      --data-1: #14213d;
+      --data-2: #8a6a35;
+      --data-3: #2d5a4a;
+      --data-4: #5b7aa0;
+      --data-context: #c2bba9;
+
+      /* Semantic tokens */
+      --positive: #2d5a4a;
+      --positive-bg: #e5efe9;
+      --warning: #8f5310;
+      --warning-bg: #f6ebd6;
+      --error-bg: #f8e5e5;
+      --focus: #14213d;
+      --brass-on-navy: color-mix(in srgb, var(--outline) 78%, var(--on-primary));
+      --lede-on-navy: color-mix(in srgb, var(--on-primary) 80%, var(--primary));
+      --navy-hover: color-mix(in srgb, var(--primary) 86%, var(--on-surface));
+      --chart-grid: color-mix(in srgb, var(--outline-variant) 75%, transparent);
+      --loss-zone-fill: color-mix(in srgb, var(--error) 12%, transparent);
+      --profit-zone-fill: color-mix(in srgb, var(--secondary) 10%, transparent);
+      --quad-star-bg: color-mix(in srgb, var(--secondary) 7%, var(--surface-container-low));
+      --quad-scale-bg: color-mix(in srgb, var(--data-4) 7%, var(--surface-container-low));
+      --quad-risk-bg: color-mix(in srgb, var(--outline) 10%, var(--surface-container-low));
+      --quad-trap-bg: color-mix(in srgb, var(--error) 8%, var(--surface-container-low));
+
+      /* Fonts */
+      --font-headline: 'Libre Caslon Text', serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape (Charter squared corners) */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+
+      /* Style effects */
+      --brass-rule: 2px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Header / Navy Title Band */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-lg) var(--space-lg);
+      border-bottom: 3px solid var(--outline);
+    }
+
+    .title-band-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .title-copy {
+      max-width: 72ch;
+    }
+
+    .kicker-navy {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-on-navy);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--display-size);
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      color: var(--on-primary);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .title-band .lede {
+      margin: 0;
+      color: var(--lede-on-navy);
+      font-size: var(--body-size);
+      max-width: 65ch;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn-on-navy {
+      background: transparent;
+      color: var(--on-primary);
+      border: 1px solid var(--brass-on-navy);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .btn-on-navy:hover {
+      background: var(--brass-on-navy);
+      color: var(--primary);
+    }
+
+    .btn-on-navy:focus-visible {
+      outline-color: var(--on-primary);
+    }
+
+    .btn-on-navy[data-armed="true"] {
+      background: var(--error);
+      border-color: var(--error);
+      color: var(--on-error);
+    }
+
+    /* Main Page Grid */
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1260px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Section Headings */
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+
+    /* Presets Strip */
+    .presets-bar {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .presets-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .label-caps {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .preset-status-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .preset-btn {
+      text-align: left;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 54px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .preset-btn:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+
+    .preset-btn.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .preset-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.25;
+      color: inherit;
+    }
+
+    .preset-meta {
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--tertiary);
+    }
+
+    .preset-btn.is-active .preset-meta {
+      color: var(--brass-on-navy);
+    }
+
+    /* Core Workbench Grid (Asymmetric: Control Rail + KPI/Verdict) */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .figure-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .card-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .card-subtitle {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    /* Controls Form */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .control-group {
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .control-group:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+
+    .control-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: block;
+    }
+
+    .control-code {
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--tertiary);
+      letter-spacing: 0.04em;
+    }
+
+    .dual-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 122px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 28px;
+      margin: 0;
+    }
+
+    .num-field-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .num-prefix, .num-suffix {
+      position: absolute;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    .num-prefix { left: var(--space-sm); }
+    .num-suffix { right: var(--space-sm); }
+
+    .num-input {
+      width: 100%;
+      min-height: 44px;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-align: right;
+      padding: var(--space-xs) var(--space-sm);
+      font-variant-numeric: tabular-nums lining-nums;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .num-input.has-prefix { padding-left: 1.4rem; }
+    .num-input.has-suffix { padding-right: 1.75rem; }
+
+    .num-input:focus {
+      border-color: var(--primary);
+      outline: 2px solid var(--focus);
+      outline-offset: 1px;
+    }
+
+    .control-hint {
+      margin-top: var(--space-xs);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .control-hint strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    /* Segmented Toggle */
+    .segmented-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-container);
+      padding: 2px;
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      margin-bottom: var(--space-sm);
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      border-radius: var(--rounded);
+      min-height: 38px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .seg-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .validation-note {
+      margin-top: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--error-bg);
+      color: var(--error);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-left: 3px solid var(--error);
+      display: none;
+    }
+
+    .validation-note.is-visible {
+      display: block;
+    }
+
+    /* Step-by-Step Accounting Ledger ("Show Your Work") */
+    .ledger-card {
+      margin-top: var(--space-lg);
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .ledger-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      padding: var(--space-xs) 0;
+      border-bottom: var(--hairline);
+      font-size: 0.875rem;
+    }
+
+    .ledger-row:last-child {
+      border-bottom: none;
+    }
+
+    .ledger-row.is-total {
+      border-top: var(--brass-rule);
+      border-bottom: none;
+      padding-top: var(--space-sm);
+      margin-top: var(--space-xs);
+      font-weight: 700;
+      font-size: 0.9375rem;
+    }
+
+    .ledger-row.is-deduction .ledger-val {
+      color: var(--error);
+    }
+
+    .ledger-val {
+      font-variant-numeric: tabular-nums lining-nums;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Right Panel: Verdict + Master KPIs */
+    .outputs-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .verdict-banner {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      border-left: 4px solid var(--primary);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .verdict-banner.state-positive {
+      border-left-color: var(--positive);
+      background: linear-gradient(to right, var(--positive-bg), var(--surface-container-low) 35%);
+    }
+
+    .verdict-banner.state-warning {
+      border-left-color: var(--warning);
+      background: linear-gradient(to right, var(--warning-bg), var(--surface-container-low) 35%);
+    }
+
+    .verdict-banner.state-error {
+      border-left-color: var(--error);
+      background: linear-gradient(to right, var(--error-bg), var(--surface-container-low) 35%);
+    }
+
+    .verdict-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .verdict-tag {
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid currentColor;
+    }
+
+    .verdict-tag.is-positive { color: var(--positive); background: var(--positive-bg); }
+    .verdict-tag.is-warning { color: var(--warning); background: var(--warning-bg); }
+    .verdict-tag.is-error { color: var(--error); background: var(--error-bg); }
+
+    .verdict-headline {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.625rem);
+      color: var(--on-surface);
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .verdict-copy {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      max-width: 70ch;
+    }
+
+    /* 6-KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--on-surface);
+    }
+
+    .kpi-value.is-positive { color: var(--positive); }
+    .kpi-value.is-warning { color: var(--warning); }
+    .kpi-value.is-error { color: var(--error); }
+
+    .kpi-delta {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--tertiary);
+      line-height: 1.35;
+    }
+
+    .kpi-delta.is-positive { color: var(--positive); }
+    .kpi-delta.is-error { color: var(--error); }
+
+    .kpi-sub {
+      font-size: 0.78125rem;
+      color: var(--on-surface-variant);
+      border-top: var(--hairline);
+      padding-top: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+
+    /* Analytical Visuals Grid (Matrix + Profit Curve) */
+    .visuals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .viz-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .viz-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+
+    .viz-title {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .viz-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 390px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      min-height: 390px;
+      display: block;
+      user-select: none;
+    }
+
+    .chart-tooltip {
+      border: 1px solid var(--outline);
+      border-top: var(--brass-rule);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--background);
+    }
+
+    .quad-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+      font-size: 0.78125rem;
+      margin-top: var(--space-xs);
+    }
+
+    .quad-pill {
+      padding: var(--space-xs) var(--space-sm);
+      border-left: 3px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface-variant);
+    }
+
+    .quad-pill.q-star { border-left-color: var(--positive); }
+    .quad-pill.q-scale { border-left-color: var(--data-4); }
+    .quad-pill.q-risk { border-left-color: var(--tertiary); }
+    .quad-pill.q-trap { border-left-color: var(--error); }
+
+    .quad-pill strong {
+      display: block;
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+    }
+
+    /* Audit Table */
+    .table-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      min-height: 40px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-secondary:hover {
+      background: var(--primary-container);
+    }
+
+    .btn-primary-sm {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 36px;
+      font-size: 0.78125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn-primary-sm:hover {
+      background: var(--navy-hover);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+      font-size: 0.875rem;
+    }
+
+    .audit-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: right;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--brass-rule);
+      white-space: nowrap;
+    }
+
+    .audit-table thead th:first-child,
+    .audit-table tbody td:first-child,
+    .audit-table tfoot td:first-child {
+      text-align: left;
+    }
+
+    .audit-table tbody td {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline);
+      text-align: right;
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .audit-table tbody tr:hover {
+      background: var(--background);
+    }
+
+    .audit-table tbody tr.is-loaded {
+      background: var(--primary-container);
+    }
+
+    .audit-table tfoot td {
+      padding: var(--space-sm) var(--space-sm);
+      border-top: var(--brass-rule);
+      background: var(--surface-container);
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .channel-title {
+      font-weight: 600;
+      color: var(--on-surface);
+      display: block;
+    }
+
+    .channel-role {
+      font-size: 0.78125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .table-input {
+      width: 88px;
+      min-height: 36px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-xs);
+      text-align: right;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .table-input:focus {
+      border-color: var(--primary);
+      outline: 2px solid var(--focus);
+    }
+
+    .semaphore-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      border: 1px solid currentColor;
+    }
+
+    .semaphore-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .sem-green { color: var(--positive); background: var(--positive-bg); }
+    .sem-amber { color: var(--warning); background: var(--warning-bg); }
+    .sem-red { color: var(--error); background: var(--error-bg); }
+
+    /* Methodology Footer Note */
+    .method-note {
+      background: var(--surface-container);
+      border-top: var(--brass-rule);
+      padding: var(--space-md) var(--space-lg);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .method-note h3 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .method-note p {
+      margin: 0;
+      max-width: 65ch;
+    }
+
+    .formula-line {
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-top: var(--space-xs);
+    }
+
+    .toast-status {
+      font-size: 0.8125rem;
+      color: var(--brass-on-navy);
+      font-weight: 500;
+      min-height: 1.2em;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .workbench-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .title-band {
+        padding: var(--space-md);
+      }
+      .dual-input-row {
+        grid-template-columns: 1fr;
+      }
+      .quad-legend {
+        grid-template-columns: 1fr;
+      }
+      .visuals-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="title-band">
+    <div class="title-band-inner">
+      <div class="title-copy">
+        <p class="kicker-navy">Sección 10.8 · Auditoría de Inversión y Retorno Publicitario</p>
+        <h1>Return on Advertising Spend (ROAS) frente a ROMI Financiero</h1>
+        <p class="lede">
+          Simulador de rentabilidad incremental para contrastar la facturación bruta atribuida en plataforma frente al margen de contribución unitario, la canibalización orgánica y el beneficio operativo neto real.
+        </p>
+      </div>
+      <div class="header-actions">
+        <span id="save-indicator" class="toast-status" aria-live="polite"></span>
+        <button type="button" class="btn-on-navy" onclick="exportSimulationCSV()">Exportar CSV</button>
+        <button type="button" class="btn-on-navy" id="btn-reset-all" onclick="handleResetClick(this)">Restablecer</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-grid">
+    <!-- Presets Sectoriales -->
+    <section class="presets-bar" aria-labelledby="presets-heading">
+      <div class="presets-header">
+        <div>
+          <span class="label-caps" id="presets-heading">Presets Sectoriales (Márgenes de Contribución Unitarios de Referencia)</span>
+        </div>
+        <span id="active-preset-badge" class="preset-status-tag">Cemento FANCESA B2B · MCU 28%</span>
+      </div>
+      <div class="presets-grid" id="presets-container">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Main Simulator Workbench -->
+    <section class="workbench-grid" aria-label="Controles de entrada y tablero maestro de KPIs">
+      <!-- Left Rail: Inputs + Step-by-Step Accounting -->
+      <div>
+        <div class="figure-card">
+          <h2 class="card-title">Parámetros de Entrada</h2>
+          <p class="card-subtitle">Ajusta la inversión, la atribución comercial y la estructura de margen.</p>
+
+          <div class="controls-stack">
+            <!-- 1. Inversión Publicitaria ($ A) -->
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="num-spend">Inversión Publicitaria</label>
+                <span class="control-code tabular">$ A</span>
+              </div>
+              <div class="dual-input-row">
+                <input type="range" id="slider-spend" min="500" max="150000" step="500" value="18000" aria-label="Inversión publicitaria deslizador" oninput="onSpendSlider(this.value)">
+                <div class="num-field-wrap">
+                  <span class="num-prefix">$</span>
+                  <input type="number" id="num-spend" class="num-input has-prefix" min="100" max="1000000" step="100" value="18000" oninput="onSpendNumber(this.value)">
+                </div>
+              </div>
+              <div class="control-hint">
+                <span>Presupuesto de medios pagados</span>
+                <strong id="hint-spend-share" class="tabular">Base 100%</strong>
+              </div>
+              <div id="err-spend" class="validation-note" role="alert"></div>
+            </div>
+
+            <!-- 2. Ventas Atribuidas ($ S_ad) O Multiplicador ROAS -->
+            <div class="control-group">
+              <div class="control-header">
+                <span class="control-label">Definición de Ingreso Publicitario</span>
+                <span class="control-code tabular">$ S<sub>ad</sub> / ROAS</span>
+              </div>
+
+              <div class="segmented-control" role="group" aria-label="Modo de entrada de ventas o ROAS">
+                <button type="button" id="mode-btn-sales" class="seg-btn" onclick="setRevenueMode('sales')">Por Ventas ($ S<sub>ad</sub>)</button>
+                <button type="button" id="mode-btn-roas" class="seg-btn is-active" onclick="setRevenueMode('roas')">Por ROAS (x:1)</button>
+              </div>
+
+              <div id="panel-mode-sales" style="display: none;">
+                <div class="control-header">
+                  <label class="control-label" for="num-sales">Ventas Brutas Atribuidas</label>
+                  <span class="control-code tabular">$ S<sub>ad</sub></span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="slider-sales" min="0" max="600000" step="500" value="93600" aria-label="Ventas atribuidas deslizador" oninput="onSalesSlider(this.value)">
+                  <div class="num-field-wrap">
+                    <span class="num-prefix">$</span>
+                    <input type="number" id="num-sales" class="num-input has-prefix" min="0" max="5000000" step="500" value="93600" oninput="onSalesNumber(this.value)">
+                  </div>
+                </div>
+              </div>
+
+              <div id="panel-mode-roas">
+                <div class="control-header">
+                  <label class="control-label" for="num-roas">Multiplicador ROAS Observado</label>
+                  <span class="control-code tabular">S<sub>ad</sub> / A</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="slider-roas" min="0.5" max="12.0" step="0.1" value="5.2" aria-label="Multiplicador ROAS deslizador" oninput="onRoasSlider(this.value)">
+                  <div class="num-field-wrap">
+                    <input type="number" id="num-roas" class="num-input has-suffix" min="0.1" max="30" step="0.1" value="5.2" oninput="onRoasNumber(this.value)">
+                    <span class="num-suffix">x</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="control-hint">
+                <span id="hint-rev-counterpart-label">Ventas atribuidas ($ S<sub>ad</sub>):</span>
+                <strong id="hint-rev-counterpart-val" class="tabular">$93,600</strong>
+              </div>
+              <div id="err-rev" class="validation-note" role="alert"></div>
+            </div>
+
+            <!-- 3. Margen de Contribución Unitario (MCU %) -->
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="num-mcu">Margen de Contribución Unitario</label>
+                <span class="control-code tabular">MCU %</span>
+              </div>
+              <div class="dual-input-row">
+                <input type="range" id="slider-mcu" min="5" max="95" step="1" value="28" aria-label="Margen de contribución unitario deslizador" oninput="onMcuSlider(this.value)">
+                <div class="num-field-wrap">
+                  <input type="number" id="num-mcu" class="num-input has-suffix" min="1" max="99" step="1" value="28" oninput="onMcuNumber(this.value)">
+                  <span class="num-suffix">%</span>
+                </div>
+              </div>
+              <div class="control-hint">
+                <span>Costo Variable (COGS + logística): <strong id="hint-cv-pct" class="tabular">72%</strong></span>
+                <span>1 / MCU: <strong id="hint-be-base" class="tabular">3.57x</strong></span>
+              </div>
+              <div id="err-mcu" class="validation-note" role="alert"></div>
+            </div>
+
+            <!-- 4. Canibalización Orgánica (%) / Atribución Incremental -->
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="num-cannib">Canibalización Orgánica</label>
+                <span class="control-code tabular">C<sub>org</sub> %</span>
+              </div>
+              <div class="dual-input-row">
+                <input type="range" id="slider-cannib" min="0" max="90" step="1" value="18" aria-label="Canibalización orgánica deslizador" oninput="onCannibSlider(this.value)">
+                <div class="num-field-wrap">
+                  <input type="number" id="num-cannib" class="num-input has-suffix" min="0" max="95" step="1" value="18" oninput="onCannibNumber(this.value)">
+                  <span class="num-suffix">%</span>
+                </div>
+              </div>
+              <div class="control-hint">
+                <span>Atribución Incremental Real: <strong id="hint-inc-pct" class="tabular">82%</strong></span>
+                <span>iROAS efectivo: <strong id="hint-iroas-val" class="tabular">4.26x</strong></span>
+              </div>
+              <div id="err-cannib" class="validation-note" role="alert"></div>
+            </div>
+
+            <!-- 5. Elasticidad / Saturación Marginal (alpha) -->
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="num-alpha">Elasticidad de Rendimiento Marginal</label>
+                <span class="control-code tabular">α (Saturación)</span>
+              </div>
+              <div class="dual-input-row">
+                <input type="range" id="slider-alpha" min="0.40" max="0.98" step="0.02" value="0.72" aria-label="Elasticidad marginal deslizador" oninput="onAlphaSlider(this.value)">
+                <div class="num-field-wrap">
+                  <input type="number" id="num-alpha" class="num-input" min="0.20" max="1.00" step="0.02" value="0.72" oninput="onAlphaNumber(this.value)">
+                </div>
+              </div>
+              <div class="control-hint">
+                <span>Decaimiento al escalar presupuesto</span>
+                <strong id="hint-marginal-ratio" class="tabular">mROAS = 72% del Blended</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Accounting Ledger -->
+        <div class="ledger-card" aria-labelledby="ledger-title">
+          <h3 class="card-title" id="ledger-title">Conciliación Contable Incremental</h3>
+          <p class="card-subtitle">Paso de la métrica de plataforma (ROAS) al estado de resultados.</p>
+          <ul class="ledger-list">
+            <li class="ledger-row">
+              <span>Ventas Brutas Atribuidas ($ S<sub>ad</sub>)</span>
+              <span class="ledger-val" id="led-sales-ad">$93,600</span>
+            </li>
+            <li class="ledger-row is-deduction">
+              <span id="led-cannib-label">(−) Canibalización Orgánica (18%)</span>
+              <span class="ledger-val" id="led-sales-cannib">−$16,848</span>
+            </li>
+            <li class="ledger-row">
+              <span>(=) Ventas Incrementales Reales ($ S<sub>inc</sub>)</span>
+              <span class="ledger-val" id="led-sales-inc">$76,752</span>
+            </li>
+            <li class="ledger-row is-deduction">
+              <span id="led-cogs-label">(−) Costos Variables Unitarios (72%)</span>
+              <span class="ledger-val" id="led-cogs-val">−$55,261</span>
+            </li>
+            <li class="ledger-row">
+              <span>(=) Margen Bruto Incremental ($)</span>
+              <span class="ledger-val" id="led-gross-margin">$21,491</span>
+            </li>
+            <li class="ledger-row is-deduction">
+              <span>(−) Inversión Publicitaria ($ A)</span>
+              <span class="ledger-val" id="led-ad-spend">−$18,000</span>
+            </li>
+            <li class="ledger-row is-total">
+              <span>(=) Beneficio Operativo Neto Real ($)</span>
+              <span class="ledger-val" id="led-net-profit">+$3,491</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Column: Verdict + 6 Master KPIs -->
+      <div class="outputs-stack">
+        <!-- Executive Verdict Banner -->
+        <article class="verdict-banner state-positive" id="verdict-banner" aria-live="polite">
+          <div class="verdict-top">
+            <span class="label-caps">Diagnóstico Financiero en Tiempo Real</span>
+            <span class="verdict-tag is-positive" id="verdict-badge">Creación de Valor Operativo</span>
+          </div>
+          <h2 class="verdict-headline" id="verdict-headline">Rentabilidad incremental positiva: cada dólar invertido retorna $1.19 en contribución neta.</h2>
+          <p class="verdict-copy" id="verdict-copy">
+            Con MCU de 28% y 18% de canibalización orgánica, el umbral mínimo de equilibrio es 4.36x en ROAS observado (iROAS efectivo: 4.26x).
+          </p>
+        </article>
+
+        <!-- 6 Master KPIs -->
+        <div class="kpi-grid">
+          <!-- KPI 1: ROAS Bruto -->
+          <div class="kpi-card">
+            <span class="kpi-label">1. ROAS Bruto Observado</span>
+            <div class="kpi-value" id="kpi-roas-x">5.20x</div>
+            <div class="kpi-delta" id="kpi-roas-pct">520.0% sobre gasto en medios</div>
+            <div class="kpi-sub">iROAS Real (ajustado): <strong id="kpi-iroas-sub" class="tabular">4.26x (426.4%)</strong></div>
+          </div>
+
+          <!-- KPI 2: Break-Even ROAS -->
+          <div class="kpi-card">
+            <span class="kpi-label">2. Break-Even ROAS</span>
+            <div class="kpi-value" id="kpi-be-base">3.57x</div>
+            <div class="kpi-delta" id="kpi-be-adj">Ajustado c/ canibalización: 4.36x</div>
+            <div class="kpi-sub" id="kpi-be-gap">Holgura vs. equilibrio: +0.84x</div>
+          </div>
+
+          <!-- KPI 3: Margen Bruto Incremental ($) -->
+          <div class="kpi-card">
+            <span class="kpi-label">3. Margen Bruto Incremental</span>
+            <div class="kpi-value" id="kpi-inc-gm">$21,491</div>
+            <div class="kpi-delta" id="kpi-app-gm">Aparente s/ ajuste: $26,208</div>
+            <div class="kpi-sub">Espejismo de margen: <strong id="kpi-mirage-gm" class="tabular">$4,717</strong></div>
+          </div>
+
+          <!-- KPI 4: Beneficio Operativo Neto ($) -->
+          <div class="kpi-card">
+            <span class="kpi-label">4. Beneficio Operativo Neto</span>
+            <div class="kpi-value is-positive" id="kpi-net-profit">+$3,491</div>
+            <div class="kpi-delta" id="kpi-net-apparent">Aparente s/ canib.: +$8,208</div>
+            <div class="kpi-sub">Margen sobre ventas inc.: <strong id="kpi-ros-sub" class="tabular">4.5%</strong></div>
+          </div>
+
+          <!-- KPI 5: ROMI Financiero Real (%) -->
+          <div class="kpi-card">
+            <span class="kpi-label">5. ROMI Financiero Real</span>
+            <div class="kpi-value is-positive" id="kpi-romi-real">+19.4%</div>
+            <div class="kpi-delta" id="kpi-romi-apparent">ROMI aparente: +45.6%</div>
+            <div class="kpi-sub">Brecha por canibalización: <strong id="kpi-romi-gap" class="tabular">−26.2 pp</strong></div>
+          </div>
+
+          <!-- KPI 6: ROAS Marginal vs Blended -->
+          <div class="kpi-card">
+            <span class="kpi-label">6. ROAS Marginal vs. Blended</span>
+            <div class="kpi-value" id="kpi-roas-marginal">3.74x</div>
+            <div class="kpi-delta" id="kpi-roas-blended">Blended: 5.20x · iROAS Marg.: 3.07x</div>
+            <div class="kpi-sub" id="kpi-marginal-verdict">Último dólar: Destruye margen (−14% vs BE)</div>
+          </div>
+        </div>
+
+        <!-- Secondary Insight Strip: Marginal Scaling Advisor -->
+        <div class="figure-card" style="padding: var(--space-md);">
+          <div class="verdict-top">
+            <span class="label-caps">Decisión de Asignación Marginal (Óptimo de Presupuesto)</span>
+            <span id="opt-spend-tag" class="preset-status-tag">Óptimo A*: $13,200</span>
+          </div>
+          <p class="verdict-copy" id="marginal-advisor-copy" style="margin-top: var(--space-xs); font-size: 0.875rem;">
+            Mientras el ROAS Promedio (Blended) justifica la campaña completa, el iROAS Marginal evalúa si el último dólar invertido supera el umbral 1 / MCU%.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Analytics Section: 4-Quadrant Matrix + Net Profit Curve -->
+    <section aria-labelledby="viz-section-heading">
+      <div class="section-head">
+        <h2>Diagnóstico Visual: Cuadrantes Estratégicos y Umbral de Pérdida Oculta</h2>
+        <span class="section-kicker">Modelado Geométrico en Tiempo Real</span>
+      </div>
+
+      <div class="visuals-grid">
+        <!-- 3. Matriz Interactiva de 4 Cuadrantes -->
+        <article class="viz-card">
+          <div class="viz-header">
+            <div>
+              <h3 class="viz-title" id="viz-section-heading">Matriz ROAS frente a Margen MCU (%)</h3>
+              <p class="viz-sub">Haz clic en cualquier punto o sobre el plano para simular esa combinación (ROAS, MCU).</p>
+            </div>
+            <span id="active-quadrant-badge" class="preset-status-tag">Volumen de Alto Riesgo</span>
+          </div>
+
+          <div class="chart-wrap">
+            <svg id="quadrant-svg" class="chart-svg" viewBox="0 0 640 420" role="img" aria-label="Matriz interactiva de cuatro cuadrantes ROAS versus Margen de Contribución Unitario"></svg>
+          </div>
+
+          <div class="chart-tooltip" id="quadrant-readout">
+            <span><strong>Cuadrante Activo:</strong> <span id="q-readout-name">—</span></span>
+            <span class="tabular" id="q-readout-coords">ROAS 5.20x · MCU 28%</span>
+          </div>
+
+          <div class="quad-legend">
+            <div class="quad-pill q-star">
+              <strong>Estrella de Beneficio (Alto ROAS · Alto MCU)</strong>
+              Alta rentabilidad unitaria y eficiencia de captura; genera flujo de caja libre escalable.
+            </div>
+            <div class="quad-pill q-scale">
+              <strong>Escala Agresiva (ROAS Moderado · Alto MCU)</strong>
+              Margen holgado permite aceptar ROAS más bajos para capturar cuota de mercado rentable.
+            </div>
+            <div class="quad-pill q-risk">
+              <strong>Volumen de Alto Riesgo (Alto ROAS · Bajo MCU)</strong>
+              Facturación vistosa pero vulnerable; cualquier aumento en canibalización borra el beneficio.
+            </div>
+            <div class="quad-pill q-trap">
+              <strong>Zona Destructiva (Trampa de ROAS)</strong>
+              ROAS positivo en plataforma (&gt;1.0x) que oculta pérdidas operativas reales por cada venta.
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. Curva de Beneficio Operativo Neto & Pérdida Oculta -->
+        <article class="viz-card">
+          <div class="viz-header">
+            <div>
+              <h3 class="viz-title">Curva de Beneficio Neto y Pérdida Oculta</h3>
+              <p class="viz-sub" id="profit-chart-sub">Zona sombreada roja: ROAS &gt; 1.0x positivo pero Beneficio Operativo Neto negativo.</p>
+            </div>
+            <div class="segmented-control" style="margin-bottom: 0; min-width: 220px;" role="group" aria-label="Eje de la curva de beneficio">
+              <button type="button" id="curve-btn-roas" class="seg-btn is-active" onclick="setCurveMode('roas')">Por ROAS (x:1)</button>
+              <button type="button" id="curve-btn-spend" class="seg-btn" onclick="setCurveMode('spend')">Por Inversión ($ A)</button>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <svg id="profit-svg" class="chart-svg" viewBox="0 0 640 420" role="img" aria-label="Gráfico interactivo de curva de beneficio neto y umbral de pérdida operativa oculta"></svg>
+          </div>
+
+          <div class="chart-tooltip" id="profit-readout">
+            <span id="p-readout-label">Pasa el cursor o toca la curva para auditar un punto específico</span>
+            <span class="tabular" id="p-readout-vals">ROMI Real: +19.4%</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. Tabla Auditora Multicanal -->
+    <section class="table-card" aria-labelledby="audit-heading">
+      <div class="table-toolbar">
+        <div>
+          <h2 class="viz-title" id="audit-heading">Tabla Auditora Multicanal de Campañas</h2>
+          <p class="viz-sub">Evaluación simultánea bajo el MCU actual (<strong id="table-mcu-ref" class="tabular">28%</strong>). Edita inversión, ROAS o canibalización en línea para reauditar el portafolio.</p>
+        </div>
+        <button type="button" class="btn-secondary" onclick="resetChannelsToDefault()">Restaurar Benchmarks de Canal</button>
+      </div>
+
+      <div class="table-scroll">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Campaña / Canal</th>
+              <th>Inversión ($ A)</th>
+              <th>ROAS Obs. (x:1)</th>
+              <th>Canib. Org. (%)</th>
+              <th>iROAS Real</th>
+              <th>Margen Bruto Inc.</th>
+              <th>Beneficio Neto</th>
+              <th>ROMI Real</th>
+              <th>Semaforización</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <!-- Populated dynamically -->
+          </tbody>
+          <tfoot id="audit-tfoot">
+            <!-- Populated dynamically -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Methodology & Source Attribution -->
+    <aside class="method-note" aria-label="Metodología financiera y fuentes">
+      <div>
+        <h3>1. Del ROAS de Plataforma al ROMI Real</h3>
+        <p>
+          El ROAS mide ingresos brutos por dólar publicitario, ignorando el costo de bienes vendidos (COGS), logística y ventas que habrían ocurrido orgánicamente. El ROMI financiero aísla el margen incremental neto sobre la inversión.
+        </p>
+        <p class="formula-line">ROMI = [(S<sub>ad</sub> × (1 − C<sub>org</sub>) × MCU%) − A] / A</p>
+      </div>
+      <div>
+        <h3>2. Trampa de ROAS y Break-Even Ajustado</h3>
+        <p>
+          Un ROAS superior a 1.0x (100%) solo indica que los ingresos cubren la pauta, no el costo del producto. El punto de equilibrio operativo exige superar el inverso del margen ajustado por incrementalidad.
+        </p>
+        <p class="formula-line">BE-ROAS Ajustado = 1 / [MCU% × (1 − C<sub>org</sub>)]</p>
+      </div>
+      <div>
+        <h3>3. Fuentes y Referencias Sectoriales</h3>
+        <p>
+          Marco contable basado en métricas de contribución y ROI de canal (Dugar; Métricas del Marketing), análisis de canibalización comercial, y estructura de economía unitaria B2B del caso FANCESA y simulación de cadenas de suministro.
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    (function () {
+      'use strict';
+    })();
+
+    // =========================================================
+    // 1. REFERENCE DATASETS (Backtick template literals)
+    // =========================================================
+    const PRESETS = [
+      {
+        id: `retail`,
+        name: `Retail / Supermercados`,
+        sectorTag: `Consumo Masivo · Bajo Margen`,
+        mcu: 12,
+        spend: 25000,
+        roas: 6.5,
+        cannib: 25,
+        alpha: 0.72
+      },
+      {
+        id: `mcs`,
+        name: `MCS Associates`,
+        sectorTag: `Servicios y Consultoría`,
+        mcu: 25,
+        spend: 15000,
+        roas: 4.5,
+        cannib: 30,
+        alpha: 0.74
+      },
+      {
+        id: `fancesa`,
+        name: `Cemento FANCESA B2B`,
+        sectorTag: `Industria Cementera · Logística Pesada`,
+        mcu: 28,
+        spend: 18000,
+        roas: 5.2,
+        cannib: 18,
+        alpha: 0.72
+      },
+      {
+        id: `moda_dtc`,
+        name: `E-Commerce Moda DTC`,
+        sectorTag: `Venta Directa Digital`,
+        mcu: 42,
+        spend: 12000,
+        roas: 4.2,
+        cannib: 22,
+        alpha: 0.70
+      },
+      {
+        id: `cbn`,
+        name: `Cervecería CBN / Paceña`,
+        sectorTag: `Bebidas y Gran Escala`,
+        mcu: 58,
+        spend: 30000,
+        roas: 3.6,
+        cannib: 20,
+        alpha: 0.75
+      },
+      {
+        id: `saas`,
+        name: `SaaS B2B`,
+        sectorTag: `Software Recurrente`,
+        mcu: 80,
+        spend: 20000,
+        roas: 2.6,
+        cannib: 12,
+        alpha: 0.78
+      }
+    ];
+
+    const DEFAULT_CHANNELS = [
+      {
+        id: `google_search`,
+        name: `Google Search (No Marca)`,
+        role: `Captura de demanda activa`,
+        spend: 12000,
+        roas: 3.8,
+        cannib: 20
+      },
+      {
+        id: `meta_ads`,
+        name: `Meta Ads (Prospección)`,
+        role: `Generación de demanda nueva`,
+        spend: 18000,
+        roas: 2.9,
+        cannib: 10
+      },
+      {
+        id: `brand_search`,
+        name: `Búsqueda de Marca (Brand)`,
+        role: `Términos propios y navegación`,
+        spend: 6000,
+        roas: 9.5,
+        cannib: 78
+      },
+      {
+        id: `retargeting`,
+        name: `Retargeting Dinámico`,
+        role: `Impacto a visitantes recurrentes`,
+        spend: 8000,
+        roas: 6.2,
+        cannib: 65
+      }
+    ];
+
+    // =========================================================
+    // 2. APPLICATION STATE
+    // =========================================================
+    let appState = {
+      activePresetId: `fancesa`,
+      revenueMode: `roas`, // 'roas' | 'sales'
+      curveMode: `roas`,   // 'roas' | 'spend'
+      spend: 18000,
+      sales: 93600,
+      roas: 5.2,
+      mcu: 28,
+      cannib: 18,
+      alpha: 0.72,
+      loadedChannelId: null,
+      channels: DEFAULT_CHANNELS.map(function (c) { return Object.assign({}, c); })
+    };
+
+    let saveTimer = null;
+
+    // =========================================================
+    // 3. FORMATTING & MATH ENGINE
+    // =========================================================
+    function fmtCurrency(val) {
+      if (!isFinite(val)) return `$0`;
+      const absVal = Math.abs(Math.round(val));
+      const str = absVal.toLocaleString(`en-US`);
+      if (val < -0.5) return `−$` + str;
+      return `$` + str;
+    }
+
+    function fmtSignedCurrency(val) {
+      if (!isFinite(val)) return `$0`;
+      const rounded = Math.round(val);
+      const str = Math.abs(rounded).toLocaleString(`en-US`);
+      if (rounded > 0) return `+$` + str;
+      if (rounded < 0) return `−$` + str;
+      return `$0`;
+    }
+
+    function fmtSignedPct(val, decimals) {
+      const d = typeof decimals === `number` ? decimals : 1;
+      if (!isFinite(val)) return `0.0%`;
+      const fixed = Math.abs(val).toFixed(d);
+      if (val > 0.05) return `+` + fixed + `%`;
+      if (val < -0.05) return `−` + fixed + `%`;
+      return `0.0%`;
+    }
+
+    function fmtX(val) {
+      if (!isFinite(val)) return `∞`;
+      return val.toFixed(2) + `x`;
+    }
+
+    function clamp(val, min, max) {
+      return Math.min(Math.max(val, min), max);
+    }
+
+    function computeMetrics(params) {
+      const A = Math.max(1, Number(params.spend) || 1);
+      const mcuDec = clamp(Number(params.mcu) || 1, 1, 99) / 100;
+      const cannibDec = clamp(Number(params.cannib) || 0, 0, 99) / 100;
+      const incDec = 1 - cannibDec;
+      const alpha = clamp(Number(params.alpha) || 0.72, 0.2, 1.0);
+
+      let S_ad = 0;
+      let roasObs = 0;
+      if (params.revenueMode === `sales`) {
+        S_ad = Math.max(0, Number(params.sales) || 0);
+        roasObs = S_ad / A;
+      } else {
+        roasObs = Math.max(0, Number(params.roas) || 0);
+        S_ad = A * roasObs;
+      }
+
+      const S_cannib = S_ad * cannibDec;
+      const S_inc = S_ad * incDec;
+      const iROAS = roasObs * incDec;
+
+      const beBase = 1 / mcuDec;
+      const beAdjusted = incDec > 0.001 ? 1 / (mcuDec * incDec) : Infinity;
+
+      const grossMarginApparent = S_ad * mcuDec;
+      const grossMarginInc = S_inc * mcuDec;
+      const cogsInc = S_inc * (1 - mcuDec);
+      const mirageMargin = grossMarginApparent - grossMarginInc;
+
+      const netProfit = grossMarginInc - A;
+      const netProfitApparent = grossMarginApparent - A;
+
+      const romiReal = (netProfit / A) * 100;
+      const romiApparent = (netProfitApparent / A) * 100;
+      const romiGap = romiReal - romiApparent;
+
+      const rosInc = S_inc > 0 ? (netProfit / S_inc) * 100 : 0;
+
+      // Diminishing returns curve S(A) = k * A^alpha calibrated at current (A, S_ad)
+      const k = S_ad / Math.pow(A, alpha);
+      const roasMarginal = alpha * roasObs;
+      const iRoasMarginal = alpha * iROAS;
+
+      // Optimal spend A* where d(Profit)/dA = 0 => k * alpha * incDec * mcuDec * A^(alpha - 1) = 1
+      let optimalSpend = A;
+      let maxSpendZeroProfit = A;
+      if (alpha < 0.999 && k * incDec * mcuDec > 0) {
+        optimalSpend = Math.pow(k * alpha * incDec * mcuDec, 1 / (1 - alpha));
+        maxSpendZeroProfit = Math.pow(k * incDec * mcuDec, 1 / (1 - alpha));
+      } else {
+        optimalSpend = netProfit > 0 ? A * 2.5 : 0;
+        maxSpendZeroProfit = netProfit > 0 ? A * 3 : 0;
+      }
+
+      return {
+        A: A,
+        S_ad: S_ad,
+        S_cannib: S_cannib,
+        S_inc: S_inc,
+        roasObs: roasObs,
+        roasPct: roasObs * 100,
+        iROAS: iROAS,
+        iRoasPct: iROAS * 100,
+        mcuDec: mcuDec,
+        cannibDec: cannibDec,
+        incDec: incDec,
+        alpha: alpha,
+        k: k,
+        beBase: beBase,
+        beAdjusted: beAdjusted,
+        grossMarginApparent: grossMarginApparent,
+        grossMarginInc: grossMarginInc,
+        cogsInc: cogsInc,
+        mirageMargin: mirageMargin,
+        netProfit: netProfit,
+        netProfitApparent: netProfitApparent,
+        romiReal: romiReal,
+        romiApparent: romiApparent,
+        romiGap: romiGap,
+        rosInc: rosInc,
+        roasMarginal: roasMarginal,
+        iRoasMarginal: iRoasMarginal,
+        optimalSpend: optimalSpend,
+        maxSpendZeroProfit: maxSpendZeroProfit
+      };
+    }
+
+    function classifyQuadrant(roasObs, mcuPct) {
+      const highRoas = roasObs >= 4.0;
+      const highMcu = mcuPct >= 35;
+      if (highRoas && highMcu) {
+        return {
+          key: `star`,
+          name: `Estrella de Beneficio`,
+          cls: `q-star`,
+          desc: `Alta eficiencia publicitaria combinada con margen unitario sólido. Prioridad: proteger incrementalidad y expandir inventario rentable.`
+        };
+      }
+      if (!highRoas && highMcu) {
+        return {
+          key: `scale`,
+          name: `Escala Agresiva`,
+          cls: `q-scale`,
+          desc: `El margen unitario elevado permite capturar volumen a un ROAS moderado sin perder rentabilidad financiera.`
+        };
+      }
+      if (highRoas && !highMcu) {
+        return {
+          key: `risk`,
+          name: `Volumen de Alto Riesgo`,
+          cls: `q-risk`,
+          desc: `ROAS aparente atractivo sobre márgenes delgados. Cualquier subida de CPC o canibalización orgánica borra la utilidad.`
+        };
+      }
+      return {
+        key: `trap`,
+        name: `Zona Destructiva de Capital (Trampa de ROAS)`,
+        cls: `q-trap`,
+        desc: `Aunque la plataforma reporte ventas > 1.0x el gasto, la combinación de bajo margen y ROAS insuficiente destruye caja.`
+      };
+    }
+
+    function getSemaphore(romiPct) {
+      if (romiPct >= 15) {
+        return { label: `Crea Valor`, cls: `sem-green`, state: `positive` };
+      }
+      if (romiPct >= -5) {
+        return { label: `Equilibrio Frágil`, cls: `sem-amber`, state: `warning` };
+      }
+      return { label: `Destruye Capital`, cls: `sem-red`, state: `error` };
+    }
+
+    // =========================================================
+    // 4. DEDICATED INPUT HANDLERS (Hoisted Functions)
+    // =========================================================
+    function showValidation(id, msg) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.add(`is-visible`);
+      } else {
+        el.textContent = ``;
+        el.classList.remove(`is-visible`);
+      }
+    }
+
+    function markCustomPreset() {
+      appState.activePresetId = null;
+      appState.loadedChannelId = null;
+      renderPresets();
+    }
+
+    function onSpendSlider(val) {
+      const n = clamp(Number(val) || 500, 500, 150000);
+      appState.spend = n;
+      const numEl = document.getElementById(`num-spend`);
+      if (numEl) numEl.value = n;
+      if (appState.revenueMode === `roas`) {
+        appState.sales = Math.round(appState.spend * appState.roas);
+      } else {
+        appState.roas = appState.spend > 0 ? appState.sales / appState.spend : 0;
+      }
+      showValidation(`err-spend`, ``);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onSpendNumber(val) {
+      const raw = Number(val);
+      if (!isFinite(raw) || raw < 100) {
+        showValidation(`err-spend`, `Ingresa una inversión mínima de $100 para evitar división por cero.`);
+        return;
+      }
+      showValidation(`err-spend`, ``);
+      const n = clamp(raw, 100, 1000000);
+      appState.spend = n;
+      const slEl = document.getElementById(`slider-spend`);
+      if (slEl) slEl.value = clamp(n, 500, 150000);
+      if (appState.revenueMode === `roas`) {
+        appState.sales = Math.round(appState.spend * appState.roas);
+      } else {
+        appState.roas = appState.sales / appState.spend;
+      }
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onSalesSlider(val) {
+      const n = Math.max(0, Number(val) || 0);
+      appState.sales = n;
+      appState.roas = appState.spend > 0 ? n / appState.spend : 0;
+      const numEl = document.getElementById(`num-sales`);
+      if (numEl) numEl.value = n;
+      showValidation(`err-rev`, ``);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onSalesNumber(val) {
+      const raw = Number(val);
+      if (!isFinite(raw) || raw < 0) {
+        showValidation(`err-rev`, `Las ventas atribuidas no pueden ser negativas.`);
+        return;
+      }
+      showValidation(`err-rev`, ``);
+      const n = clamp(raw, 0, 10000000);
+      appState.sales = n;
+      appState.roas = appState.spend > 0 ? n / appState.spend : 0;
+      const slEl = document.getElementById(`slider-sales`);
+      if (slEl) slEl.value = clamp(n, 0, 600000);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onRoasSlider(val) {
+      const n = clamp(Number(val) || 0.5, 0.5, 12.0);
+      appState.roas = n;
+      appState.sales = Math.round(appState.spend * n);
+      const numEl = document.getElementById(`num-roas`);
+      if (numEl) numEl.value = n.toFixed(1);
+      showValidation(`err-rev`, ``);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onRoasNumber(val) {
+      const raw = Number(val);
+      if (!isFinite(raw) || raw < 0) {
+        showValidation(`err-rev`, `El multiplicador ROAS debe ser mayor o igual a 0.`);
+        return;
+      }
+      showValidation(`err-rev`, ``);
+      const n = clamp(raw, 0, 30);
+      appState.roas = n;
+      appState.sales = Math.round(appState.spend * n);
+      const slEl = document.getElementById(`slider-roas`);
+      if (slEl) slEl.value = clamp(n, 0.5, 12.0);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onMcuSlider(val) {
+      const n = clamp(Number(val) || 5, 5, 95);
+      appState.mcu = n;
+      const numEl = document.getElementById(`num-mcu`);
+      if (numEl) numEl.value = n;
+      showValidation(`err-mcu`, ``);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onMcuNumber(val) {
+      const raw = Number(val);
+      if (!isFinite(raw) || raw < 1 || raw > 99) {
+        showValidation(`err-mcu`, `El margen MCU debe situarse entre 1% y 99%.`);
+        return;
+      }
+      showValidation(`err-mcu`, ``);
+      appState.mcu = Math.round(raw);
+      const slEl = document.getElementById(`slider-mcu`);
+      if (slEl) slEl.value = clamp(appState.mcu, 5, 95);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onCannibSlider(val) {
+      const n = clamp(Number(val) || 0, 0, 90);
+      appState.cannib = n;
+      const numEl = document.getElementById(`num-cannib`);
+      if (numEl) numEl.value = n;
+      showValidation(`err-cannib`, ``);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onCannibNumber(val) {
+      const raw = Number(val);
+      if (!isFinite(raw) || raw < 0 || raw > 95) {
+        showValidation(`err-cannib`, `La canibalización orgánica debe estar entre 0% y 95%.`);
+        return;
+      }
+      showValidation(`err-cannib`, ``);
+      appState.cannib = Math.round(raw);
+      const slEl = document.getElementById(`slider-cannib`);
+      if (slEl) slEl.value = clamp(appState.cannib, 0, 90);
+      markCustomPreset();
+      updateAll();
+    }
+
+    function onAlphaSlider(val) {
+      const n = clamp(Number(val) || 0.72, 0.4, 0.98);
+      appState.alpha = n;
+      const numEl = document.getElementById(`num-alpha`);
+      if (numEl) numEl.value = n.toFixed(2);
+      updateAll();
+    }
+
+    function onAlphaNumber(val) {
+      const raw = Number(val);
+      if (!isFinite(raw)) return;
+      const n = clamp(raw, 0.2, 1.0);
+      appState.alpha = n;
+      const slEl = document.getElementById(`slider-alpha`);
+      if (slEl) slEl.value = clamp(n, 0.4, 0.98);
+      updateAll();
+    }
+
+    function setRevenueMode(mode) {
+      appState.revenueMode = mode === `sales` ? `sales` : `roas`;
+      const btnSales = document.getElementById(`mode-btn-sales`);
+      const btnRoas = document.getElementById(`mode-btn-roas`);
+      const panelSales = document.getElementById(`panel-mode-sales`);
+      const panelRoas = document.getElementById(`panel-mode-roas`);
+
+      if (btnSales) btnSales.classList.toggle(`is-active`, appState.revenueMode === `sales`);
+      if (btnRoas) btnRoas.classList.toggle(`is-active`, appState.revenueMode === `roas`);
+      if (panelSales) panelSales.style.display = appState.revenueMode === `sales` ? `block` : `none`;
+      if (panelRoas) panelRoas.style.display = appState.revenueMode === `roas` ? `block` : `none`;
+
+      syncControlValues();
+      updateAll();
+    }
+
+    function setCurveMode(mode) {
+      appState.curveMode = mode === `spend` ? `spend` : `roas`;
+      const btnRoas = document.getElementById(`curve-btn-roas`);
+      const btnSpend = document.getElementById(`curve-btn-spend`);
+      const subEl = document.getElementById(`profit-chart-sub`);
+      if (btnRoas) btnRoas.classList.toggle(`is-active`, appState.curveMode === `roas`);
+      if (btnSpend) btnSpend.classList.toggle(`is-active`, appState.curveMode === `spend`);
+      if (subEl) {
+        subEl.textContent = appState.curveMode === `roas`
+          ? `Zona sombreada roja: ROAS > 1.0x positivo pero Beneficio Operativo Neto negativo.`
+          : `Evolución cóncava del beneficio al escalar inversión ($ A) hasta el óptimo marginal A* y la zona de saturación.`;
+      }
+      renderProfitCurve(computeMetrics(appState));
+      persistState();
+    }
+
+    function selectPreset(presetId) {
+      const found = PRESETS.find(function (p) { return p.id === presetId; });
+      if (!found) return;
+      appState.activePresetId = found.id;
+      appState.loadedChannelId = null;
+      appState.spend = found.spend;
+      appState.roas = found.roas;
+      appState.sales = Math.round(found.spend * found.roas);
+      appState.mcu = found.mcu;
+      appState.cannib = found.cannib;
+      appState.alpha = found.alpha;
+
+      syncControlValues();
+      renderPresets();
+      updateAll();
+    }
+
+    function loadChannelToSimulator(channelId) {
+      const ch = appState.channels.find(function (c) { return c.id === channelId; });
+      if (!ch) return;
+      appState.activePresetId = null;
+      appState.loadedChannelId = ch.id;
+      appState.spend = ch.spend;
+      appState.roas = ch.roas;
+      appState.sales = Math.round(ch.spend * ch.roas);
+      appState.cannib = ch.cannib;
+      syncControlValues();
+      renderPresets();
+      updateAll();
+    }
+
+    function updateChannelField(channelId, field, rawVal) {
+      const ch = appState.channels.find(function (c) { return c.id === channelId; });
+      if (!ch) return;
+      const val = Number(rawVal);
+      if (!isFinite(val)) return;
+      if (field === `spend`) ch.spend = clamp(val, 100, 1000000);
+      if (field === `roas`) ch.roas = clamp(val, 0.1, 30);
+      if (field === `cannib`) ch.cannib = clamp(val, 0, 95);
+
+      if (appState.loadedChannelId === ch.id) {
+        appState.spend = ch.spend;
+        appState.roas = ch.roas;
+        appState.sales = Math.round(ch.spend * ch.roas);
+        appState.cannib = ch.cannib;
+        syncControlValues();
+        updateAll();
+      } else {
+        renderAuditTable();
+        renderQuadrantMatrix(computeMetrics(appState));
+        persistState();
+      }
+    }
+
+    function resetChannelsToDefault() {
+      appState.channels = DEFAULT_CHANNELS.map(function (c) { return Object.assign({}, c); });
+      if (appState.loadedChannelId) {
+        loadChannelToSimulator(appState.loadedChannelId);
+      } else {
+        renderAuditTable();
+        renderQuadrantMatrix(computeMetrics(appState));
+        persistState();
+      }
+    }
+
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Restablecer`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Restablecer`;
+      appState.channels = DEFAULT_CHANNELS.map(function (c) { return Object.assign({}, c); });
+      appState.revenueMode = `roas`;
+      appState.curveMode = `roas`;
+      selectPreset(`fancesa`);
+      setRevenueMode(`roas`);
+      setCurveMode(`roas`);
+    }
+
+    function syncControlValues() {
+      const sSpend = document.getElementById(`slider-spend`);
+      const nSpend = document.getElementById(`num-spend`);
+      const sSales = document.getElementById(`slider-sales`);
+      const nSales = document.getElementById(`num-sales`);
+      const sRoas = document.getElementById(`slider-roas`);
+      const nRoas = document.getElementById(`num-roas`);
+      const sMcu = document.getElementById(`slider-mcu`);
+      const nMcu = document.getElementById(`num-mcu`);
+      const sCannib = document.getElementById(`slider-cannib`);
+      const nCannib = document.getElementById(`num-cannib`);
+      const sAlpha = document.getElementById(`slider-alpha`);
+      const nAlpha = document.getElementById(`num-alpha`);
+
+      if (sSpend) sSpend.value = clamp(appState.spend, 500, 150000);
+      if (nSpend) nSpend.value = Math.round(appState.spend);
+      if (sSales) sSales.value = clamp(appState.sales, 0, 600000);
+      if (nSales) nSales.value = Math.round(appState.sales);
+      if (sRoas) sRoas.value = clamp(appState.roas, 0.5, 12.0);
+      if (nRoas) nRoas.value = Number(appState.roas).toFixed(1);
+      if (sMcu) sMcu.value = clamp(appState.mcu, 5, 95);
+      if (nMcu) nMcu.value = Math.round(appState.mcu);
+      if (sCannib) sCannib.value = clamp(appState.cannib, 0, 90);
+      if (nCannib) nCannib.value = Math.round(appState.cannib);
+      if (sAlpha) sAlpha.value = clamp(appState.alpha, 0.4, 0.98);
+      if (nAlpha) nAlpha.value = Number(appState.alpha).toFixed(2);
+    }
+
+    // =========================================================
+    // 5. RENDERING FUNCTIONS
+    // =========================================================
+    function renderPresets() {
+      const container = document.getElementById(`presets-container`);
+      const badge = document.getElementById(`active-preset-badge`);
+      if (!container) return;
+
+      container.innerHTML = PRESETS.map(function (p) {
+        const activeCls = appState.activePresetId === p.id ? ` is-active` : ``;
+        return `<button type="button" class="preset-btn` + activeCls + `" onclick="selectPreset('` + p.id + `')">` +
+          `<span class="preset-name">` + p.name + `</span>` +
+          `<span class="preset-meta tabular">MCU ` + p.mcu + `% · BE ` + (100 / p.mcu).toFixed(2) + `x</span>` +
+          `</button>`;
+      }).join(``);
+
+      if (badge) {
+        const activePreset = PRESETS.find(function (p) { return p.id === appState.activePresetId; });
+        if (activePreset) {
+          badge.textContent = activePreset.name + ` · MCU ` + activePreset.mcu + `%`;
+        } else if (appState.loadedChannelId) {
+          const ch = appState.channels.find(function (c) { return c.id === appState.loadedChannelId; });
+          badge.textContent = `Canal: ` + (ch ? ch.name : `Simulado`) + ` · MCU ` + appState.mcu + `%`;
+        } else {
+          badge.textContent = `Escenario Personalizado · MCU ` + appState.mcu + `%`;
+        }
+      }
+    }
+
+    function updateKPIsAndVerdict(m) {
+      // Hints inside controls
+      const hintSpendShare = document.getElementById(`hint-spend-share`);
+      if (hintSpendShare) {
+        const ratio = m.S_inc > 0 ? (m.A / m.S_inc) * 100 : 0;
+        hintSpendShare.textContent = m.S_inc > 0 ? `Costo medios / S_inc: ` + ratio.toFixed(1) + `%` : `Sin ventas inc.`;
+      }
+
+      const hintRevLabel = document.getElementById(`hint-rev-counterpart-label`);
+      const hintRevVal = document.getElementById(`hint-rev-counterpart-val`);
+      if (hintRevLabel && hintRevVal) {
+        if (appState.revenueMode === `roas`) {
+          hintRevLabel.innerHTML = `Ventas atribuidas ($ S<sub>ad</sub>):`;
+          hintRevVal.textContent = fmtCurrency(m.S_ad);
+        } else {
+          hintRevLabel.textContent = `ROAS Observado equivalente:`;
+          hintRevVal.textContent = fmtX(m.roasObs) + ` (` + m.roasPct.toFixed(0) + `%)`;
+        }
+      }
+
+      const hintCv = document.getElementById(`hint-cv-pct`);
+      const hintBeBase = document.getElementById(`hint-be-base`);
+      const hintIncPct = document.getElementById(`hint-inc-pct`);
+      const hintIroas = document.getElementById(`hint-iroas-val`);
+      const hintMarg = document.getElementById(`hint-marginal-ratio`);
+
+      if (hintCv) hintCv.textContent = (100 - appState.mcu) + `%`;
+      if (hintBeBase) hintBeBase.textContent = fmtX(m.beBase);
+      if (hintIncPct) hintIncPct.textContent = Math.round(m.incDec * 100) + `%`;
+      if (hintIroas) hintIroas.textContent = fmtX(m.iROAS);
+      if (hintMarg) hintMarg.textContent = `mROAS = ` + Math.round(m.alpha * 100) + `% del Blended`;
+
+      // Accounting Ledger
+      const elSalesAd = document.getElementById(`led-sales-ad`);
+      const elCannibLbl = document.getElementById(`led-cannib-label`);
+      const elSalesCannib = document.getElementById(`led-sales-cannib`);
+      const elSalesInc = document.getElementById(`led-sales-inc`);
+      const elCogsLbl = document.getElementById(`led-cogs-label`);
+      const elCogsVal = document.getElementById(`led-cogs-val`);
+      const elGm = document.getElementById(`led-gross-margin`);
+      const elAdSpend = document.getElementById(`led-ad-spend`);
+      const elNetProfit = document.getElementById(`led-net-profit`);
+
+      if (elSalesAd) elSalesAd.textContent = fmtCurrency(m.S_ad);
+      if (elCannibLbl) elCannibLbl.textContent = `(−) Canibalización Orgánica (` + Math.round(appState.cannib) + `%)`;
+      if (elSalesCannib) elSalesCannib.textContent = `−` + fmtCurrency(m.S_cannib).replace(`−`, ``);
+      if (elSalesInc) elSalesInc.textContent = fmtCurrency(m.S_inc);
+      if (elCogsLbl) elCogsLbl.textContent = `(−) Costos Variables Unitarios (` + (100 - appState.mcu) + `%)`;
+      if (elCogsVal) elCogsVal.textContent = `−` + fmtCurrency(m.cogsInc).replace(`−`, ``);
+      if (elGm) elGm.textContent = fmtCurrency(m.grossMarginInc);
+      if (elAdSpend) elAdSpend.textContent = `−` + fmtCurrency(m.A).replace(`−`, ``);
+      if (elNetProfit) {
+        elNetProfit.textContent = fmtSignedCurrency(m.netProfit);
+        elNetProfit.style.color = m.netProfit >= 0 ? `var(--positive)` : `var(--error)`;
+      }
+
+      // Master KPIs
+      const kRoasX = document.getElementById(`kpi-roas-x`);
+      const kRoasPct = document.getElementById(`kpi-roas-pct`);
+      const kIroasSub = document.getElementById(`kpi-iroas-sub`);
+      if (kRoasX) kRoasX.textContent = fmtX(m.roasObs);
+      if (kRoasPct) kRoasPct.textContent = m.roasPct.toFixed(1) + `% sobre gasto en medios`;
+      if (kIroasSub) kIroasSub.textContent = fmtX(m.iROAS) + ` (` + m.iRoasPct.toFixed(1) + `%)`;
+
+      const kBeBase = document.getElementById(`kpi-be-base`);
+      const kBeAdj = document.getElementById(`kpi-be-adj`);
+      const kBeGap = document.getElementById(`kpi-be-gap`);
+      if (kBeBase) kBeBase.textContent = fmtX(m.beBase);
+      if (kBeAdj) kBeAdj.textContent = `Ajustado c/ canib.: ` + fmtX(m.beAdjusted);
+      if (kBeGap) {
+        const diff = m.roasObs - m.beAdjusted;
+        if (isFinite(diff)) {
+          kBeGap.textContent = `Brecha vs. BE ajustado: ` + (diff >= 0 ? `+` : `−`) + Math.abs(diff).toFixed(2) + `x`;
+          kBeGap.style.color = diff >= 0 ? `var(--positive)` : `var(--error)`;
+        } else {
+          kBeGap.textContent = `Sin incrementalidad neta`;
+        }
+      }
+
+      const kIncGm = document.getElementById(`kpi-inc-gm`);
+      const kAppGm = document.getElementById(`kpi-app-gm`);
+      const kMirageGm = document.getElementById(`kpi-mirage-gm`);
+      if (kIncGm) kIncGm.textContent = fmtCurrency(m.grossMarginInc);
+      if (kAppGm) kAppGm.textContent = `Aparente s/ ajuste: ` + fmtCurrency(m.grossMarginApparent);
+      if (kMirageGm) kMirageGm.textContent = fmtCurrency(m.mirageMargin);
+
+      const kNet = document.getElementById(`kpi-net-profit`);
+      const kNetApp = document.getElementById(`kpi-net-apparent`);
+      const kRosSub = document.getElementById(`kpi-ros-sub`);
+      if (kNet) {
+        kNet.textContent = fmtSignedCurrency(m.netProfit);
+        kNet.className = `kpi-value ` + (m.netProfit > 0 ? `is-positive` : m.netProfit < 0 ? `is-error` : ``);
+      }
+      if (kNetApp) kNetApp.textContent = `Aparente s/ canib.: ` + fmtSignedCurrency(m.netProfitApparent);
+      if (kRosSub) kRosSub.textContent = m.rosInc.toFixed(1) + `%`;
+
+      const kRomi = document.getElementById(`kpi-romi-real`);
+      const kRomiApp = document.getElementById(`kpi-romi-apparent`);
+      const kRomiGap = document.getElementById(`kpi-romi-gap`);
+      if (kRomi) {
+        kRomi.textContent = fmtSignedPct(m.romiReal, 1);
+        kRomi.className = `kpi-value ` + (m.romiReal >= 15 ? `is-positive` : m.romiReal >= -5 ? `is-warning` : `is-error`);
+      }
+      if (kRomiApp) kRomiApp.textContent = `ROMI aparente: ` + fmtSignedPct(m.romiApparent, 1);
+      if (kRomiGap) kRomiGap.textContent = fmtSignedPct(m.romiGap, 1).replace(`%`, ` pp`);
+
+      const kMarg = document.getElementById(`kpi-roas-marginal`);
+      const kBlended = document.getElementById(`kpi-roas-blended`);
+      const kMargVerd = document.getElementById(`kpi-marginal-verdict`);
+      if (kMarg) kMarg.textContent = fmtX(m.roasMarginal);
+      if (kBlended) kBlended.textContent = `Blended: ` + fmtX(m.roasObs) + ` · iROAS Marg.: ` + fmtX(m.iRoasMarginal);
+      if (kMargVerd) {
+        const margRomi = (m.iRoasMarginal * m.mcuDec - 1) * 100;
+        if (m.iRoasMarginal >= m.beBase) {
+          kMargVerd.textContent = `Último dólar: Rentable (` + fmtSignedPct(margRomi, 0) + ` ROMI marg.)`;
+          kMargVerd.style.color = `var(--positive)`;
+        } else {
+          kMargVerd.textContent = `Último dólar: Destruye margen (` + fmtSignedPct(margRomi, 0) + ` ROMI marg.)`;
+          kMargVerd.style.color = `var(--error)`;
+        }
+      }
+
+      // Marginal Advisor Strip
+      const optTag = document.getElementById(`opt-spend-tag`);
+      const margAdv = document.getElementById(`marginal-advisor-copy`);
+      if (optTag) {
+        optTag.textContent = m.optimalSpend > 0 ? `Óptimo A*: ` + fmtCurrency(m.optimalSpend) : `Sin punto óptimo rentable`;
+      }
+      if (margAdv) {
+        if (m.optimalSpend <= 0) {
+          margAdv.textContent = `Con los parámetros actuales, ninguna escala de presupuesto alcanza retorno marginal positivo.`;
+        } else if (m.A > m.optimalSpend * 1.05) {
+          margAdv.textContent = `Sobreinversión marginal: el presupuesto actual (` + fmtCurrency(m.A) + `) supera el óptimo económico (` + fmtCurrency(m.optimalSpend) + `). Aunque el ROAS Blended es ` + fmtX(m.roasObs) + `, los últimos dólares invertidos aportan un iROAS marginal de ` + fmtX(m.iRoasMarginal) + `, por debajo del Break-Even base (` + fmtX(m.beBase) + `).`;
+        } else {
+          margAdv.textContent = `Espacio para escalar: el presupuesto actual (` + fmtCurrency(m.A) + `) aún opera por debajo del óptimo marginal (` + fmtCurrency(m.optimalSpend) + `). Cada dólar adicional genera ` + fmtX(m.iRoasMarginal) + ` de ingreso incremental, superando el umbral ` + fmtX(m.beBase) + `.`;
+        }
+      }
+
+      // Verdict Banner
+      const vBanner = document.getElementById(`verdict-banner`);
+      const vBadge = document.getElementById(`verdict-badge`);
+      const vHead = document.getElementById(`verdict-headline`);
+      const vCopy = document.getElementById(`verdict-copy`);
+      const sem = getSemaphore(m.romiReal);
+
+      if (vBanner) {
+        vBanner.className = `verdict-banner state-` + sem.state;
+      }
+      if (vBadge) {
+        vBadge.className = `verdict-tag is-` + sem.state;
+        vBadge.textContent = sem.state === `positive`
+          ? `Creación de Valor Operativo`
+          : sem.state === `warning`
+            ? `Equilibrio Frágil · Alerta de Margen`
+            : m.roasObs >= 1.0
+              ? `Trampa de ROAS · Pérdida Operativa Oculta`
+              : `Destrucción Directa de Capital`;
+      }
+      if (vHead) {
+        if (m.netProfit >= 0) {
+          vHead.textContent = `Rentabilidad neta de ` + fmtSignedCurrency(m.netProfit) + ` (ROMI real ` + fmtSignedPct(m.romiReal, 1) + `): la campaña supera el costo de producto y la canibalización.`;
+        } else if (m.roasObs >= 1.0) {
+          vHead.textContent = `Espejismo financiero: el ROAS de ` + fmtX(m.roasObs) + ` oculta una pérdida operativa neta de ` + fmtCurrency(m.netProfit) + ` (ROMI ` + fmtSignedPct(m.romiReal, 1) + `).`;
+        } else {
+          vHead.textContent = `Pérdida operativa de ` + fmtCurrency(m.netProfit) + `: las ventas atribuidas ni siquiera cubren la inversión publicitaria.`;
+        }
+      }
+      if (vCopy) {
+        const beDiffText = m.roasObs >= m.beBase && m.roasObs < m.beAdjusted
+          ? `Sin ajustar canibalización parecería superar el Break-Even base (` + fmtX(m.beBase) + `), pero el ` + Math.round(appState.cannib) + `% de ventas orgánicas desplazadas eleva el umbral real a ` + fmtX(m.beAdjusted) + `.`
+          : `Con MCU de ` + appState.mcu + `% y ` + Math.round(appState.cannib) + `% de canibalización, el umbral mínimo de equilibrio es ` + fmtX(m.beAdjusted) + ` (iROAS efectivo actual: ` + fmtX(m.iROAS) + `).`;
+        vCopy.textContent = beDiffText;
+      }
+    }
+
+    // =========================================================
+    // 6. INTERACTIVE 4-QUADRANT MATRIX (SVG)
+    // =========================================================
+    function renderQuadrantMatrix(m) {
+      const svg = document.getElementById(`quadrant-svg`);
+      if (!svg) return;
+
+      const W = 640, H = 420;
+      const pad = { top: 26, right: 26, bottom: 52, left: 58 };
+      const pw = W - pad.left - pad.right;
+      const ph = H - pad.top - pad.bottom;
+
+      const maxRoas = 10.5;
+      const maxMcu = 95;
+      const splitRoas = 4.0;
+      const splitMcu = 35;
+
+      function xScale(r) { return pad.left + (clamp(r, 0, maxRoas) / maxRoas) * pw; }
+      function yScale(mcu) { return pad.top + ph - (clamp(mcu, 0, maxMcu) / maxMcu) * ph; }
+
+      const xSplit = xScale(splitRoas);
+      const ySplit = yScale(splitMcu);
+
+      let out = ``;
+
+      // Quadrant background fills
+      out += `<rect x="` + pad.left + `" y="` + pad.top + `" width="` + (xSplit - pad.left) + `" height="` + (ySplit - pad.top) + `" fill="var(--quad-scale-bg)"></rect>`;
+      out += `<rect x="` + xSplit + `" y="` + pad.top + `" width="` + (pad.left + pw - xSplit) + `" height="` + (ySplit - pad.top) + `" fill="var(--quad-star-bg)"></rect>`;
+      out += `<rect x="` + pad.left + `" y="` + ySplit + `" width="` + (xSplit - pad.left) + `" height="` + (pad.top + ph - ySplit) + `" fill="var(--quad-trap-bg)"></rect>`;
+      out += `<rect x="` + xSplit + `" y="` + ySplit + `" width="` + (pad.left + pw - xSplit) + `" height="` + (pad.top + ph - ySplit) + `" fill="var(--quad-risk-bg)"></rect>`;
+
+      // Grid lines
+      [2, 4, 6, 8, 10].forEach(function (tick) {
+        const gx = xScale(tick);
+        out += `<line x1="` + gx + `" y1="` + pad.top + `" x2="` + gx + `" y2="` + (pad.top + ph) + `" stroke="var(--chart-grid)" stroke-width="1"></line>`;
+        out += `<text x="` + gx + `" y="` + (pad.top + ph + 18) + `" text-anchor="middle" font-size="11" fill="var(--on-surface-variant)" class="tabular">` + tick + `x</text>`;
+      });
+
+      [20, 40, 60, 80].forEach(function (tick) {
+        const gy = yScale(tick);
+        out += `<line x1="` + pad.left + `" y1="` + gy + `" x2="` + (pad.left + pw) + `" y2="` + gy + `" stroke="var(--chart-grid)" stroke-width="1"></line>`;
+        out += `<text x="` + (pad.left - 10) + `" y="` + (gy + 4) + `" text-anchor="end" font-size="11" fill="var(--on-surface-variant)" class="tabular">` + tick + `%</text>`;
+      });
+
+      // Quadrant divider rules
+      out += `<line x1="` + xSplit + `" y1="` + pad.top + `" x2="` + xSplit + `" y2="` + (pad.top + ph) + `" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="4 3"></line>`;
+      out += `<line x1="` + pad.left + `" y1="` + ySplit + `" x2="` + (pad.left + pw) + `" y2="` + ySplit + `" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="4 3"></line>`;
+
+      // Break-Even Hyperbola: ROAS = 1 / (MCU * (1 - cannib))
+      const incDec = Math.max(0.05, 1 - (appState.cannib / 100));
+      let curvePts = [];
+      for (let mcuVal = 8; mcuVal <= maxMcu; mcuVal += 1.5) {
+        const reqRoas = 1 / ((mcuVal / 100) * incDec);
+        if (reqRoas <= maxRoas) {
+          curvePts.push(xScale(reqRoas).toFixed(1) + `,` + yScale(mcuVal).toFixed(1));
+        }
+      }
+      if (curvePts.length > 1) {
+        out += `<polyline points="` + curvePts.join(` `) + `" fill="none" stroke="var(--error)" stroke-width="2" stroke-dasharray="6 4"></polyline>`;
+        const labelMcu = 78;
+        const labelRoas = clamp(1 / ((labelMcu / 100) * incDec), 0.6, maxRoas - 1.2);
+        out += `<text x="` + (xScale(labelRoas) + 8) + `" y="` + (yScale(labelMcu) - 4) + `" font-size="10.5" font-weight="600" fill="var(--error)">Frontera ROMI = 0% (Canib. ` + Math.round(appState.cannib) + `%)</text>`;
+      }
+
+      // Quadrant Labels
+      out += `<text x="` + (pad.left + 10) + `" y="` + (pad.top + 18) + `" font-size="11" font-weight="700" fill="var(--data-4)">ESCALA AGRESIVA</text>`;
+      out += `<text x="` + (pad.left + pw - 10) + `" y="` + (pad.top + 18) + `" text-anchor="end" font-size="11" font-weight="700" fill="var(--positive)">ESTRELLA DE BENEFICIO</text>`;
+      out += `<text x="` + (pad.left + 10) + `" y="` + (pad.top + ph - 10) + `" font-size="11" font-weight="700" fill="var(--error)">ZONA DESTRUCTIVA (TRAMPA DE ROAS)</text>`;
+      out += `<text x="` + (pad.left + pw - 10) + `" y="` + (pad.top + ph - 10) + `" text-anchor="end" font-size="11" font-weight="700" fill="var(--tertiary)">VOLUMEN DE ALTO RIESGO</text>`;
+
+      // Axes border lines
+      out += `<line x1="` + pad.left + `" y1="` + pad.top + `" x2="` + pad.left + `" y2="` + (pad.top + ph) + `" stroke="var(--on-surface)" stroke-width="1.5"></line>`;
+      out += `<line x1="` + pad.left + `" y1="` + (pad.top + ph) + `" x2="` + (pad.left + pw) + `" y2="` + (pad.top + ph) + `" stroke="var(--on-surface)" stroke-width="1.5"></line>`;
+
+      // Axis Titles
+      out += `<text x="` + (pad.left + pw / 2) + `" y="` + (H - 10) + `" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--on-surface)">ROAS Observado (x:1)</text>`;
+      out += `<text x="16" y="` + (pad.top + ph / 2) + `" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--on-surface)" transform="rotate(-90 16 ` + (pad.top + ph / 2) + `)">Margen de Contribución Unitario — MCU (%)</text>`;
+
+      // Sector Presets plotted as interactive reference dots
+      PRESETS.forEach(function (p) {
+        const px = xScale(p.roas);
+        const py = yScale(p.mcu);
+        const isCurrent = appState.activePresetId === p.id;
+        out += `<g class="matrix-dot" style="cursor:pointer;" onclick="event.stopPropagation(); selectPreset('` + p.id + `')">`;
+        out += `<circle cx="` + px + `" cy="` + py + `" r="` + (isCurrent ? 6 : 4.5) + `" fill="` + (isCurrent ? `var(--primary)` : `var(--surface-container-low)`) + `" stroke="var(--primary)" stroke-width="1.5"></circle>`;
+        out += `<text x="` + (px + 8) + `" y="` + (py + 3.5) + `" font-size="10" font-weight="600" fill="var(--on-surface-variant)">` + p.name.split(` `)[0] + `</text>`;
+        out += `</g>`;
+      });
+
+      // Multichannel Audit dots (squares) at current MCU
+      appState.channels.forEach(function (ch) {
+        const cx = xScale(ch.roas);
+        const cy = yScale(appState.mcu);
+        out += `<g style="cursor:pointer;" onclick="event.stopPropagation(); loadChannelToSimulator('` + ch.id + `')">`;
+        out += `<rect x="` + (cx - 4) + `" y="` + (cy - 4) + `" width="8" height="8" fill="var(--tertiary)" stroke="var(--surface-container-low)" stroke-width="1"></rect>`;
+        out += `</g>`;
+      });
+
+      // Active Scenario Target Reticle
+      const ax = xScale(m.roasObs);
+      const ay = yScale(appState.mcu);
+      const ringColor = m.netProfit >= 0 ? `var(--positive)` : `var(--error)`;
+
+      out += `<line x1="` + ax + `" y1="` + pad.top + `" x2="` + ax + `" y2="` + (pad.top + ph) + `" stroke="` + ringColor + `" stroke-width="1" stroke-dasharray="2 3" opacity="0.55"></line>`;
+      out += `<line x1="` + pad.left + `" y1="` + ay + `" x2="` + (pad.left + pw) + `" y2="` + ay + `" stroke="` + ringColor + `" stroke-width="1" stroke-dasharray="2 3" opacity="0.55"></line>`;
+      out += `<circle cx="` + ax + `" cy="` + ay + `" r="12" fill="` + ringColor + `" opacity="0.16"></circle>`;
+      out += `<circle cx="` + ax + `" cy="` + ay + `" r="6.5" fill="` + ringColor + `" stroke="var(--surface-container-low)" stroke-width="2"></circle>`;
+      out += `<text x="` + (ax + (ax > pad.left + pw - 95 ? -14 : 14)) + `" y="` + (ay - 10) + `" text-anchor="` + (ax > pad.left + pw - 95 ? `end` : `start`) + `" font-size="11" font-weight="700" fill="var(--on-surface)">Escenario Actual</text>`;
+
+      // Transparent interaction layer for direct click-to-simulate
+      out += `<rect id="quadrant-hit-layer" x="` + pad.left + `" y="` + pad.top + `" width="` + pw + `" height="` + ph + `" fill="transparent" style="cursor:crosshair;"></rect>`;
+
+      svg.innerHTML = out;
+
+      // Update quadrant badge & readout
+      const q = classifyQuadrant(m.roasObs, appState.mcu);
+      const qBadge = document.getElementById(`active-quadrant-badge`);
+      const qName = document.getElementById(`q-readout-name`);
+      const qCoords = document.getElementById(`q-readout-coords`);
+      if (qBadge) qBadge.textContent = q.name;
+      if (qName) qName.textContent = q.name + ` — ` + q.desc;
+      if (qCoords) qCoords.textContent = `ROAS ` + fmtX(m.roasObs) + ` · MCU ` + appState.mcu + `%`;
+
+      const hitLayer = document.getElementById(`quadrant-hit-layer`);
+      if (hitLayer) {
+        hitLayer.onclick = function (evt) {
+          const rect = svg.getBoundingClientRect();
+          const svgX = ((evt.clientX - rect.left) / rect.width) * W;
+          const svgY = ((evt.clientY - rect.top) / rect.height) * H;
+          const clickedRoas = clamp(((svgX - pad.left) / pw) * maxRoas, 0.5, 10.5);
+          const clickedMcu = clamp(((pad.top + ph - svgY) / ph) * maxMcu, 5, 95);
+          appState.activePresetId = null;
+          appState.loadedChannelId = null;
+          appState.roas = Number(clickedRoas.toFixed(1));
+          appState.sales = Math.round(appState.spend * appState.roas);
+          appState.mcu = Math.round(clickedMcu);
+          syncControlValues();
+          renderPresets();
+          updateAll();
+        };
+      }
+    }
+
+    // =========================================================
+    // 7. INTERACTIVE NET PROFIT CURVE & HIDDEN LOSS THRESHOLD
+    // =========================================================
+    function renderProfitCurve(m) {
+      const svg = document.getElementById(`profit-svg`);
+      if (!svg) return;
+
+      const W = 640, H = 420;
+      const pad = { top: 28, right: 28, bottom: 52, left: 74 };
+      const pw = W - pad.left - pad.right;
+      const ph = H - pad.top - pad.bottom;
+
+      let pointsReal = [];
+      let pointsApparent = [];
+      let xMin = 0, xMax = 10;
+      let yMin = -m.A, yMax = m.A;
+
+      if (appState.curveMode === `roas`) {
+        xMin = 0;
+        xMax = Math.max(9.0, Math.ceil(m.roasObs + 1.5), isFinite(m.beAdjusted) ? Math.min(12, Math.ceil(m.beAdjusted + 1.5)) : 10);
+        const steps = 60;
+        for (let i = 0; i <= steps; i++) {
+          const r = xMin + (xMax - xMin) * (i / steps);
+          const pReal = (m.A * r * m.incDec * m.mcuDec) - m.A;
+          const pApp = (m.A * r * m.mcuDec) - m.A;
+          pointsReal.push({ x: r, y: pReal });
+          pointsApparent.push({ x: r, y: pApp });
+          if (pReal < yMin) yMin = pReal;
+          if (pApp > yMax) yMax = pApp;
+          if (pReal > yMax) yMax = pReal;
+        }
+      } else {
+        xMin = 0;
+        xMax = Math.max(m.A * 2.2, isFinite(m.maxSpendZeroProfit) && m.maxSpendZeroProfit < m.A * 6 ? m.maxSpendZeroProfit * 1.25 : m.A * 2.5, 5000);
+        const steps = 60;
+        for (let i = 0; i <= steps; i++) {
+          const spendPt = Math.max(100, (xMax * i) / steps);
+          const salesPt = i === 0 ? 0 : m.k * Math.pow(spendPt, m.alpha);
+          const pReal = (salesPt * m.incDec * m.mcuDec) - spendPt;
+          const pApp = (salesPt * m.mcuDec) - spendPt;
+          pointsReal.push({ x: spendPt, y: pReal });
+          pointsApparent.push({ x: spendPt, y: pApp });
+          if (pReal < yMin) yMin = pReal;
+          if (pApp > yMax) yMax = pApp;
+          if (pReal > yMax) yMax = pReal;
+        }
+      }
+
+      // Pad Y domain symmetrically enough around 0
+      const span = Math.max(1000, yMax - yMin);
+      yMin = Math.min(yMin - span * 0.1, -m.A * 0.25);
+      yMax = Math.max(yMax + span * 0.12, m.A * 0.25);
+
+      function xScale(v) { return pad.left + ((clamp(v, xMin, xMax) - xMin) / (xMax - xMin)) * pw; }
+      function yScale(v) { return pad.top + ph - ((clamp(v, yMin, yMax) - yMin) / (yMax - yMin)) * ph; }
+
+      const yZero = yScale(0);
+      let out = ``;
+
+      // Highlight Zones
+      if (appState.curveMode === `roas`) {
+        // Hidden Operating Loss Zone: between ROAS = 1.0x and ROAS = min(beAdjusted, xMax)
+        const trapStart = xScale(1.0);
+        const trapEndVal = isFinite(m.beAdjusted) ? Math.min(m.beAdjusted, xMax) : xMax;
+        if (trapEndVal > 1.0) {
+          const trapEnd = xScale(trapEndVal);
+          out += `<rect x="` + trapStart + `" y="` + pad.top + `" width="` + (trapEnd - trapStart) + `" height="` + ph + `" fill="var(--loss-zone-fill)"></rect>`;
+          out += `<text x="` + ((trapStart + trapEnd) / 2) + `" y="` + (pad.top + 16) + `" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--error)">PÉRDIDA OCULTA (ROAS &gt; 1.0x)</text>`;
+        }
+        if (isFinite(m.beAdjusted) && m.beAdjusted < xMax) {
+          const profStart = xScale(m.beAdjusted);
+          out += `<rect x="` + profStart + `" y="` + pad.top + `" width="` + (pad.left + pw - profStart) + `" height="` + ph + `" fill="var(--profit-zone-fill)"></rect>`;
+        }
+      } else {
+        // In Spend mode: shade beyond maxSpendZeroProfit if visible
+        if (isFinite(m.maxSpendZeroProfit) && m.maxSpendZeroProfit > 0 && m.maxSpendZeroProfit < xMax) {
+          const zStart = xScale(m.maxSpendZeroProfit);
+          out += `<rect x="` + zStart + `" y="` + pad.top + `" width="` + (pad.left + pw - zStart) + `" height="` + ph + `" fill="var(--loss-zone-fill)"></rect>`;
+          out += `<text x="` + ((zStart + pad.left + pw) / 2) + `" y="` + (pad.top + 16) + `" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--error)">PÉRDIDA NETA (ROAS &gt; 1.0x)</text>`;
+        }
+      }
+
+      // Horizontal Gridlines & Y Ticks
+      const yTicks = 5;
+      for (let t = 0; t <= yTicks; t++) {
+        const yVal = yMin + ((yMax - yMin) * t) / yTicks;
+        const py = yScale(yVal);
+        out += `<line x1="` + pad.left + `" y1="` + py + `" x2="` + (pad.left + pw) + `" y2="` + py + `" stroke="var(--chart-grid)" stroke-width="1"></line>`;
+        out += `<text x="` + (pad.left - 8) + `" y="` + (py + 4) + `" text-anchor="end" font-size="10.5" fill="var(--on-surface-variant)" class="tabular">` + fmtCurrency(yVal) + `</text>`;
+      }
+
+      // X Ticks
+      const xTicks = 5;
+      for (let t = 0; t <= xTicks; t++) {
+        const xVal = xMin + ((xMax - xMin) * t) / xTicks;
+        const px = xScale(xVal);
+        out += `<line x1="` + px + `" y1="` + pad.top + `" x2="` + px + `" y2="` + (pad.top + ph) + `" stroke="var(--chart-grid)" stroke-width="1"></line>`;
+        const labelTxt = appState.curveMode === `roas` ? xVal.toFixed(1) + `x` : fmtCurrency(xVal);
+        out += `<text x="` + px + `" y="` + (pad.top + ph + 18) + `" text-anchor="middle" font-size="10.5" fill="var(--on-surface-variant)" class="tabular">` + labelTxt + `</text>`;
+      }
+
+      // Brass Baseline at $0
+      out += `<line x1="` + pad.left + `" y1="` + yZero + `" x2="` + (pad.left + pw) + `" y2="` + yZero + `" stroke="var(--outline)" stroke-width="2"></line>`;
+      out += `<text x="` + (pad.left + 6) + `" y="` + (yZero - 6) + `" font-size="10.5" font-weight="700" fill="var(--tertiary)">Equilibrio Operativo ($0)</text>`;
+
+      // Context Curve: Apparent Profit (without cannibalization)
+      const appPath = pointsApparent.map(function (pt, idx) {
+        return (idx === 0 ? `M` : `L`) + xScale(pt.x).toFixed(1) + `,` + yScale(pt.y).toFixed(1);
+      }).join(` `);
+      out += `<path d="` + appPath + `" fill="none" stroke="var(--data-context)" stroke-width="2" stroke-dasharray="5 4"></path>`;
+
+      // Primary Curve: Real Net Operating Profit
+      const realPath = pointsReal.map(function (pt, idx) {
+        return (idx === 0 ? `M` : `L`) + xScale(pt.x).toFixed(1) + `,` + yScale(pt.y).toFixed(1);
+      }).join(` `);
+      out += `<path d="` + realPath + `" fill="none" stroke="var(--data-1)" stroke-width="2.5"></path>`;
+
+      // End-of-line direct labels
+      const lastReal = pointsReal[pointsReal.length - 1];
+      const lastApp = pointsApparent[pointsApparent.length - 1];
+      out += `<text x="` + (pad.left + pw - 4) + `" y="` + (yScale(lastReal.y) - 8) + `" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--data-1)">Beneficio Real ($)</text>`;
+      if (Math.abs(yScale(lastApp.y) - yScale(lastReal.y)) > 16) {
+        out += `<text x="` + (pad.left + pw - 4) + `" y="` + (yScale(lastApp.y) - 6) + `" text-anchor="end" font-size="10" font-weight="600" fill="var(--on-surface-variant)">Aparente (s/ canib.)</text>`;
+      }
+
+      // Key Vertical Threshold Markers
+      if (appState.curveMode === `roas`) {
+        const xOne = xScale(1.0);
+        out += `<line x1="` + xOne + `" y1="` + pad.top + `" x2="` + xOne + `" y2="` + (pad.top + ph) + `" stroke="var(--on-surface-variant)" stroke-width="1" stroke-dasharray="3 3"></line>`;
+        out += `<text x="` + (xOne + 4) + `" y="` + (pad.top + ph - 8) + `" font-size="10" fill="var(--on-surface-variant)">1.0x (Ventas = Pauta)</text>`;
+
+        if (isFinite(m.beAdjusted) && m.beAdjusted <= xMax) {
+          const xBe = xScale(m.beAdjusted);
+          out += `<line x1="` + xBe + `" y1="` + pad.top + `" x2="` + xBe + `" y2="` + (pad.top + ph) + `" stroke="var(--error)" stroke-width="1.5" stroke-dasharray="3 3"></line>`;
+          out += `<circle cx="` + xBe + `" cy="` + yZero + `" r="4.5" fill="var(--error)"></circle>`;
+        }
+      } else {
+        if (isFinite(m.optimalSpend) && m.optimalSpend > 0 && m.optimalSpend <= xMax) {
+          const xOpt = xScale(m.optimalSpend);
+          const optSales = m.k * Math.pow(m.optimalSpend, m.alpha);
+          const optProfit = (optSales * m.incDec * m.mcuDec) - m.optimalSpend;
+          const yOpt = yScale(optProfit);
+          out += `<line x1="` + xOpt + `" y1="` + pad.top + `" x2="` + xOpt + `" y2="` + (pad.top + ph) + `" stroke="var(--positive)" stroke-width="1.5" stroke-dasharray="3 3"></line>`;
+          out += `<circle cx="` + xOpt + `" cy="` + yOpt + `" r="4.5" fill="var(--positive)"></circle>`;
+          out += `<text x="` + (xOpt + 6) + `" y="` + (yOpt - 8) + `" font-size="10" font-weight="700" fill="var(--positive)">Óptimo A* (` + fmtCurrency(m.optimalSpend) + `)</text>`;
+        }
+      }
+
+      // Active Scenario Marker
+      const curX = appState.curveMode === `roas` ? xScale(m.roasObs) : xScale(m.A);
+      const curY = yScale(m.netProfit);
+      const dotColor = m.netProfit >= 0 ? `var(--positive)` : `var(--error)`;
+      out += `<circle cx="` + curX + `" cy="` + curY + `" r="10" fill="` + dotColor + `" opacity="0.18"></circle>`;
+      out += `<circle cx="` + curX + `" cy="` + curY + `" r="5.5" fill="` + dotColor + `" stroke="var(--surface-container-low)" stroke-width="2"></circle>`;
+
+      // Axes frame lines
+      out += `<line x1="` + pad.left + `" y1="` + pad.top + `" x2="` + pad.left + `" y2="` + (pad.top + ph) + `" stroke="var(--on-surface)" stroke-width="1.5"></line>`;
+      out += `<line x1="` + pad.left + `" y1="` + (pad.top + ph) + `" x2="` + (pad.left + pw) + `" y2="` + (pad.top + ph) + `" stroke="var(--on-surface)" stroke-width="1.5"></line>`;
+
+      // Axis Titles
+      const xTitle = appState.curveMode === `roas` ? `ROAS Observado en Plataforma (x:1)` : `Inversión Publicitaria Escalada ($ A)`;
+      out += `<text x="` + (pad.left + pw / 2) + `" y="` + (H - 10) + `" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--on-surface)">` + xTitle + `</text>`;
+      out += `<text x="16" y="` + (pad.top + ph / 2) + `" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--on-surface)" transform="rotate(-90 16 ` + (pad.top + ph / 2) + `)">Beneficio Operativo Neto ($)</text>`;
+
+      // Hover Crosshair Elements + Hit Layer
+      out += `<line id="p-hover-line" x1="0" y1="` + pad.top + `" x2="0" y2="` + (pad.top + ph) + `" stroke="var(--primary)" stroke-width="1" stroke-dasharray="2 2" style="display:none;"></line>`;
+      out += `<circle id="p-hover-dot" cx="0" cy="0" r="4.5" fill="var(--primary)" style="display:none;"></circle>`;
+      out += `<rect id="profit-hit-layer" x="` + pad.left + `" y="` + pad.top + `" width="` + pw + `" height="` + ph + `" fill="transparent" style="cursor:crosshair;"></rect>`;
+
+      svg.innerHTML = out;
+
+      // Default Readout
+      const pLbl = document.getElementById(`p-readout-label`);
+      const pVals = document.getElementById(`p-readout-vals`);
+      if (pLbl && pVals) {
+        pLbl.textContent = appState.curveMode === `roas`
+          ? `Escenario activo: ROAS ` + fmtX(m.roasObs) + ` (Umbral real: ` + fmtX(m.beAdjusted) + `)`
+          : `Escenario activo: Inversión ` + fmtCurrency(m.A) + ` (Óptimo A*: ` + fmtCurrency(m.optimalSpend) + `)`;
+        pVals.textContent = `Neto: ` + fmtSignedCurrency(m.netProfit) + ` · ROMI: ` + fmtSignedPct(m.romiReal, 1);
+      }
+
+      const hitLayer = document.getElementById(`profit-hit-layer`);
+      const hoverLine = document.getElementById(`p-hover-line`);
+      const hoverDot = document.getElementById(`p-hover-dot`);
+
+      if (hitLayer && hoverLine && hoverDot) {
+        hitLayer.onmousemove = function (evt) {
+          const rect = svg.getBoundingClientRect();
+          const svgX = ((evt.clientX - rect.left) / rect.width) * W;
+          const xVal = clamp(xMin + ((svgX - pad.left) / pw) * (xMax - xMin), xMin, xMax);
+
+          let netVal = 0;
+          let romiVal = 0;
+          let lbl = ``;
+          if (appState.curveMode === `roas`) {
+            netVal = (m.A * xVal * m.incDec * m.mcuDec) - m.A;
+            romiVal = (netVal / m.A) * 100;
+            lbl = `En ROAS ` + xVal.toFixed(2) + `x`;
+          } else {
+            const sp = Math.max(100, xVal);
+            const sPt = m.k * Math.pow(sp, m.alpha);
+            netVal = (sPt * m.incDec * m.mcuDec) - sp;
+            romiVal = (netVal / sp) * 100;
+            const rPt = sPt / sp;
+            lbl = `En gasto ` + fmtCurrency(sp) + ` (ROAS ` + rPt.toFixed(2) + `x)`;
+          }
+
+          const px = xScale(xVal);
+          const py = yScale(netVal);
+          hoverLine.setAttribute(`x1`, px);
+          hoverLine.setAttribute(`x2`, px);
+          hoverLine.style.display = `block`;
+          hoverDot.setAttribute(`cx`, px);
+          hoverDot.setAttribute(`cy`, py);
+          hoverDot.style.display = `block`;
+
+          if (pLbl) pLbl.textContent = lbl;
+          if (pVals) pVals.textContent = `Neto: ` + fmtSignedCurrency(netVal) + ` · ROMI: ` + fmtSignedPct(romiVal, 1);
+        };
+        hitLayer.onmouseleave = function () {
+          hoverLine.style.display = `none`;
+          hoverDot.style.display = `none`;
+        };
+      }
+    }
+
+    // =========================================================
+    // 8. MULTICHANNEL AUDIT TABLE
+    // =========================================================
+    function renderAuditTable() {
+      const tbody = document.getElementById(`audit-tbody`);
+      const tfoot = document.getElementById(`audit-tfoot`);
+      const mcuRef = document.getElementById(`table-mcu-ref`);
+      if (!tbody || !tfoot) return;
+
+      if (mcuRef) mcuRef.textContent = appState.mcu + `%`;
+
+      const mcuDec = appState.mcu / 100;
+      let totSpend = 0;
+      let totSalesAd = 0;
+      let totSalesInc = 0;
+      let totGrossInc = 0;
+      let totNet = 0;
+
+      tbody.innerHTML = appState.channels.map(function (ch) {
+        const salesAd = ch.spend * ch.roas;
+        const incDec = 1 - (ch.cannib / 100);
+        const iRoas = ch.roas * incDec;
+        const salesInc = salesAd * incDec;
+        const grossInc = salesInc * mcuDec;
+        const net = grossInc - ch.spend;
+        const romi = ch.spend > 0 ? (net / ch.spend) * 100 : 0;
+        const sem = getSemaphore(romi);
+        const isLoaded = appState.loadedChannelId === ch.id ? ` class="is-loaded"` : ``;
+
+        totSpend += ch.spend;
+        totSalesAd += salesAd;
+        totSalesInc += salesInc;
+        totGrossInc += grossInc;
+        totNet += net;
+
+        return `<tr` + isLoaded + `>` +
+          `<td><span class="channel-title">` + ch.name + `</span><span class="channel-role">` + ch.role + `</span></td>` +
+          `<td><input type="number" class="table-input" aria-label="Inversión ` + ch.name + `" min="100" max="1000000" step="500" value="` + Math.round(ch.spend) + `" onchange="updateChannelField('` + ch.id + `', 'spend', this.value)"></td>` +
+          `<td><input type="number" class="table-input" aria-label="ROAS ` + ch.name + `" min="0.1" max="30" step="0.1" value="` + ch.roas.toFixed(1) + `" onchange="updateChannelField('` + ch.id + `', 'roas', this.value)"></td>` +
+          `<td><input type="number" class="table-input" aria-label="Canibalización ` + ch.name + `" min="0" max="95" step="1" value="` + Math.round(ch.cannib) + `" onchange="updateChannelField('` + ch.id + `', 'cannib', this.value)"></td>` +
+          `<td><strong>` + fmtX(iRoas) + `</strong></td>` +
+          `<td>` + fmtCurrency(grossInc) + `</td>` +
+          `<td style="color: var(--` + (net >= 0 ? `positive` : `error`) + `); font-weight: 600;">` + fmtSignedCurrency(net) + `</td>` +
+          `<td style="color: var(--` + (romi >= 15 ? `positive` : romi >= -5 ? `warning` : `error`) + `); font-weight: 700;">` + fmtSignedPct(romi, 1) + `</td>` +
+          `<td><span class="semaphore-badge ` + sem.cls + `"><span class="semaphore-dot" aria-hidden="true"></span>` + sem.label + `</span></td>` +
+          `<td><button type="button" class="btn-primary-sm" onclick="loadChannelToSimulator('` + ch.id + `')">Simular</button></td>` +
+          `</tr>`;
+      }).join(``);
+
+      const portRoas = totSpend > 0 ? totSalesAd / totSpend : 0;
+      const portIroas = totSpend > 0 ? totSalesInc / totSpend : 0;
+      const portCannib = totSalesAd > 0 ? ((totSalesAd - totSalesInc) / totSalesAd) * 100 : 0;
+      const portRomi = totSpend > 0 ? (totNet / totSpend) * 100 : 0;
+      const portSem = getSemaphore(portRomi);
+
+      tfoot.innerHTML = `<tr>` +
+        `<td>Total Portafolio (Blended)</td>` +
+        `<td>` + fmtCurrency(totSpend) + `</td>` +
+        `<td>` + fmtX(portRoas) + `</td>` +
+        `<td>` + portCannib.toFixed(1) + `%</td>` +
+        `<td>` + fmtX(portIroas) + `</td>` +
+        `<td>` + fmtCurrency(totGrossInc) + `</td>` +
+        `<td style="color: var(--` + (totNet >= 0 ? `positive` : `error`) + `);">` + fmtSignedCurrency(totNet) + `</td>` +
+        `<td style="color: var(--` + (portRomi >= 15 ? `positive` : portRomi >= -5 ? `warning` : `error`) + `);">` + fmtSignedPct(portRomi, 1) + `</td>` +
+        `<td colspan="2" style="text-align: right;"><span class="semaphore-badge ` + portSem.cls + `"><span class="semaphore-dot" aria-hidden="true"></span>` + portSem.label + `</span></td>` +
+        `</tr>`;
+    }
+
+    // =========================================================
+    // 9. EXPORT & PERSISTENCE (notebookAppApi)
+    // =========================================================
+    function exportSimulationCSV() {
+      const m = computeMetrics(appState);
+      const lines = [
+        `Seccion,Indicador,Valor`,
+        `Parametros,Inversion Publicitaria ($ A),` + m.A.toFixed(2),
+        `Parametros,Ventas Brutas Atribuidas ($ S_ad),` + m.S_ad.toFixed(2),
+        `Parametros,Margen Contribucion Unitario (MCU %),` + appState.mcu + `%`,
+        `Parametros,Canibalizacion Organica (%),` + appState.cannib + `%`,
+        `KPIs Maestros,ROAS Bruto (x:1),` + m.roasObs.toFixed(2),
+        `KPIs Maestros,ROAS Bruto (%),` + m.roasPct.toFixed(1) + `%`,
+        `KPIs Maestros,iROAS Incremental Real (x:1),` + m.iROAS.toFixed(2),
+        `KPIs Maestros,Break-Even ROAS Base (1/MCU),` + m.beBase.toFixed(2),
+        `KPIs Maestros,Break-Even ROAS Ajustado,` + (isFinite(m.beAdjusted) ? m.beAdjusted.toFixed(2) : `Inf`),
+        `KPIs Maestros,Margen Bruto Incremental ($),` + m.grossMarginInc.toFixed(2),
+        `KPIs Maestros,Beneficio Operativo Neto ($),` + m.netProfit.toFixed(2),
+        `KPIs Maestros,ROMI Financiero Real (%),` + m.romiReal.toFixed(2) + `%`,
+        `KPIs Maestros,ROAS Marginal (x:1),` + m.roasMarginal.toFixed(2),
+        ``,
+        `Canal,Inversion ($),ROAS Obs (x:1),Canibalizacion (%),iROAS Real,Margen Bruto Inc ($),Beneficio Neto ($),ROMI Real (%)`
+      ];
+
+      const mcuDec = appState.mcu / 100;
+      appState.channels.forEach(function (ch) {
+        const sAd = ch.spend * ch.roas;
+        const inc = 1 - (ch.cannib / 100);
+        const iR = ch.roas * inc;
+        const gm = sAd * inc * mcuDec;
+        const net = gm - ch.spend;
+        const romi = (net / ch.spend) * 100;
+        lines.push(`"` + ch.name + `",` + ch.spend.toFixed(2) + `,` + ch.roas.toFixed(2) + `,` + ch.cannib + `%,` + iR.toFixed(2) + `,` + gm.toFixed(2) + `,` + net.toFixed(2) + `,` + romi.toFixed(2) + `%`);
+      });
+
+      const csvContent = lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `auditoria_roas_vs_romi.csv`
+        });
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `auditoria_roas_vs_romi.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      const ind = document.getElementById(`save-indicator`);
+      if (ind) {
+        ind.textContent = `CSV exportado`;
+        setTimeout(function () { ind.textContent = ``; }, 2500);
+      }
+    }
+
+    function persistState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async function () {
+        try {
+          await window.notebookAppApi.setAppState({
+            activePresetId: appState.activePresetId,
+            revenueMode: appState.revenueMode,
+            curveMode: appState.curveMode,
+            spend: appState.spend,
+            sales: appState.sales,
+            roas: appState.roas,
+            mcu: appState.mcu,
+            cannib: appState.cannib,
+            alpha: appState.alpha,
+            loadedChannelId: appState.loadedChannelId,
+            channels: appState.channels
+          });
+        } catch (err) {
+          // Non-blocking persistence error
+        }
+      }, 220);
+    }
+
+    function updateAll() {
+      const m = computeMetrics(appState);
+      updateKPIsAndVerdict(m);
+      renderQuadrantMatrix(m);
+      renderProfitCurve(m);
+      renderAuditTable();
+      persistState();
+    }
+
+    // =========================================================
+    // 10. INITIALIZATION
+    // =========================================================
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.spend === `number`) appState.spend = saved.spend;
+            if (typeof saved.sales === `number`) appState.sales = saved.sales;
+            if (typeof saved.roas === `number`) appState.roas = saved.roas;
+            if (typeof saved.mcu === `number`) appState.mcu = saved.mcu;
+            if (typeof saved.cannib === `number`) appState.cannib = saved.cannib;
+            if (typeof saved.alpha === `number`) appState.alpha = saved.alpha;
+            if (saved.revenueMode === `sales` || saved.revenueMode === `roas`) appState.revenueMode = saved.revenueMode;
+            if (saved.curveMode === `spend` || saved.curveMode === `roas`) appState.curveMode = saved.curveMode;
+            if (`activePresetId` in saved) appState.activePresetId = saved.activePresetId;
+            if (`loadedChannelId` in saved) appState.loadedChannelId = saved.loadedChannelId;
+            if (Array.isArray(saved.channels) && saved.channels.length === 4) {
+              appState.channels = saved.channels;
+            }
+          }
+        } catch (err) {
+          // Fallback to defaults
+        }
+      }
+
+      // Sync UI mode toggles without overwriting loaded values
+      const btnSales = document.getElementById(`mode-btn-sales`);
+      const btnRoas = document.getElementById(`mode-btn-roas`);
+      const panelSales = document.getElementById(`panel-mode-sales`);
+      const panelRoas = document.getElementById(`panel-mode-roas`);
+      if (btnSales) btnSales.classList.toggle(`is-active`, appState.revenueMode === `sales`);
+      if (btnRoas) btnRoas.classList.toggle(`is-active`, appState.revenueMode === `roas`);
+      if (panelSales) panelSales.style.display = appState.revenueMode === `sales` ? `block` : `none`;
+      if (panelRoas) panelRoas.style.display = appState.revenueMode === `roas` ? `block` : `none`;
+
+      const btnCurRoas = document.getElementById(`curve-btn-roas`);
+      const btnCurSpend = document.getElementById(`curve-btn-spend`);
+      if (btnCurRoas) btnCurRoas.classList.toggle(`is-active`, appState.curveMode === `roas`);
+      if (btnCurSpend) btnCurSpend.classList.toggle(`is-active`, appState.curveMode === `spend`);
+
+      syncControlValues();
+      renderPresets();
+      updateAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

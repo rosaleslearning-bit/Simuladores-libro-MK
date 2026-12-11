@@ -1,0 +1,2738 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="charter">
+  <title>Simulador Estratégico de Share of Voice y ESOV (Sección 10.6)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Charter) */
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+
+      /* Ink */
+      --on-surface: #1c1f26;
+      --on-surface-variant: #4f5360;
+
+      /* Rules */
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+
+      /* Accents */
+      --primary: #14213d;
+      --on-primary: #f7f4ec;
+      --primary-container: #e3e6ee;
+      --on-primary-container: #14213d;
+      --secondary: #2d5a4a;
+      --tertiary: #8a6a35;
+      --error: #9b2c2c;
+      --on-error: #f7f4ec;
+
+      /* Data series */
+      --data-1: #14213d;
+      --data-2: #8a6a35;
+      --data-3: #2d5a4a;
+      --data-4: #5b7aa0;
+      --data-context: #c2bba9;
+
+      /* Fonts */
+      --font-headline: 'Libre Caslon Text', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-label: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+
+      /* Style effects */
+      --brass-rule: 2px solid var(--outline);
+      --brass-rule-thick: 3px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+
+      /* Semantic & derived */
+      --positive: #2d5a4a;
+      --positive-bg: #e8f1ed;
+      --warning: #8a6a35;
+      --warning-bg: #f5eedf;
+      --error-bg: #f8e8e8;
+      --focus: #14213d;
+
+      --quad-q1-bg: color-mix(in srgb, var(--secondary) 7%, var(--surface-container-low));
+      --quad-q2-bg: color-mix(in srgb, var(--tertiary) 8%, var(--surface-container-low));
+      --quad-q3-bg: color-mix(in srgb, var(--data-4) 9%, var(--surface-container-low));
+      --quad-q4-bg: color-mix(in srgb, var(--error) 7%, var(--surface-container-low));
+
+      --title-lede: color-mix(in srgb, var(--on-primary) 80%, var(--primary));
+      --title-brass-text: color-mix(in srgb, var(--outline) 78%, var(--on-primary));
+      --title-btn-bg: color-mix(in srgb, var(--on-primary) 10%, var(--primary));
+      --title-btn-hover: color-mix(in srgb, var(--on-primary) 18%, var(--primary));
+      --title-btn-border: color-mix(in srgb, var(--outline) 65%, var(--primary));
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-2xs: 0.125rem;
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Title Band (Charter #1) */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-bottom: var(--brass-rule-thick);
+      padding: var(--space-xl) var(--space-lg) var(--space-lg);
+    }
+    .title-band-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .title-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--title-brass-text);
+      margin-bottom: var(--space-xs);
+    }
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--display-size);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-primary);
+    }
+    .title-band .lede {
+      color: var(--title-lede);
+      margin: 0;
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+
+    .preset-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+    .preset-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--title-brass-text);
+    }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      justify-content: flex-end;
+    }
+    .btn-title {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--title-btn-bg);
+      color: var(--on-primary);
+      border: 1px solid var(--title-btn-border);
+      border-radius: var(--rounded);
+      font-size: 0.84rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .btn-title:hover {
+      background: var(--title-btn-hover);
+      border-color: var(--on-primary);
+    }
+    .btn-title[aria-pressed="true"] {
+      background: var(--on-primary);
+      color: var(--primary);
+      border-color: var(--on-primary);
+      font-weight: 600;
+    }
+    .btn-title:focus-visible {
+      outline: 2px solid var(--on-primary);
+      outline-offset: 2px;
+    }
+
+    /* Main Page Grid */
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Status banner */
+    .status-toast {
+      display: none;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--positive-bg);
+      color: var(--positive);
+      border-left: 3px solid var(--positive);
+      font-size: 0.875rem;
+      font-weight: 500;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .status-toast.is-visible { display: flex; }
+
+    /* KPI Strip */
+    .kpi-section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .label-caps {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.95rem);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--on-surface);
+    }
+    .figure-delta {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+    .figure-delta.is-positive { color: var(--positive); }
+    .figure-delta.is-negative { color: var(--error); }
+    .figure-delta.is-neutral { color: var(--on-surface-variant); }
+
+    /* Section Headings (Charter #5) */
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-sub {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Core Two-Column Asymmetric Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    /* Leaf Panel */
+    .leaf-panel {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    /* Control Strip */
+    .control-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+      align-items: end;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    /* Segmented Control (Charter squared) */
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      width: 100%;
+    }
+    .seg-btn {
+      flex: 1 1 0;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      text-align: center;
+    }
+    .seg-btn + .seg-btn {
+      border-left: 1px solid var(--primary);
+    }
+    .seg-btn:hover:not([aria-pressed="true"]) {
+      background: var(--primary-container);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    /* Inputs & Selects */
+    .input-box, .select-box {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .select-box {
+      padding-right: var(--space-lg);
+    }
+    .input-box:focus, .select-box:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-container);
+    }
+    .input-mono {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      text-align: right;
+    }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      margin: var(--space-sm) 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      background: var(--primary);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      background: var(--primary);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    /* Competitor Cards */
+    .brand-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .brand-card {
+      border: var(--hairline);
+      border-left: 4px solid var(--data-context);
+      background: var(--background);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .brand-card[data-brand="0"] { border-left-color: var(--data-1); background: var(--surface-container-low); }
+    .brand-card[data-brand="1"] { border-left-color: var(--data-2); }
+    .brand-card[data-brand="2"] { border-left-color: var(--data-3); }
+    .brand-card[data-brand="3"] { border-left-color: var(--data-4); }
+
+    .brand-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .brand-identity {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex: 1 1 200px;
+    }
+    .brand-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: var(--rounded);
+      flex-shrink: 0;
+    }
+    .brand-swatch[data-brand="0"] { background: var(--data-1); }
+    .brand-swatch[data-brand="1"] { background: var(--data-2); }
+    .brand-swatch[data-brand="2"] { background: var(--data-3); }
+    .brand-swatch[data-brand="3"] { background: var(--data-4); }
+
+    .brand-name-input {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid transparent;
+      border-bottom: 1px solid var(--outline-variant);
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      width: 100%;
+    }
+    .brand-name-input:hover, .brand-name-input:focus {
+      background: var(--surface-container-low);
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    /* Stamps / Tags (Charter: 1px brass outline, squared) */
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-2xs) var(--space-sm);
+      border: 1px solid var(--outline);
+      color: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: var(--rounded);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .stamp.is-focal {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--primary);
+    }
+    .stamp.is-pos {
+      border-color: var(--positive);
+      color: var(--positive);
+      background: var(--positive-bg);
+    }
+    .stamp.is-neg {
+      border-color: var(--error);
+      color: var(--error);
+      background: var(--error-bg);
+    }
+
+    .brand-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .brand-metrics-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--hairline);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .brand-metrics-row strong {
+      color: var(--on-surface);
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    /* Market Share Stacked Bars */
+    .share-bars-wrap {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .stacked-row {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .stacked-bar {
+      height: 24px;
+      display: flex;
+      width: 100%;
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container);
+      overflow: hidden;
+      border-radius: var(--rounded);
+    }
+    .stacked-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-primary);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      transition: width var(--dur-short) var(--ease-out);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .stacked-seg[data-brand="0"] { background: var(--data-1); }
+    .stacked-seg[data-brand="1"] { background: var(--data-2); }
+    .stacked-seg[data-brand="2"] { background: var(--data-3); }
+    .stacked-seg[data-brand="3"] { background: var(--data-4); }
+
+    /* Right Column Visualizations */
+    .viz-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .viz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .viz-title {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      margin: 0 0 var(--space-2xs) 0;
+      color: var(--on-surface);
+    }
+    .viz-caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Schroeder Matrix SVG */
+    .matrix-container {
+      width: 100%;
+      min-height: 360px;
+      position: relative;
+    }
+    .matrix-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      font-family: var(--font-body);
+    }
+    .matrix-node {
+      cursor: pointer;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .matrix-node:focus-visible {
+      outline: 2px solid var(--focus);
+    }
+
+    .matrix-inspector {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .matrix-inspector-quad {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 var(--space-2xs) 0;
+    }
+    .matrix-inspector-desc {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Econometric Canvas */
+    .econ-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      margin-bottom: var(--space-md);
+      align-items: end;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      height: 320px;
+    }
+    #projection-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .canvas-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+      border-radius: var(--rounded);
+      opacity: 0;
+      transition: opacity var(--dur-micro) var(--ease-out);
+      z-index: 10;
+      min-width: 190px;
+    }
+    .canvas-tooltip.is-visible { opacity: 1; }
+    .canvas-tooltip-title {
+      font-family: var(--font-label);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--title-brass-text);
+      margin-bottom: var(--space-xs);
+      border-bottom: 1px solid var(--title-btn-border);
+      padding-bottom: var(--space-2xs);
+    }
+    .canvas-tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      line-height: 1.45;
+    }
+    .econ-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Digital Extensions Grid */
+    .digital-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .sentiment-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .digital-readout-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+    }
+    .mini-stat {
+      background: var(--background);
+      border: var(--hairline);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .mini-stat-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+    .mini-stat-val {
+      font-family: var(--font-headline);
+      font-size: 1.45rem;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin-top: var(--space-2xs);
+    }
+    .polarity-bar {
+      height: 12px;
+      display: flex;
+      width: 100%;
+      margin-top: var(--space-sm);
+      border: 1px solid var(--outline-variant);
+      overflow: hidden;
+    }
+    .pol-pos { background: var(--positive); }
+    .pol-neu { background: var(--data-context); }
+    .pol-neg { background: var(--error); }
+
+    /* Governance & Audit Table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+    }
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .audit-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      text-align: right;
+      border-bottom: var(--brass-rule);
+      white-space: nowrap;
+    }
+    .audit-table th:first-child,
+    .audit-table td:first-child {
+      text-align: left;
+    }
+    .audit-table th.col-left,
+    .audit-table td.col-left {
+      text-align: left;
+    }
+    .audit-table td {
+      padding: var(--space-sm) var(--space-md);
+      text-align: right;
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+      vertical-align: middle;
+    }
+    .audit-table tr.is-focal-row {
+      background: var(--primary-container);
+      font-weight: 500;
+    }
+    .audit-table tfoot td {
+      border-top: var(--brass-rule);
+      border-bottom: 0;
+      background: var(--surface-container);
+      font-weight: 600;
+    }
+
+    /* Governance Alerts Grid */
+    .alerts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .alert-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-left: 4px solid var(--primary);
+      padding: var(--space-md);
+    }
+    .alert-card.is-positive { border-left-color: var(--positive); }
+    .alert-card.is-warning { border-left-color: var(--warning); }
+    .alert-card.is-error { border-left-color: var(--error); }
+    .alert-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .alert-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .alert-body {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Buttons */
+    .btn-primary, .btn-secondary {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-weight: 500;
+      font-size: 0.875rem;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Methodology Footer */
+    .method-footer {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+    }
+    .method-footer h3 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      background: var(--surface-container);
+      padding: var(--space-sm);
+      border-left: 2px solid var(--outline);
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Container queries for compact card adaptation */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 460px) {
+      .brand-inputs-grid { grid-template-columns: 1fr; }
+      .sentiment-grid { grid-template-columns: 1fr; }
+      .stacked-row { grid-template-columns: 1fr; }
+    }
+
+    /* Responsive mobile layout */
+    @media (max-width: 960px) {
+      .title-band-inner { grid-template-columns: 1fr; align-items: start; }
+      .preset-panel { align-items: flex-start; }
+      .preset-bar { justify-content: flex-start; }
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-md); gap: var(--space-lg); }
+      .title-band { padding: var(--space-lg) var(--space-md); }
+      .leaf-panel { padding: var(--space-md); }
+      .matrix-inspector { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="title-band">
+    <div class="title-band-inner">
+      <div>
+        <div class="title-kicker">Sección 10.6 · Marketing Metrics (Farris et al.) · Binet &amp; Field (IPA) · Matriz de Schroeder</div>
+        <h1>Simulador Estratégico de Share of Voice y ESOV</h1>
+        <p class="lede">
+          Auditoría de cuota de voz financiera frente a física, posicionamiento competitivo en la matriz de Schroeder y proyección econométrica multianual de cuota de mercado bajo un oligopolio de cuatro marcas.
+        </p>
+      </div>
+      <div class="preset-panel">
+        <span class="preset-label">Casos Reales y Escenarios de Calibración</span>
+        <div class="preset-bar" role="group" aria-label="Cargar casos de estudio">
+          <button type="button" class="btn-title" id="preset-fancesa" onclick="loadPreset('fancesa', this)" aria-pressed="true">
+            FANCESA Santa Cruz (+13 pp)
+          </button>
+          <button type="button" class="btn-title" id="preset-cbn" onclick="loadPreset('cbn', this)" aria-pressed="false">
+            CBN / Paceña (Defensivo)
+          </button>
+          <button type="button" class="btn-title" id="preset-cola" onclick="loadPreset('cola', this)" aria-pressed="false">
+            Coca-Cola vs. Pepsi
+          </button>
+          <button type="button" class="btn-title" id="preset-reset" onclick="resetPresetPrompt(this)" aria-pressed="false">
+            Equilibrio Base
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-grid">
+    <div id="status-toast" class="status-toast" role="status" aria-live="polite">
+      <span id="status-toast-text">Escenario actualizado y guardado en el cuaderno.</span>
+      <button type="button" class="btn-secondary" style="min-height: 36px; padding: 0.25rem 0.75rem;" onclick="hideToast()">Cerrar</button>
+    </div>
+
+    <!-- 1. EXECUTIVE KPI SUMMARY -->
+    <section aria-labelledby="kpi-heading">
+      <div class="kpi-section-label">
+        <span id="kpi-heading" class="label-caps">Tablero Ejecutivo — Marca Focal (<span id="kpi-focal-name">FANCESA</span>)</span>
+        <span class="label-caps" id="kpi-base-indicator">Base ESOV: SOV Físico (GRPs)</span>
+      </div>
+      <div class="kpi-grid">
+        <article class="figure-card">
+          <span class="figure-label">Cuota de Mercado (SOM)</span>
+          <span class="figure-value" id="kpi-som">22.0%</span>
+          <span class="figure-delta is-neutral" id="kpi-som-sales">$44.0M ventas netas</span>
+        </article>
+        <article class="figure-card">
+          <span class="figure-label">SOV Financiero (SOS)</span>
+          <span class="figure-value" id="kpi-sos">33.0%</span>
+          <span class="figure-delta is-neutral" id="kpi-sos-spend">$6.6M inversión medios</span>
+        </article>
+        <article class="figure-card">
+          <span class="figure-label">SOV Físico (GRPs)</span>
+          <span class="figure-value" id="kpi-sov-grp">35.0%</span>
+          <span class="figure-delta is-neutral" id="kpi-grp-count">2,100 GRPs entregados</span>
+        </article>
+        <article class="figure-card">
+          <span class="figure-label">Eficiencia Compra (IE)</span>
+          <span class="figure-value" id="kpi-ie">1.06x</span>
+          <span class="figure-delta is-positive" id="kpi-ie-diag">Ventaja tarifaria (−5.7% CPP)</span>
+        </article>
+        <article class="figure-card">
+          <span class="figure-label">Excess Share of Voice</span>
+          <span class="figure-value" id="kpi-esov">+13.0 pp</span>
+          <span class="figure-delta is-positive" id="kpi-quad-label">Q3 · Retador Agresivo</span>
+        </article>
+        <article class="figure-card">
+          <span class="figure-label">SOM Proyectado (<span id="kpi-horizon-lbl">Año 5</span>)</span>
+          <span class="figure-value" id="kpi-proj-som">26.3%</span>
+          <span class="figure-delta is-positive" id="kpi-proj-delta">+4.3 pp acumulados</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. CORE WORKSPACE: LEFT INPUTS / RIGHT MATRIX & ECONOMETRIC PROJECTION -->
+    <section class="workspace-grid" aria-label="Configuración competitiva y modelos estratégicos">
+      <!-- LEFT: OLIGOPOLY PANEL -->
+      <div class="leaf-panel card-wrapper">
+        <div class="section-head" style="border-top: 0; padding-top: 0;">
+          <div>
+            <h2>Configuración Competitiva (4 Marcas)</h2>
+            <p class="section-sub">Edite ventas, presupuesto e impactos físicos para auditar la brecha entre gasto y presencia real.</p>
+          </div>
+        </div>
+
+        <div class="control-strip">
+          <div class="field-group">
+            <span class="field-label">Modo de Entrada</span>
+            <div class="seg-group" role="group" aria-label="Modo de entrada de datos">
+              <button type="button" class="seg-btn" id="mode-abs" onclick="setInputMode('abs')" aria-pressed="true">Montos ($ / GRPs)</button>
+              <button type="button" class="seg-btn" id="mode-pct" onclick="setInputMode('pct')" aria-pressed="false">Cuotas (%)</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <span class="field-label">Cálculo de ESOV</span>
+            <div class="seg-group" role="group" aria-label="Métrica base para ESOV">
+              <button type="button" class="seg-btn" id="base-grp" onclick="setEsovBase('grp')" aria-pressed="true">SOV Físico (GRPs)</button>
+              <button type="button" class="seg-btn" id="base-sos" onclick="setEsovBase('sos')" aria-pressed="false">SOS Financiero ($)</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="input-leader-threshold">Umbral Liderazgo SOM (%)</label>
+            <input type="number" id="input-leader-threshold" class="input-box input-mono" min="15" max="45" step="1" value="25" oninput="setLeaderThreshold(this.value)">
+          </div>
+        </div>
+
+        <div class="brand-list" id="brand-list">
+          <!-- Rendered dynamically by renderBrandCards() -->
+        </div>
+
+        <!-- Visual Comparison Stacked Bars -->
+        <div class="share-bars-wrap" aria-label="Comparativa estructural del 100% del mercado">
+          <span class="label-caps">Distribución Estructural del Mercado (100%)</span>
+          <div class="stacked-row">
+            <span class="field-label">SOM (Ventas)</span>
+            <div class="stacked-bar" id="bar-som" role="img" aria-label="Distribución de Cuota de Mercado"></div>
+          </div>
+          <div class="stacked-row">
+            <span class="field-label">SOS (Gasto $)</span>
+            <div class="stacked-bar" id="bar-sos" role="img" aria-label="Distribución de Share of Spend"></div>
+          </div>
+          <div class="stacked-row">
+            <span class="field-label">SOV (GRPs)</span>
+            <div class="stacked-bar" id="bar-sov" role="img" aria-label="Distribución de Share of Voice Físico"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: MATRIX & ECONOMETRIC CANVAS -->
+      <div class="viz-stack">
+        <!-- A. SCHROEDER MATRIX -->
+        <article class="leaf-panel">
+          <div class="viz-header">
+            <div>
+              <h2 class="viz-title">Matriz Estratégica de Schroeder / Binet &amp; Field</h2>
+              <p class="viz-caption">Posicionamiento por Cuota Inicial (SOM %) y Presión de Voz (ESOV en pp). Seleccione una marca para inspeccionarla.</p>
+            </div>
+            <span class="stamp" id="matrix-threshold-badge">Umbral SOM: 25%</span>
+          </div>
+
+          <div class="matrix-container">
+            <svg id="schroeder-svg" class="matrix-svg" viewBox="0 0 640 390" role="img" aria-label="Matriz de cuatro cuadrantes de Schroeder">
+              <!-- Populated by renderSchroederMatrix() -->
+            </svg>
+          </div>
+
+          <div class="matrix-inspector" id="matrix-inspector" aria-live="polite">
+            <span class="stamp is-focal" id="inspector-badge">Marca A</span>
+            <div>
+              <h3 class="matrix-inspector-quad" id="inspector-title">Q3: Retador Agresivo</h3>
+              <p class="matrix-inspector-desc" id="inspector-desc">Cargando diagnóstico estratégico...</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- B. MULTI-YEAR ECONOMETRIC PROJECTION -->
+        <article class="leaf-panel">
+          <div class="viz-header">
+            <div>
+              <h2 class="viz-title">Simulador Econométrico Multianual (Ley Binet &amp; Field)</h2>
+              <p class="viz-caption">Trayectoria proyectada de cuotas normalizadas al 100%: ΔSOM = k × ESOV.</p>
+            </div>
+            <span class="stamp is-focal" id="econ-k-badge">k = 0.08</span>
+          </div>
+
+          <div class="econ-controls">
+            <div class="field-group">
+              <label class="field-label" for="slider-k">Factor de Eficiencia k (0.04 – 0.12)</label>
+              <input type="range" id="slider-k" min="0.04" max="0.12" step="0.005" value="0.08" oninput="syncKFromSlider(this.value)">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-k">Valor exacto k</label>
+              <input type="number" id="input-k" class="input-box input-mono" min="0.04" max="0.12" step="0.005" value="0.08" oninput="syncKFromNumber(this.value)">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="select-horizon">Horizonte (Años)</label>
+              <select id="select-horizon" class="select-box" onchange="setHorizon(this.value)">
+                <option value="1">1 Año</option>
+                <option value="2">2 Años</option>
+                <option value="3">3 Años</option>
+                <option value="4">4 Años</option>
+                <option value="5" selected>5 Años</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="select-regime">Régimen de Inversión</label>
+              <select id="select-regime" class="select-box" onchange="setRegime(this.value)">
+                <option value="fixed_sov" selected>SOV Constante (Convergencia)</option>
+                <option value="fixed_esov">ESOV Constante (Presión Sostenida)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="projection-canvas" aria-label="Gráfico Canvas de proyección de cuota de mercado a 1-5 años"></canvas>
+            <div class="canvas-tooltip" id="canvas-tooltip" role="tooltip"></div>
+          </div>
+
+          <div class="econ-legend" id="econ-legend">
+            <!-- Populated dynamically -->
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. DIGITAL EXTENSIONS (OSOV & SHARE OF SEARCH) -->
+    <section aria-labelledby="digital-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="digital-heading">Extensiones Digitales Modernas</h2>
+          <p class="section-sub">Auditoría de conversación orgánica ponderada por sentimiento (OSOV) e indicador adelantado de demanda (Share of Search).</p>
+        </div>
+        <span class="stamp">Señales Tempranas · Marca Focal</span>
+      </div>
+
+      <div class="digital-grid">
+        <!-- OSOV CARD -->
+        <article class="leaf-panel card-wrapper">
+          <div class="viz-header" style="margin-bottom: var(--space-sm);">
+            <div>
+              <h3 class="viz-title" style="font-size: var(--subhead-size);">Online Share of Voice (OSOV) Ponderado</h3>
+              <p class="viz-caption">Menciones digitales de Marca Focal frente al resto de la categoría.</p>
+            </div>
+          </div>
+
+          <div class="field-label" style="margin-top: var(--space-sm);">Menciones Marca Focal (<span id="osov-focal-lbl">FANCESA</span>)</div>
+          <div class="sentiment-grid">
+            <div class="field-group">
+              <label class="field-label" for="osov-a-pos">Positivas (+1.0)</label>
+              <input type="number" id="osov-a-pos" class="input-box input-mono" min="0" step="10" value="620" oninput="updateDigitalInput('aPos', this.value)">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="osov-a-neu">Neutras (+0.5)</label>
+              <input type="number" id="osov-a-neu" class="input-box input-mono" min="0" step="10" value="480" oninput="updateDigitalInput('aNeu', this.value)">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="osov-a-neg">Negativas (−1.0)</label>
+              <input type="number" id="osov-a-neg" class="input-box input-mono" min="0" step="10" value="140" oninput="updateDigitalInput('aNeg', this.value)">
+            </div>
+          </div>
+
+          <div class="field-label" style="margin-top: var(--space-md);">Menciones Agregadas Competencia (B + C + D)</div>
+          <div class="sentiment-grid">
+            <div class="field-group">
+              <label class="field-label" for="osov-c-pos">Positivas (+1.0)</label>
+              <input type="number" id="osov-c-pos" class="input-box input-mono" min="0" step="10" value="810" oninput="updateDigitalInput('cPos', this.value)">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="osov-c-neu">Neutras (+0.5)</label>
+              <input type="number" id="osov-c-neu" class="input-box input-mono" min="0" step="10" value="950" oninput="updateDigitalInput('cNeu', this.value)">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="osov-c-neg">Negativas (−1.0)</label>
+              <input type="number" id="osov-c-neg" class="input-box input-mono" min="0" step="10" value="420" oninput="updateDigitalInput('cNeg', this.value)">
+            </div>
+          </div>
+
+          <div class="polarity-bar" id="osov-polarity-bar" title="Polaridad de sentimiento de Marca Focal">
+            <div class="pol-pos" id="pol-pos-seg" style="width: 50%;"></div>
+            <div class="pol-neu" id="pol-neu-seg" style="width: 38%;"></div>
+            <div class="pol-neg" id="pol-neg-seg" style="width: 12%;"></div>
+          </div>
+
+          <div class="digital-readout-row">
+            <div class="mini-stat">
+              <div class="mini-stat-label">OSOV Bruto</div>
+              <div class="mini-stat-val" id="out-osov-raw">36.3%</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-label">OSOV Neto Sent.</div>
+              <div class="mini-stat-val" id="out-osov-net">45.4%</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-label">Ratio Pos : Neg</div>
+              <div class="mini-stat-val" id="out-osov-ratio">4.4 : 1</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- SHARE OF SEARCH CARD -->
+        <article class="leaf-panel card-wrapper">
+          <div class="viz-header" style="margin-bottom: var(--space-sm);">
+            <div>
+              <h3 class="viz-title" style="font-size: var(--subhead-size);">Share of Search (SoS) — Leading Indicator</h3>
+              <p class="section-caption" style="margin:0; font-size:0.875rem; color: var(--on-surface-variant);">
+                Anticipación de demanda orgánica (6–12 meses antes de la conversión en ventas).
+              </p>
+            </div>
+          </div>
+
+          <div class="control-strip" style="border-bottom: 0; margin-bottom: 0; padding-bottom: 0;">
+            <div class="field-group">
+              <label class="field-label" for="sos-brand-vol">Búsquedas Marca Focal (mensual)</label>
+              <input type="number" id="sos-brand-vol" class="input-box input-mono" min="0" step="500" value="28500" oninput="updateDigitalInput('searchBrand', this.value)">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="sos-cat-vol">Búsquedas Totales Categoría</label>
+              <input type="number" id="sos-cat-vol" class="input-box input-mono" min="100" step="500" value="95000" oninput="updateDigitalInput('searchCat', this.value)">
+            </div>
+          </div>
+
+          <div class="digital-readout-row">
+            <div class="mini-stat">
+              <div class="mini-stat-label">Share of Search</div>
+              <div class="mini-stat-val" id="out-sos-share">30.0%</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-label">Excess SoS (vs SOM)</div>
+              <div class="mini-stat-val" id="out-sos-excess">+8.0 pp</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-label">Brecha vs ESOV</div>
+              <div class="mini-stat-val" id="out-sos-gap">−5.0 pp</div>
+            </div>
+          </div>
+
+          <div class="matrix-inspector" style="margin-top: var(--space-md);">
+            <span class="stamp" id="sos-signal-stamp">Expansión Orgánica</span>
+            <div>
+              <p class="matrix-inspector-desc" id="sos-signal-desc">
+                El Share of Search supera la cuota actual, validando tracción orgánica real de la campaña publicitaria.
+              </p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. FINANCIAL AUDIT TABLE & GOVERNANCE PROTOCOL -->
+    <section aria-labelledby="audit-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="audit-heading">Tabla de Auditoría Financiera y Protocolo de Gobernanza</h2>
+          <p class="section-sub">Conciliación completa de ventas, presupuesto publicitario, costo unitario por GRP y proyecciones de cierre.</p>
+        </div>
+        <div class="actions-row">
+          <button type="button" class="btn-primary" onclick="exportAuditCSV()">Exportar Auditoría CSV</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Marca / Competidor</th>
+              <th>Ventas ($M)</th>
+              <th>SOM Inicial</th>
+              <th>Inversión ($M)</th>
+              <th>SOS Fin.</th>
+              <th>GRPs</th>
+              <th>CPP ($k/GRP)</th>
+              <th>SOV Físico</th>
+              <th>Índice Ef. (IE)</th>
+              <th>ESOV (pp)</th>
+              <th class="col-left">Cuadrante Schroeder</th>
+              <th id="th-proj-year">SOM Año 5</th>
+              <th>ΔSOM (pp)</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <!-- Populated by renderAuditTable() -->
+          </tbody>
+          <tfoot id="audit-tfoot">
+            <!-- Populated by renderAuditTable() -->
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- EXECUTIVE GOVERNANCE ALERTS -->
+      <div class="alerts-grid" id="governance-alerts" aria-label="Alertas ejecutivas y protocolo de gobernanza">
+        <!-- Populated by renderGovernanceAlerts() -->
+      </div>
+    </section>
+
+    <!-- 5. METHODOLOGY & SOURCES -->
+    <footer class="method-footer" aria-label="Metodología y referencias académicas">
+      <div>
+        <h3>Ecuaciones Fundamentales (Sección 10.6)</h3>
+        <div class="formula-box">
+          SOS (%) = Inversión Marca / Inversión Total Mercado × 100<br>
+          SOV Físico (%) = GRPs Marca / GRPs Totales × 100<br>
+          IE = SOV Físico (%) / SOS (%) · ESOV (pp) = SOV (%) − SOM (%)
+        </div>
+        <p>
+          Siguiendo a Farris et al. (<em>Marketing Metrics</em>), las impresiones y GRPs miden la presencia física real entregada al consumidor, mientras que el gasto financiero (SOS) actúa como proxy cuando no existen datos de audiencia.
+        </p>
+      </div>
+      <div>
+        <h3>Ley Empírica de Binet &amp; Field (IPA)</h3>
+        <div class="formula-box">
+          ΔSOM anual ≈ k × ESOV &nbsp;&nbsp;(k ∈ [0.04, 0.12], base = 0.08)
+        </div>
+        <p>
+          Un exceso positivo de cuota de voz (+10 pp de ESOV) impulsa en promedio +0.8 pp de ganancia anual de cuota de mercado con k = 0.08. El factor <em>k</em> aumenta con creatividad distintiva y disminuye en categorías hiper-maduras.
+        </p>
+      </div>
+      <div>
+        <h3>Fuentes y Referencias</h3>
+        <p>
+          Farris, P. W., Bendle, N. T., Pfeifer, P. E., &amp; Reibstein, D. J. — <em>Marketing Metrics: The Manager's Guide to Measuring Marketing Performance</em> (Cap. 10.6). Binet, L. &amp; Field, P. — IPA <em>The Long and the Short of It</em> y estudios de <em>Share of Search</em>. Schroeder — Matriz estratégica SOM vs. ESOV. Marr, B. — <em>Key Performance Indicators</em> (OSOV #35). Kozielski et al. — Métricas de comunicación y SoV.
+        </p>
+      </div>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       STATE & PRESETS (Backtick strings, hoisted handlers, defensive guards)
+       ========================================================================= */
+    const PRESETS = {
+      fancesa: {
+        id: `fancesa`,
+        label: `FANCESA Santa Cruz`,
+        leaderThreshold: 25,
+        inputMode: `abs`,
+        esovBase: `grp`,
+        k: 0.08,
+        horizon: 5,
+        regime: `fixed_sov`,
+        brands: [
+          { name: `FANCESA (Focal)`, sales: 44.0, spend: 6.6, grps: 2100 },
+          { name: `SOBOCE`, sales: 82.0, spend: 7.2, grps: 2040 },
+          { name: `Itacamba`, sales: 54.0, spend: 4.6, grps: 1380 },
+          { name: `Otros / Importadores`, sales: 20.0, spend: 1.6, grps: 480 }
+        ],
+        digital: {
+          aPos: 620, aNeu: 480, aNeg: 140,
+          cPos: 810, cNeu: 950, cNeg: 420,
+          searchBrand: 28500, searchCat: 95000
+        }
+      },
+      cbn: {
+        id: `cbn`,
+        label: `CBN / Paceña (Cerco Festividades)`,
+        leaderThreshold: 30,
+        inputMode: `abs`,
+        esovBase: `grp`,
+        k: 0.075,
+        horizon: 5,
+        regime: `fixed_sov`,
+        brands: [
+          { name: `CBN / Paceña (Focal)`, sales: 174.0, spend: 21.0, grps: 5920 },
+          { name: `Competidor Regional B`, sales: 57.0, spend: 3.6, grps: 960 },
+          { name: `Importadas Premium`, sales: 45.0, spend: 3.0, grps: 800 },
+          { name: `Artesanales / Otras`, sales: 24.0, spend: 2.4, grps: 320 }
+        ],
+        digital: {
+          aPos: 2450, aNeu: 1800, aNeg: 210,
+          cPos: 740, cNeu: 890, cNeg: 310,
+          searchBrand: 142000, searchCat: 210000
+        }
+      },
+      cola: {
+        id: `cola`,
+        label: `Guerra Global Coca-Cola vs. Pepsi`,
+        leaderThreshold: 25,
+        inputMode: `abs`,
+        esovBase: `grp`,
+        k: 0.055,
+        horizon: 5,
+        regime: `fixed_sov`,
+        brands: [
+          { name: `Coca-Cola (Focal)`, sales: 460.0, spend: 47.0, grps: 4600 },
+          { name: `Pepsi`, sales: 260.0, spend: 29.0, grps: 2800 },
+          { name: `Keurig Dr Pepper`, sales: 180.0, spend: 16.0, grps: 1700 },
+          { name: `Marcas Privadas / Otras`, sales: 100.0, spend: 8.0, grps: 900 }
+        ],
+        digital: {
+          aPos: 18400, aNeu: 14200, aNeg: 3600,
+          cPos: 15900, cNeu: 12800, cNeg: 4100,
+          searchBrand: 820000, searchCat: 1750000
+        }
+      },
+      base: {
+        id: `base`,
+        label: `Equilibrio Base`,
+        leaderThreshold: 25,
+        inputMode: `abs`,
+        esovBase: `grp`,
+        k: 0.08,
+        horizon: 5,
+        regime: `fixed_sov`,
+        brands: [
+          { name: `Marca A (Focal)`, sales: 100.0, spend: 10.0, grps: 1000 },
+          { name: `Marca B`, sales: 100.0, spend: 10.0, grps: 1000 },
+          { name: `Marca C`, sales: 100.0, spend: 10.0, grps: 1000 },
+          { name: `Marca D`, sales: 100.0, spend: 10.0, grps: 1000 }
+        ],
+        digital: {
+          aPos: 250, aNeu: 500, aNeg: 100,
+          cPos: 750, cNeu: 1500, cNeg: 300,
+          searchBrand: 25000, searchCat: 100000
+        }
+      }
+    };
+
+    let appState = clonePreset(PRESETS.fancesa);
+    let selectedBrandIdx = 0;
+    let hoverCanvasYear = null;
+    let saveTimer = null;
+
+    function clonePreset(p) {
+      return JSON.parse(JSON.stringify(p));
+    }
+
+    function getBrandTokens() {
+      const cs = getComputedStyle(document.documentElement);
+      return [
+        cs.getPropertyValue(`--data-1`).trim(),
+        cs.getPropertyValue(`--data-2`).trim(),
+        cs.getPropertyValue(`--data-3`).trim(),
+        cs.getPropertyValue(`--data-4`).trim()
+      ];
+    }
+
+    function getThemeColor(tokenName) {
+      return getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim();
+    }
+
+    /* =========================================================================
+       CORE COMPUTATION ENGINE
+       ========================================================================= */
+    function computeModel() {
+      const brands = appState.brands;
+      const totalSales = Math.max(0.01, brands.reduce((acc, b) => acc + Math.max(0, Number(b.sales) || 0), 0));
+      const totalSpend = Math.max(0.01, brands.reduce((acc, b) => acc + Math.max(0, Number(b.spend) || 0), 0));
+      const totalGrps = Math.max(1, brands.reduce((acc, b) => acc + Math.max(0, Number(b.grps) || 0), 0));
+      const avgCpp = (totalSpend * 1000) / totalGrps; // $k per GRP
+
+      const computed = brands.map((b, idx) => {
+        const sales = Math.max(0, Number(b.sales) || 0);
+        const spend = Math.max(0, Number(b.spend) || 0);
+        const grps = Math.max(0, Number(b.grps) || 0);
+
+        const som = (sales / totalSales) * 100;
+        const sos = (spend / totalSpend) * 100;
+        const sovGrp = (grps / totalGrps) * 100;
+        const activeSov = appState.esovBase === `sos` ? sos : sovGrp;
+
+        const ie = sos > 0.001 ? sovGrp / sos : 1;
+        const cpp = grps > 0 ? (spend * 1000) / grps : 0; // $k per GRP
+        const esov = activeSov - som;
+
+        const quad = classifyQuadrant(som, esov, appState.leaderThreshold);
+        return {
+          idx,
+          name: b.name,
+          sales,
+          spend,
+          grps,
+          som,
+          sos,
+          sovGrp,
+          activeSov,
+          ie,
+          cpp,
+          esov,
+          quad
+        };
+      });
+
+      // Econometric projection (Year 0 to Year H, normalized to 100%)
+      const H = Math.max(1, Math.min(5, Number(appState.horizon) || 5));
+      const k = Math.max(0.04, Math.min(0.12, Number(appState.k) || 0.08));
+      const trajectory = [computed.map(c => c.som)];
+
+      for (let t = 1; t <= H; t++) {
+        const prev = trajectory[t - 1];
+        const raw = prev.map((somPrev, i) => {
+          const esovStep = appState.regime === `fixed_esov`
+            ? computed[i].esov
+            : (computed[i].activeSov - somPrev);
+          return Math.max(0.2, somPrev + k * esovStep);
+        });
+        const sumRaw = raw.reduce((a, v) => a + v, 0);
+        const normalized = raw.map(v => (v / sumRaw) * 100);
+        trajectory.push(normalized);
+      }
+
+      const finalYearShares = trajectory[H];
+      computed.forEach((c, i) => {
+        c.projSom = finalYearShares[i];
+        c.deltaSom = c.projSom - c.som;
+      });
+
+      return {
+        totalSales,
+        totalSpend,
+        totalGrps,
+        avgCpp,
+        brands: computed,
+        trajectory,
+        horizon: H,
+        k
+      };
+    }
+
+    function classifyQuadrant(som, esov, threshold) {
+      const isLeader = som >= threshold;
+      const isExpanding = esov >= 0;
+      if (isLeader && isExpanding) {
+        return {
+          code: `Q1`,
+          name: `Dominancia Total`,
+          short: `Q1 · Dominancia Total`,
+          tone: `is-pos`,
+          prescription: `Líder con ESOV positivo (${formatSigned(esov)} pp). Fortalece disponibilidad mental, consolida barreras de entrada y acelera el crecimiento orgánico por encima de la cuota actual.`
+        };
+      }
+      if (isLeader && !isExpanding) {
+        return {
+          code: `Q2`,
+          name: `Cosecha Vulnerable`,
+          short: `Q2 · Cosecha Vulnerable`,
+          tone: `is-neg`,
+          prescription: `Líder con subinversión (${formatSigned(esov)} pp). Maximiza márgenes de corto plazo, pero erosiona capital de marca y cede cuota estructural frente a retadores agresivos.`
+        };
+      }
+      if (!isLeader && isExpanding) {
+        return {
+          code: `Q3`,
+          name: `Retador Agresivo`,
+          short: `Q3 · Retador Agresivo`,
+          tone: `is-pos`,
+          prescription: `Challenger con presión ofensiva (${formatSigned(esov)} pp) buscando escala. Requiere sostener inversión 2–3 años y optimizar el índice de eficiencia de compra de medios.`
+        };
+      }
+      return {
+        code: `Q4`,
+        name: `Marginación / Erosión`,
+        short: `Q4 · Marginación`,
+        tone: `is-neg`,
+        prescription: `Marca secundaria con ESOV negativo (${formatSigned(esov)} pp). Alto riesgo de pérdida de relevancia mental y contracción de distribución; requiere focalización de nicho o reinyección de voz.`
+      };
+    }
+
+    function computeDigital(model) {
+      const d = appState.digital;
+      const aPos = Math.max(0, Number(d.aPos) || 0);
+      const aNeu = Math.max(0, Number(d.aNeu) || 0);
+      const aNeg = Math.max(0, Number(d.aNeg) || 0);
+      const cPos = Math.max(0, Number(d.cPos) || 0);
+      const cNeu = Math.max(0, Number(d.cNeu) || 0);
+      const cNeg = Math.max(0, Number(d.cNeg) || 0);
+
+      const aTotal = aPos + aNeu + aNeg;
+      const cTotal = cPos + cNeu + cNeg;
+      const catTotal = Math.max(1, aTotal + cTotal);
+
+      const osovRaw = (aTotal / catTotal) * 100;
+
+      // Sentiment weighted score: Pos (+1.0), Neu (+0.5), Neg (-1.0)
+      const aScore = Math.max(0, aPos * 1.0 + aNeu * 0.5 - aNeg * 1.0);
+      const cScore = Math.max(0, cPos * 1.0 + cNeu * 0.5 - cNeg * 1.0);
+      const totalScore = aScore + cScore;
+      const osovNet = totalScore > 0 ? (aScore / totalScore) * 100 : 0;
+
+      const posNegRatio = aNeg > 0 ? (aPos / aNeg) : (aPos > 0 ? aPos : 0);
+
+      const searchBrand = Math.max(0, Number(d.searchBrand) || 0);
+      const searchCat = Math.max(1, Number(d.searchCat) || 1);
+      const shareOfSearch = Math.min(100, (searchBrand / searchCat) * 100);
+      const focalSom = model.brands[0].som;
+      const focalEsov = model.brands[0].esov;
+      const excessSos = shareOfSearch - focalSom;
+      const gapVsEsov = excessSos - focalEsov;
+
+      return {
+        aTotal, aPos, aNeu, aNeg,
+        osovRaw,
+        osovNet,
+        posNegRatio,
+        shareOfSearch,
+        excessSos,
+        gapVsEsov
+      };
+    }
+
+    /* =========================================================================
+       FORMATTING HELPERS
+       ========================================================================= */
+    function formatSigned(val, decimals = 1) {
+      const n = Number(val) || 0;
+      const prefix = n > 0.0001 ? `+` : (n < -0.0001 ? `−` : ``);
+      return `${prefix}${Math.abs(n).toFixed(decimals)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    /* =========================================================================
+       RENDERING FUNCTIONS
+       ========================================================================= */
+    function renderAll() {
+      const model = computeModel();
+      const digital = computeDigital(model);
+
+      renderKpiStrip(model);
+      renderBrandCards(model);
+      renderStackedBars(model);
+      renderSchroederMatrix(model);
+      renderMatrixInspector(model);
+      renderProjectionCanvas(model);
+      renderEconLegend(model);
+      renderDigitalReadouts(model, digital);
+      renderAuditTable(model);
+      renderGovernanceAlerts(model, digital);
+    }
+
+    function renderKpiStrip(model) {
+      const focal = model.brands[0];
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt(`kpi-focal-name`, focal.name);
+      setTxt(`kpi-base-indicator`, appState.esovBase === `sos`
+        ? `Base ESOV: SOS Financiero ($)`
+        : `Base ESOV: SOV Físico (GRPs)`);
+
+      setTxt(`kpi-som`, `${focal.som.toFixed(1)}%`);
+      setTxt(`kpi-som-sales`, `$${focal.sales.toFixed(1)}M ventas netas`);
+
+      setTxt(`kpi-sos`, `${focal.sos.toFixed(1)}%`);
+      setTxt(`kpi-sos-spend`, `$${focal.spend.toFixed(1)}M inversión medios`);
+
+      setTxt(`kpi-sov-grp`, `${focal.sovGrp.toFixed(1)}%`);
+      setTxt(`kpi-grp-count`, `${Math.round(focal.grps).toLocaleString(`es-419`)} GRPs entregados`);
+
+      setTxt(`kpi-ie`, `${focal.ie.toFixed(2)}x`);
+      const ieEl = document.getElementById(`kpi-ie-diag`);
+      if (ieEl) {
+        const cppDiff = model.avgCpp > 0 ? ((focal.cpp - model.avgCpp) / model.avgCpp) * 100 : 0;
+        if (focal.ie >= 1.03) {
+          ieEl.textContent = `Descuento tarifario (${cppDiff.toFixed(1)}% CPP)`;
+          ieEl.className = `figure-delta is-positive`;
+        } else if (focal.ie <= 0.97) {
+          ieEl.textContent = `Prima tarifaria (+${Math.abs(cppDiff).toFixed(1)}% CPP)`;
+          ieEl.className = `figure-delta is-negative`;
+        } else {
+          ieEl.textContent = `Paridad tarifaria de mercado`;
+          ieEl.className = `figure-delta is-neutral`;
+        }
+      }
+
+      setTxt(`kpi-esov`, `${formatSigned(focal.esov)} pp`);
+      const quadEl = document.getElementById(`kpi-quad-label`);
+      if (quadEl) {
+        quadEl.textContent = focal.quad.short;
+        quadEl.className = `figure-delta ${focal.esov >= 0 ? `is-positive` : `is-negative`}`;
+      }
+
+      setTxt(`kpi-horizon-lbl`, `Año ${model.horizon}`);
+      setTxt(`kpi-proj-som`, `${focal.projSom.toFixed(1)}%`);
+      const projDeltaEl = document.getElementById(`kpi-proj-delta`);
+      if (projDeltaEl) {
+        projDeltaEl.textContent = `${formatSigned(focal.deltaSom)} pp acumulados`;
+        projDeltaEl.className = `figure-delta ${focal.deltaSom >= 0.05 ? `is-positive` : (focal.deltaSom <= -0.05 ? `is-negative` : `is-neutral`)}`;
+      }
+    }
+
+    function renderBrandCards(model) {
+      const container = document.getElementById(`brand-list`);
+      if (!container) return;
+
+      const isPct = appState.inputMode === `pct`;
+      const activeEl = document.activeElement;
+      const activeId = activeEl && activeEl.id ? activeEl.id : null;
+
+      // Build cards once if not present, otherwise update values without destroying focus
+      if (container.children.length !== 4) {
+        container.innerHTML = model.brands.map((b, i) => `
+          <div class="brand-card" data-brand="${i}">
+            <div class="brand-card-header">
+              <div class="brand-identity">
+                <span class="brand-swatch" data-brand="${i}" aria-hidden="true"></span>
+                <label class="field-label" for="brand-name-${i}" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Nombre de marca ${i + 1}</label>
+                <input type="text" id="brand-name-${i}" class="brand-name-input" value="${escapeHtml(b.name)}" oninput="updateBrandName(${i}, this.value)">
+              </div>
+              <span class="stamp ${i === 0 ? `is-focal` : ``}" id="brand-esov-badge-${i}">ESOV ${formatSigned(b.esov)} pp</span>
+            </div>
+            <div class="brand-inputs-grid">
+              <div class="field-group">
+                <label class="field-label" for="brand-f1-${i}" id="brand-l1-${i}">Ventas ($M)</label>
+                <input type="number" id="brand-f1-${i}" class="input-box input-mono" min="0" step="0.5" oninput="updateBrandField(${i}, 'f1', this.value)">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="brand-f2-${i}" id="brand-l2-${i}">Inversión ($M)</label>
+                <input type="number" id="brand-f2-${i}" class="input-box input-mono" min="0" step="0.1" oninput="updateBrandField(${i}, 'f2', this.value)">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="brand-f3-${i}" id="brand-l3-${i}">GRPs Físicos</label>
+                <input type="number" id="brand-f3-${i}" class="input-box input-mono" min="0" step="20" oninput="updateBrandField(${i}, 'f3', this.value)">
+              </div>
+            </div>
+            <div class="brand-metrics-row" id="brand-metrics-${i}"></div>
+          </div>
+        `).join(``);
+      }
+
+      model.brands.forEach((b, i) => {
+        const nameInput = document.getElementById(`brand-name-${i}`);
+        if (nameInput && activeId !== nameInput.id) nameInput.value = b.name;
+
+        const l1 = document.getElementById(`brand-l1-${i}`);
+        const l2 = document.getElementById(`brand-l2-${i}`);
+        const l3 = document.getElementById(`brand-l3-${i}`);
+        const f1 = document.getElementById(`brand-f1-${i}`);
+        const f2 = document.getElementById(`brand-f2-${i}`);
+        const f3 = document.getElementById(`brand-f3-${i}`);
+
+        if (isPct) {
+          if (l1) l1.textContent = `SOM Inicial (%)`;
+          if (l2) l2.textContent = `SOS Gasto (%)`;
+          if (l3) l3.textContent = `SOV GRPs (%)`;
+          if (f1 && activeId !== f1.id) { f1.step = `0.5`; f1.max = `97`; f1.value = b.som.toFixed(1); }
+          if (f2 && activeId !== f2.id) { f2.step = `0.5`; f2.max = `97`; f2.value = b.sos.toFixed(1); }
+          if (f3 && activeId !== f3.id) { f3.step = `0.5`; f3.max = `97`; f3.value = b.sovGrp.toFixed(1); }
+        } else {
+          if (l1) l1.textContent = `Ventas ($M)`;
+          if (l2) l2.textContent = `Inversión ($M)`;
+          if (l3) l3.textContent = `GRPs Físicos`;
+          if (f1 && activeId !== f1.id) { f1.step = `1`; f1.removeAttribute(`max`); f1.value = Number(b.sales.toFixed(2)); }
+          if (f2 && activeId !== f2.id) { f2.step = `0.2`; f2.removeAttribute(`max`); f2.value = Number(b.spend.toFixed(2)); }
+          if (f3 && activeId !== f3.id) { f3.step = `25`; f3.removeAttribute(`max`); f3.value = Math.round(b.grps); }
+        }
+
+        const badge = document.getElementById(`brand-esov-badge-${i}`);
+        if (badge) {
+          badge.textContent = `ESOV ${formatSigned(b.esov)} pp`;
+          badge.className = `stamp ${b.esov > 0.05 ? `is-pos` : (b.esov < -0.05 ? `is-neg` : ``)}`;
+        }
+
+        const metricsRow = document.getElementById(`brand-metrics-${i}`);
+        if (metricsRow) {
+          metricsRow.innerHTML = `
+            <span>SOM: <strong>${b.som.toFixed(1)}%</strong></span>
+            <span>SOS: <strong>${b.sos.toFixed(1)}%</strong></span>
+            <span>SOV(GRPs): <strong>${b.sovGrp.toFixed(1)}%</strong></span>
+            <span>IE: <strong>${b.ie.toFixed(2)}x</strong></span>
+            <span>CPP: <strong>$${b.cpp.toFixed(2)}k</strong></span>
+          `;
+        }
+      });
+    }
+
+    function renderStackedBars(model) {
+      const fillBar = (id, key) => {
+        const bar = document.getElementById(id);
+        if (!bar) return;
+        bar.innerHTML = model.brands.map((b, i) => {
+          const pct = b[key];
+          const lbl = pct >= 9 ? `${pct.toFixed(0)}%` : ``;
+          return `<div class="stacked-seg" data-brand="${i}" style="width:${pct.toFixed(2)}%" title="${escapeHtml(b.name)}: ${pct.toFixed(1)}%">${lbl}</div>`;
+        }).join(``);
+      };
+      fillBar(`bar-som`, `som`);
+      fillBar(`bar-sos`, `sos`);
+      fillBar(`bar-sov`, `sovGrp`);
+    }
+
+    function renderSchroederMatrix(model) {
+      const svg = document.getElementById(`schroeder-svg`);
+      if (!svg) return;
+
+      const thresholdBadge = document.getElementById(`matrix-threshold-badge`);
+      if (thresholdBadge) thresholdBadge.textContent = `Umbral SOM: ${appState.leaderThreshold}%`;
+
+      const W = 640;
+      const H = 390;
+      const padL = 62;
+      const padR = 26;
+      const padT = 26;
+      const padB = 48;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Dynamic domains so extreme values never clip outside the matrix
+      const maxSomData = Math.max(60, ...model.brands.map(b => b.som + 8));
+      const xMin = 0;
+      const xMax = Math.min(100, Math.ceil(maxSomData / 10) * 10);
+
+      const maxAbsEsov = Math.max(20, ...model.brands.map(b => Math.abs(b.esov) + 5));
+      const yLimit = Math.ceil(maxAbsEsov / 5) * 5;
+      const yMin = -yLimit;
+      const yMax = yLimit;
+
+      const xScale = val => padL + ((val - xMin) / (xMax - xMin)) * plotW;
+      const yScale = val => padT + ((yMax - val) / (yMax - yMin)) * plotH;
+
+      const xThresh = xScale(Math.min(xMax - 2, Math.max(xMin + 2, appState.leaderThreshold)));
+      const yZero = yScale(0);
+
+      const colors = getBrandTokens();
+      const cOutline = getThemeColor(`--outline`);
+      const cOutlineVar = getThemeColor(`--outline-variant`);
+      const cInk = getThemeColor(`--on-surface`);
+      const cMuted = getThemeColor(`--on-surface-variant`);
+      const cSurface = getThemeColor(`--surface-container-low`);
+      const cQ1 = getThemeColor(`--quad-q1-bg`);
+      const cQ2 = getThemeColor(`--quad-q2-bg`);
+      const cQ3 = getThemeColor(`--quad-q3-bg`);
+      const cQ4 = getThemeColor(`--quad-q4-bg`);
+      const cSec = getThemeColor(`--secondary`);
+      const cTert = getThemeColor(`--tertiary`);
+      const cErr = getThemeColor(`--error`);
+      const cData4 = getThemeColor(`--data-4`);
+
+      // Quadrant background rectangles
+      let markup = `
+        <rect x="${xThresh}" y="${padT}" width="${padL + plotW - xThresh}" height="${yZero - padT}" fill="${cQ1}" />
+        <rect x="${xThresh}" y="${yZero}" width="${padL + plotW - xThresh}" height="${padT + plotH - yZero}" fill="${cQ2}" />
+        <rect x="${padL}" y="${padT}" width="${xThresh - padL}" height="${yZero - padT}" fill="${cQ3}" />
+        <rect x="${padL}" y="${yZero}" width="${xThresh - padL}" height="${padT + plotH - yZero}" fill="${cQ4}" />
+      `;
+
+      // Subtle gridlines X
+      for (let gx = 0; gx <= xMax; gx += 10) {
+        const px = xScale(gx);
+        markup += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${padT + plotH}" stroke="${cOutlineVar}" stroke-width="1" />`;
+        markup += `<text x="${px}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11" fill="${cMuted}">${gx}%</text>`;
+      }
+
+      // Subtle gridlines Y
+      const yStep = yLimit <= 25 ? 5 : 10;
+      for (let gy = -yLimit; gy <= yLimit; gy += yStep) {
+        const py = yScale(gy);
+        markup += `<line x1="${padL}" y1="${py}" x2="${padL + plotW}" y2="${py}" stroke="${cOutlineVar}" stroke-width="1" />`;
+        markup += `<text x="${padL - 8}" y="${py + 4}" text-anchor="end" font-size="11" fill="${cMuted}">${gy > 0 ? `+` + gy : gy}</text>`;
+      }
+
+      // Threshold & Zero Axes
+      markup += `
+        <line x1="${xThresh}" y1="${padT}" x2="${xThresh}" y2="${padT + plotH}" stroke="${cOutline}" stroke-width="1.5" stroke-dasharray="5 4" />
+        <line x1="${padL}" y1="${yZero}" x2="${padL + plotW}" y2="${yZero}" stroke="${cOutline}" stroke-width="2" />
+        <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="${cOutlineVar}" stroke-width="1" />
+      `;
+
+      // Quadrant titles
+      markup += `
+        <text x="${padL + 10}" y="${padT + 18}" font-size="11" font-weight="700" fill="${cData4}">Q3 · RETADOR AGRESIVO</text>
+        <text x="${padL + 10}" y="${padT + 32}" font-size="10" fill="${cMuted}">ESOV &gt; 0 · Busca escala</text>
+
+        <text x="${padL + plotW - 10}" y="${padT + 18}" text-anchor="end" font-size="11" font-weight="700" fill="${cSec}">Q1 · DOMINANCIA TOTAL</text>
+        <text x="${padL + plotW - 10}" y="${padT + 32}" text-anchor="end" font-size="10" fill="${cMuted}">Líder fortaleciendo barreras</text>
+
+        <text x="${padL + 10}" y="${padT + plotH - 22}" font-size="11" font-weight="700" fill="${cErr}">Q4 · MARGINACIÓN / EROSIÓN</text>
+        <text x="${padL + 10}" y="${padT + plotH - 8}" font-size="10" fill="${cMuted}">ESOV &lt; 0 · Riesgo de salida</text>
+
+        <text x="${padL + plotW - 10}" y="${padT + plotH - 22}" text-anchor="end" font-size="11" font-weight="700" fill="${cTert}">Q2 · COSECHA VULNERABLE</text>
+        <text x="${padL + plotW - 10}" y="${padT + plotH - 8}" text-anchor="end" font-size="10" fill="${cMuted}">Líder con subinversión</text>
+      `;
+
+      // Axis captions
+      markup += `
+        <text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="${cInk}">Cuota de Mercado Inicial — SOM (%)</text>
+        <text x="16" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" font-weight="600" fill="${cInk}" transform="rotate(-90 16 ${padT + plotH / 2})">Excess Share of Voice — ESOV (pp)</text>
+      `;
+
+      // Plot nodes (draw non-selected first, selected last so it stays on top)
+      const order = [0, 1, 2, 3].sort((a, b) => (a === selectedBrandIdx ? 1 : (b === selectedBrandIdx ? -1 : a - b)));
+      order.forEach(i => {
+        const b = model.brands[i];
+        const cx = xScale(Math.max(xMin, Math.min(xMax, b.som)));
+        const cy = yScale(Math.max(yMin, Math.min(yMax, b.esov)));
+        const r = Math.max(9, Math.min(18, 7 + Math.sqrt(b.activeSov) * 1.1));
+        const isSel = i === selectedBrandIdx;
+        const shortName = b.name.split(`(`)[0].trim();
+        const labelAnchor = cx > padL + plotW * 0.72 ? `end` : `start`;
+        const labelDx = labelAnchor === `end` ? -(r + 7) : (r + 7);
+        const labelDy = cy < padT + 42 ? 14 : -4;
+
+        markup += `
+          <g class="matrix-node" tabindex="0" role="button" aria-label="Inspeccionar ${escapeHtml(b.name)}: SOM ${b.som.toFixed(1)}%, ESOV ${formatSigned(b.esov)} pp"
+             onclick="selectMatrixBrand(${i})"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectMatrixBrand(${i});}">
+            ${isSel ? `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${cOutline}" stroke-width="2" />` : ``}
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${colors[i]}" stroke="${cSurface}" stroke-width="2" />
+            <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="${cSurface}">${[`A`, `B`, `C`, `D`][i]}</text>
+            <text x="${cx + labelDx}" y="${cy + labelDy}" text-anchor="${labelAnchor}" font-size="11.5" font-weight="${isSel ? `700` : `600`}" fill="${cInk}">${escapeHtml(shortName)} (${formatSigned(b.esov)} pp)</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = markup;
+    }
+
+    function renderMatrixInspector(model) {
+      const b = model.brands[selectedBrandIdx] || model.brands[0];
+      const badge = document.getElementById(`inspector-badge`);
+      const title = document.getElementById(`inspector-title`);
+      const desc = document.getElementById(`inspector-desc`);
+
+      if (badge) {
+        badge.textContent = `${[`Marca A`, `Marca B`, `Marca C`, `Marca D`][b.idx]}`;
+        badge.className = `stamp ${b.idx === 0 ? `is-focal` : ``}`;
+      }
+      if (title) {
+        title.textContent = `${b.name} — ${b.quad.short} (SOM ${b.som.toFixed(1)}% · ESOV ${formatSigned(b.esov)} pp)`;
+      }
+      if (desc) {
+        desc.textContent = b.quad.prescription;
+      }
+    }
+
+    /* =========================================================================
+       INTERACTIVE CANVAS: MULTI-YEAR ECONOMETRIC PROJECTION
+       ========================================================================= */
+    function renderProjectionCanvas(model) {
+      const canvas = document.getElementById(`projection-canvas`);
+      const wrap = document.getElementById(`canvas-wrap`);
+      if (!canvas || !wrap) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = Math.max(280, wrap.clientWidth);
+      const cssH = Math.max(280, wrap.clientHeight);
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+
+      const ctx = canvas.getContext(`2d`);
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const padL = 48;
+      const padR = 96;
+      const padT = 22;
+      const padB = 36;
+      const plotW = cssW - padL - padR;
+      const plotH = cssH - padT - padB;
+
+      const H = model.horizon;
+      const allShares = model.trajectory.flat();
+      const maxVal = Math.min(100, Math.ceil((Math.max(...allShares) + 6) / 10) * 10);
+      const minVal = 0;
+
+      const xPos = t => padL + (t / H) * plotW;
+      const yPos = v => padT + ((maxVal - v) / (maxVal - minVal)) * plotH;
+
+      const colors = getBrandTokens();
+      const cBg = getThemeColor(`--surface-container-low`);
+      const cGrid = getThemeColor(`--outline-variant`);
+      const cBrass = getThemeColor(`--outline`);
+      const cMuted = getThemeColor(`--on-surface-variant`);
+      const cInk = getThemeColor(`--on-surface`);
+      const cFocalWash = getThemeColor(`--primary-container`);
+
+      ctx.fillStyle = cBg;
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Horizontal gridlines
+      ctx.font = `500 11px Inter, sans-serif`;
+      ctx.textAlign = `right`;
+      ctx.textBaseline = `middle`;
+      const step = maxVal <= 40 ? 10 : 20;
+      for (let v = 0; v <= maxVal; v += step) {
+        const y = yPos(v);
+        ctx.strokeStyle = v === 0 ? cBrass : cGrid;
+        ctx.lineWidth = v === 0 ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = cMuted;
+        ctx.fillText(`${v}%`, padL - 8, y);
+      }
+
+      // Vertical year lines
+      ctx.textAlign = `center`;
+      ctx.textBaseline = `top`;
+      for (let t = 0; t <= H; t++) {
+        const x = xPos(t);
+        ctx.strokeStyle = cGrid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = cMuted;
+        ctx.fillText(t === 0 ? `Año 0` : `Año ${t}`, x, padT + plotH + 10);
+      }
+
+      // Focal brand equilibrium SOV dashed guide
+      const focalSov = model.brands[0].activeSov;
+      if (focalSov <= maxVal) {
+        const yEq = yPos(focalSov);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = cBrass;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, yEq);
+        ctx.lineTo(padL + plotW, yEq);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = getThemeColor(`--tertiary`);
+        ctx.font = `600 10px Inter, sans-serif`;
+        ctx.textAlign = `left`;
+        ctx.textBaseline = `bottom`;
+        ctx.fillText(`Equilibrio SOV A (${focalSov.toFixed(1)}%)`, padL + 6, yEq - 3);
+      }
+
+      // Subtle shaded area under Brand A (Focal)
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = cFocalWash;
+      ctx.beginPath();
+      ctx.moveTo(xPos(0), yPos(0));
+      for (let t = 0; t <= H; t++) {
+        ctx.lineTo(xPos(t), yPos(model.trajectory[t][0]));
+      }
+      ctx.lineTo(xPos(H), yPos(0));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Draw brand lines
+      const endLabels = [];
+      for (let i = 3; i >= 0; i--) {
+        ctx.strokeStyle = colors[i];
+        ctx.lineWidth = i === 0 ? 3 : 2;
+        ctx.beginPath();
+        for (let t = 0; t <= H; t++) {
+          const x = xPos(t);
+          const y = yPos(model.trajectory[t][i]);
+          if (t === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Points
+        for (let t = 0; t <= H; t++) {
+          const x = xPos(t);
+          const y = yPos(model.trajectory[t][i]);
+          ctx.fillStyle = cBg;
+          ctx.beginPath();
+          ctx.arc(x, y, i === 0 ? 4.5 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = colors[i];
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        endLabels.push({
+          idx: i,
+          y: yPos(model.trajectory[H][i]),
+          val: model.trajectory[H][i],
+          color: colors[i],
+          name: model.brands[i].name.split(`(`)[0].trim()
+        });
+      }
+
+      // De-overlap end-of-line labels cleanly
+      endLabels.sort((a, b) => a.y - b.y);
+      for (let j = 1; j < endLabels.length; j++) {
+        if (endLabels[j].y - endLabels[j - 1].y < 14) {
+          endLabels[j].y = endLabels[j - 1].y + 14;
+        }
+      }
+      ctx.textAlign = `left`;
+      ctx.textBaseline = `middle`;
+      endLabels.forEach(lbl => {
+        ctx.fillStyle = lbl.color;
+        ctx.font = lbl.idx === 0 ? `700 11px Inter, sans-serif` : `600 10.5px Inter, sans-serif`;
+        ctx.fillText(`${lbl.name.slice(0, 10)} ${lbl.val.toFixed(1)}%`, padL + plotW + 8, lbl.y);
+      });
+
+      // Hover vertical guide line if active
+      if (hoverCanvasYear !== null && hoverCanvasYear >= 0 && hoverCanvasYear <= H) {
+        const hx = xPos(hoverCanvasYear);
+        ctx.save();
+        ctx.strokeStyle = cInk;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, padT + plotH);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderEconLegend(model) {
+      const el = document.getElementById(`econ-legend`);
+      const badge = document.getElementById(`econ-k-badge`);
+      if (badge) badge.textContent = `k = ${model.k.toFixed(3).replace(/0$/, ``)}`;
+      if (!el) return;
+
+      const colors = getBrandTokens();
+      el.innerHTML = model.brands.map((b, i) => `
+        <span class="legend-item">
+          <span class="brand-swatch" style="background:${colors[i]}" aria-hidden="true"></span>
+          <strong>${escapeHtml(b.name.split(`(`)[0].trim())}</strong>:
+          ${b.som.toFixed(1)}% → ${b.projSom.toFixed(1)}%
+          (<strong>${formatSigned(b.deltaSom)} pp</strong>)
+        </span>
+      `).join(``);
+    }
+
+    function handleCanvasPointer(clientX, clientY) {
+      const canvas = document.getElementById(`projection-canvas`);
+      const wrap = document.getElementById(`canvas-wrap`);
+      const tooltip = document.getElementById(`canvas-tooltip`);
+      if (!canvas || !wrap || !tooltip) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const padL = 48;
+      const padR = 96;
+      const plotW = rect.width - padL - padR;
+
+      const model = computeModel();
+      const H = model.horizon;
+
+      if (x < padL - 10 || x > padL + plotW + 10) {
+        hideCanvasTooltip();
+        return;
+      }
+
+      const t = Math.max(0, Math.min(H, Math.round(((x - padL) / plotW) * H)));
+      if (hoverCanvasYear !== t) {
+        hoverCanvasYear = t;
+        renderProjectionCanvas(model);
+      }
+
+      const shares = model.trajectory[t];
+      tooltip.innerHTML = `
+        <div class="canvas-tooltip-title">${t === 0 ? `Año 0 (Base)` : `Proyección Año ${t}`}</div>
+        ${model.brands.map((b, i) => `
+          <div class="canvas-tooltip-row">
+            <span>${escapeHtml(b.name.split(`(`)[0].trim())}</span>
+            <strong>${shares[i].toFixed(1)}% (${formatSigned(shares[i] - b.som)} pp)</strong>
+          </div>
+        `).join(``)}
+      `;
+
+      const tipX = Math.min(rect.width - 205, Math.max(8, (x > rect.width * 0.55 ? x - 205 : x + 14)));
+      const tipY = Math.max(8, Math.min(rect.height - 130, clientY - rect.top - 30));
+      tooltip.style.left = `${tipX}px`;
+      tooltip.style.top = `${tipY}px`;
+      tooltip.classList.add(`is-visible`);
+    }
+
+    function hideCanvasTooltip() {
+      hoverCanvasYear = null;
+      const tooltip = document.getElementById(`canvas-tooltip`);
+      if (tooltip) tooltip.classList.remove(`is-visible`);
+      renderProjectionCanvas(computeModel());
+    }
+
+    function renderDigitalReadouts(model, digital) {
+      const setTxt = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = v;
+      };
+      setTxt(`osov-focal-lbl`, model.brands[0].name);
+      setTxt(`out-osov-raw`, `${digital.osovRaw.toFixed(1)}%`);
+      setTxt(`out-osov-net`, `${digital.osovNet.toFixed(1)}%`);
+      setTxt(`out-osov-ratio`, `${digital.posNegRatio.toFixed(1)} : 1`);
+
+      const totalA = Math.max(1, digital.aTotal);
+      const pPos = (digital.aPos / totalA) * 100;
+      const pNeu = (digital.aNeu / totalA) * 100;
+      const pNeg = (digital.aNeg / totalA) * 100;
+      const elPos = document.getElementById(`pol-pos-seg`);
+      const elNeu = document.getElementById(`pol-neu-seg`);
+      const elNeg = document.getElementById(`pol-neg-seg`);
+      if (elPos) elPos.style.width = `${pPos.toFixed(1)}%`;
+      if (elNeu) elNeu.style.width = `${pNeu.toFixed(1)}%`;
+      if (elNeg) elNeg.style.width = `${pNeg.toFixed(1)}%`;
+
+      setTxt(`out-sos-share`, `${digital.shareOfSearch.toFixed(1)}%`);
+      setTxt(`out-sos-excess`, `${formatSigned(digital.excessSos)} pp`);
+      setTxt(`out-sos-gap`, `${formatSigned(digital.gapVsEsov)} pp`);
+
+      const stamp = document.getElementById(`sos-signal-stamp`);
+      const desc = document.getElementById(`sos-signal-desc`);
+      if (stamp && desc) {
+        if (digital.excessSos >= 2) {
+          stamp.textContent = `Expansión Orgánica`;
+          stamp.className = `stamp is-pos`;
+          desc.textContent = `El Share of Search (${digital.shareOfSearch.toFixed(1)}%) supera en ${formatSigned(digital.excessSos)} pp a la cuota actual: señal adelantada de crecimiento de demanda en los próximos 6–12 meses.`;
+        } else if (digital.excessSos <= -2) {
+          stamp.textContent = `Alerta de Enfriamiento`;
+          stamp.className = `stamp is-neg`;
+          desc.textContent = `El Share of Search (${digital.shareOfSearch.toFixed(1)}%) está ${Math.abs(digital.excessSos).toFixed(1)} pp por debajo de la cuota actual: la demanda orgánica anticipa posible pérdida de participación.`;
+        } else {
+          stamp.textContent = `Demanda en Equilibrio`;
+          stamp.className = `stamp`;
+          desc.textContent = `El interés orgánico de búsqueda (${digital.shareOfSearch.toFixed(1)}%) está alineado con el SOM actual (${model.brands[0].som.toFixed(1)}%), indicando estabilidad de demanda base.`;
+        }
+      }
+    }
+
+    function renderAuditTable(model) {
+      const tbody = document.getElementById(`audit-tbody`);
+      const tfoot = document.getElementById(`audit-tfoot`);
+      const thYear = document.getElementById(`th-proj-year`);
+      if (thYear) thYear.textContent = `SOM Año ${model.horizon}`;
+      if (!tbody || !tfoot) return;
+
+      tbody.innerHTML = model.brands.map((b, i) => `
+        <tr class="${i === 0 ? `is-focal-row` : ``}">
+          <td>${escapeHtml(b.name)}</td>
+          <td>$${b.sales.toFixed(1)}M</td>
+          <td>${b.som.toFixed(1)}%</td>
+          <td>$${b.spend.toFixed(1)}M</td>
+          <td>${b.sos.toFixed(1)}%</td>
+          <td>${Math.round(b.grps).toLocaleString(`es-419`)}</td>
+          <td>$${b.cpp.toFixed(2)}k</td>
+          <td>${b.sovGrp.toFixed(1)}%</td>
+          <td>${b.ie.toFixed(2)}x</td>
+          <td>${formatSigned(b.esov)} pp</td>
+          <td class="col-left"><span class="stamp ${b.quad.tone}">${b.quad.short}</span></td>
+          <td>${b.projSom.toFixed(1)}%</td>
+          <td>${formatSigned(b.deltaSom)} pp</td>
+        </tr>
+      `).join(``);
+
+      tfoot.innerHTML = `
+        <tr>
+          <td>Total Industria (Oligopolio)</td>
+          <td>$${model.totalSales.toFixed(1)}M</td>
+          <td>100.0%</td>
+          <td>$${model.totalSpend.toFixed(1)}M</td>
+          <td>100.0%</td>
+          <td>${Math.round(model.totalGrps).toLocaleString(`es-419`)}</td>
+          <td>$${model.avgCpp.toFixed(2)}k</td>
+          <td>100.0%</td>
+          <td>1.00x</td>
+          <td>0.0 pp</td>
+          <td class="col-left">Suma Cero Competitiva</td>
+          <td>100.0%</td>
+          <td>0.0 pp</td>
+        </tr>
+      `;
+    }
+
+    function renderGovernanceAlerts(model, digital) {
+      const container = document.getElementById(`governance-alerts`);
+      if (!container) return;
+
+      const focal = model.brands[0];
+      const alerts = [];
+
+      // 1. Strategic Posture Alert
+      if (focal.quad.code === `Q2`) {
+        alerts.push({
+          tone: `is-error`,
+          tag: `Riesgo Estructural`,
+          title: `Alerta de Cosecha Vulnerable (ESOV ${formatSigned(focal.esov)} pp)`,
+          body: `${focal.name} mantiene liderazgo (${focal.som.toFixed(1)}% SOM), pero subinvierte frente al mercado. Proyección a ${model.horizon} años: erosión acumulada de ${formatSigned(focal.deltaSom)} pp.`
+        });
+      } else if (focal.quad.code === `Q3`) {
+        const spendToSales = focal.sales > 0 ? (focal.spend / focal.sales) * 100 : 0;
+        alerts.push({
+          tone: spendToSales > 22 ? `is-warning` : `is-positive`,
+          tag: spendToSales > 22 ? `Presión de Caja` : `Ofensiva Controlada`,
+          title: `Retador Agresivo (+${focal.esov.toFixed(1)} pp ESOV)`,
+          body: `Ratio inversión/ventas de ${spendToSales.toFixed(1)}%. Con k = ${model.k.toFixed(3)}, la ofensiva proyecta llevar la cuota de ${focal.som.toFixed(1)}% a ${focal.projSom.toFixed(1)}% en ${model.horizon} años.`
+        });
+      } else if (focal.quad.code === `Q1`) {
+        alerts.push({
+          tone: `is-positive`,
+          tag: `Liderazgo Blindado`,
+          title: `Dominancia Total (ESOV ${formatSigned(focal.esov)} pp)`,
+          body: `La inversión publicitaria supera la cuota actual y consolida las barreras competitivas, expandiendo la cuota proyectada hasta ${focal.projSom.toFixed(1)}%.`
+        });
+      } else {
+        alerts.push({
+          tone: `is-error`,
+          tag: `Erosión Crítica`,
+          title: `Marginación Competitiva (ESOV ${formatSigned(focal.esov)} pp)`,
+          body: `Por debajo del umbral de liderazgo y con presión de voz negativa. Se recomienda reasignar presupuesto hacia segmentos de mayor rentabilidad o elevar el SOV.`
+        });
+      }
+
+      // 2. Media Buying Efficiency Alert
+      if (focal.ie < 0.95) {
+        alerts.push({
+          tone: `is-error`,
+          tag: `Auditoría de Agencia`,
+          title: `Sobreprecio en Compra de Medios (IE = ${focal.ie.toFixed(2)}x)`,
+          body: `El costo por GRP ($${focal.cpp.toFixed(2)}k) supera el promedio de la categoría ($${model.avgCpp.toFixed(2)}k). Renegociar descuentos por volumen o recalibrar el mix de canales.`
+        });
+      } else if (focal.ie > 1.05) {
+        alerts.push({
+          tone: `is-positive`,
+          tag: `Ventaja Negociadora`,
+          title: `Eficiencia Tarifaria Superior (IE = ${focal.ie.toFixed(2)}x)`,
+          body: `Se captura ${((focal.ie - 1) * 100).toFixed(1)}% más presencia física (GRPs) por cada dólar invertido frente al promedio competitivo, amplificando el ESOV real.`
+        });
+      } else {
+        alerts.push({
+          tone: `is-warning`,
+          tag: `Paridad Tarifaria`,
+          title: `Compra de Medios en Paridad (IE = ${focal.ie.toFixed(2)}x)`,
+          body: `El SOV físico (${focal.sovGrp.toFixed(1)}%) replica el peso financiero (${focal.sos.toFixed(1)}%). Existe margen para buscar bonificaciones de frecuencia.`
+        });
+      }
+
+      // 3. Digital Sentiment & Share of Search Governance
+      if (digital.osovNet < digital.osovRaw - 4) {
+        alerts.push({
+          tone: `is-error`,
+          tag: `Gobernanza Reputacional`,
+          title: `Deterioro de Sentimiento (OSOV Neto ${digital.osovNet.toFixed(1)}% < Bruto ${digital.osovRaw.toFixed(1)}%)`,
+          body: `Las menciones negativas penalizan la cuota de conversación neta. Auditar causas de fricción antes de escalar pauta pagada.`
+        });
+      } else if (digital.excessSos > 2 && focal.esov > 0) {
+        alerts.push({
+          tone: `is-positive`,
+          tag: `Validación Orgánica`,
+          title: `Sinergia ESOV + Share of Search (+${digital.excessSos.toFixed(1)} pp)`,
+          body: `Tanto la pauta pagada como las búsquedas orgánicas (${digital.shareOfSearch.toFixed(1)}% SoS) apuntan en dirección expansiva, reduciendo el riesgo de sobre-inversión estéril.`
+        });
+      } else {
+        alerts.push({
+          tone: `is-warning`,
+          tag: `Seguimiento Digital`,
+          title: `Brecha Orgánica vs. Pagada (${formatSigned(digital.gapVsEsov)} pp)`,
+          body: `Excess Share of Search (${formatSigned(digital.excessSos)} pp) frente a ESOV (${formatSigned(focal.esov)} pp). Monitorear creatividad y recordación de marca para convertir pauta en búsqueda.`
+        });
+      }
+
+      container.innerHTML = alerts.map(a => `
+        <article class="alert-card ${a.tone}">
+          <div class="alert-head">
+            <h3 class="alert-title">${a.title}</h3>
+            <span class="stamp">${a.tag}</span>
+          </div>
+          <p class="alert-body">${a.body}</p>
+        </article>
+      `).join(``);
+    }
+
+    /* =========================================================================
+       INTERACTION HANDLERS (All hoisted `function` declarations)
+       ========================================================================= */
+    function loadPreset(presetKey, btnEl) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      appState = clonePreset(preset);
+      selectedBrandIdx = 0;
+
+      syncStaticControlsFromState();
+      updatePresetButtons(btnEl ? btnEl.id : `preset-${presetKey}`);
+      renderAll();
+      scheduleSaveState();
+      showToast(`Escenario cargado: ${preset.label}.`);
+    }
+
+    function resetPresetPrompt(btnEl) {
+      if (btnEl.dataset.armed !== `true`) {
+        btnEl.dataset.armed = `true`;
+        btnEl.textContent = `Confirmar Equilibrio`;
+        setTimeout(() => {
+          if (btnEl.dataset.armed === `true`) {
+            btnEl.dataset.armed = `false`;
+            btnEl.textContent = `Equilibrio Base`;
+          }
+        }, 3500);
+        return;
+      }
+      btnEl.dataset.armed = `false`;
+      btnEl.textContent = `Equilibrio Base`;
+      loadPreset(`base`, btnEl);
+    }
+
+    function updatePresetButtons(activeId) {
+      [`preset-fancesa`, `preset-cbn`, `preset-cola`, `preset-reset`].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute(`aria-pressed`, id === activeId ? `true` : `false`);
+      });
+    }
+
+    function syncStaticControlsFromState() {
+      const elThresh = document.getElementById(`input-leader-threshold`);
+      if (elThresh) elThresh.value = appState.leaderThreshold;
+
+      const elSliderK = document.getElementById(`slider-k`);
+      const elInputK = document.getElementById(`input-k`);
+      if (elSliderK) elSliderK.value = appState.k;
+      if (elInputK) elInputK.value = appState.k;
+
+      const elHoriz = document.getElementById(`select-horizon`);
+      if (elHoriz) elHoriz.value = String(appState.horizon);
+
+      const elReg = document.getElementById(`select-regime`);
+      if (elReg) elReg.value = appState.regime;
+
+      const mAbs = document.getElementById(`mode-abs`);
+      const mPct = document.getElementById(`mode-pct`);
+      if (mAbs) mAbs.setAttribute(`aria-pressed`, appState.inputMode === `abs` ? `true` : `false`);
+      if (mPct) mPct.setAttribute(`aria-pressed`, appState.inputMode === `pct` ? `true` : `false`);
+
+      const bGrp = document.getElementById(`base-grp`);
+      const bSos = document.getElementById(`base-sos`);
+      if (bGrp) bGrp.setAttribute(`aria-pressed`, appState.esovBase === `grp` ? `true` : `false`);
+      if (bSos) bSos.setAttribute(`aria-pressed`, appState.esovBase === `sos` ? `true` : `false`);
+
+      const d = appState.digital;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal(`osov-a-pos`, d.aPos);
+      setVal(`osov-a-neu`, d.aNeu);
+      setVal(`osov-a-neg`, d.aNeg);
+      setVal(`osov-c-pos`, d.cPos);
+      setVal(`osov-c-neu`, d.cNeu);
+      setVal(`osov-c-neg`, d.cNeg);
+      setVal(`sos-brand-vol`, d.searchBrand);
+      setVal(`sos-cat-vol`, d.searchCat);
+    }
+
+    function setInputMode(mode) {
+      appState.inputMode = mode === `pct` ? `pct` : `abs`;
+      syncStaticControlsFromState();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function setEsovBase(base) {
+      appState.esovBase = base === `sos` ? `sos` : `grp`;
+      syncStaticControlsFromState();
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function setLeaderThreshold(val) {
+      const n = Math.max(15, Math.min(45, Number(val) || 25));
+      appState.leaderThreshold = n;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function updateBrandName(idx, val) {
+      if (!appState.brands[idx]) return;
+      appState.brands[idx].name = val || `Marca ${idx + 1}`;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function updateBrandField(idx, fieldKey, rawVal) {
+      const val = Math.max(0, Number(rawVal) || 0);
+      const brands = appState.brands;
+      if (!brands[idx]) return;
+
+      if (appState.inputMode === `abs`) {
+        if (fieldKey === `f1`) brands[idx].sales = val;
+        if (fieldKey === `f2`) brands[idx].spend = val;
+        if (fieldKey === `f3`) brands[idx].grps = val;
+      } else {
+        // Direct Share (%) mode: lock total category volume & rebalance siblings proportionally
+        const targetPct = Math.max(0.5, Math.min(97, val));
+        const prop = fieldKey === `f1` ? `sales` : (fieldKey === `f2` ? `spend` : `grps`);
+        const total = Math.max(1, brands.reduce((acc, b) => acc + (Number(b[prop]) || 0), 0));
+        const remainingTotal = total * ((100 - targetPct) / 100);
+        const othersSum = brands.reduce((acc, b, j) => j === idx ? acc : acc + Math.max(0.01, Number(b[prop]) || 0.01), 0);
+
+        brands[idx][prop] = total * (targetPct / 100);
+        brands.forEach((b, j) => {
+          if (j !== idx) {
+            const w = Math.max(0.01, Number(b[prop]) || 0.01) / othersSum;
+            b[prop] = remainingTotal * w;
+          }
+        });
+      }
+
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function selectMatrixBrand(idx) {
+      selectedBrandIdx = idx;
+      const model = computeModel();
+      renderSchroederMatrix(model);
+      renderMatrixInspector(model);
+    }
+
+    function syncKFromSlider(val) {
+      const k = Math.max(0.04, Math.min(0.12, Number(val) || 0.08));
+      appState.k = k;
+      const inputK = document.getElementById(`input-k`);
+      if (inputK) inputK.value = k;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function syncKFromNumber(val) {
+      const k = Math.max(0.04, Math.min(0.12, Number(val) || 0.08));
+      appState.k = k;
+      const sliderK = document.getElementById(`slider-k`);
+      if (sliderK) sliderK.value = k;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function setHorizon(val) {
+      appState.horizon = Math.max(1, Math.min(5, Number(val) || 5));
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function setRegime(val) {
+      appState.regime = val === `fixed_esov` ? `fixed_esov` : `fixed_sov`;
+      renderAll();
+      scheduleSaveState();
+    }
+
+    function updateDigitalInput(key, val) {
+      const num = Math.max(0, Number(val) || 0);
+      appState.digital[key] = key === `searchCat` ? Math.max(1, num) : num;
+      const model = computeModel();
+      const digital = computeDigital(model);
+      renderDigitalReadouts(model, digital);
+      renderGovernanceAlerts(model, digital);
+      scheduleSaveState();
+    }
+
+    function exportAuditCSV() {
+      const model = computeModel();
+      const header = [
+        `Marca`, `Ventas ($M)`, `SOM Inicial (%)`, `Inversion ($M)`, `SOS Financiero (%)`,
+        `GRPs`, `CPP ($k/GRP)`, `SOV Fisico (%)`, `Indice Eficiencia`, `ESOV (pp)`,
+        `Cuadrante Schroeder`, `SOM Proyectado Ano ${model.horizon} (%)`, `Delta SOM (pp)`
+      ];
+      const rows = model.brands.map(b => [
+        `"${b.name.replace(/"/g, `""`)}"`,
+        b.sales.toFixed(2),
+        b.som.toFixed(2),
+        b.spend.toFixed(2),
+        b.sos.toFixed(2),
+        Math.round(b.grps),
+        b.cpp.toFixed(3),
+        b.sovGrp.toFixed(2),
+        b.ie.toFixed(3),
+        b.esov.toFixed(2),
+        `"${b.quad.short}"`,
+        b.projSom.toFixed(2),
+        b.deltaSom.toFixed(2)
+      ]);
+      const csvContent = [header.join(`,`), ...rows.map(r => r.join(`,`),)].join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `auditoria_esov_${appState.id || `simulador`}.csv`
+        });
+        showToast(`Auditoría exportada en formato CSV.`);
+      } else {
+        showToast(`Exportación CSV preparada (${model.brands.length} marcas auditadas).`);
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById(`status-toast`);
+      const txt = document.getElementById(`status-toast-text`);
+      if (txt) txt.textContent = msg;
+      if (box) box.classList.add(`is-visible`);
+    }
+
+    function hideToast() {
+      const box = document.getElementById(`status-toast`);
+      if (box) box.classList.remove(`is-visible`);
+    }
+
+    /* =========================================================================
+       STATE PERSISTENCE & INITIALIZATION (notebookAppApi)
+       ========================================================================= */
+    function scheduleSaveState() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          try {
+            await window.notebookAppApi.setAppState(appState);
+          } catch (err) {
+            // Silently ignore sandbox transient errors
+          }
+        }
+      }, 250);
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && Array.isArray(saved.brands) && saved.brands.length === 4 && saved.digital) {
+            appState = saved;
+          }
+        } catch (err) {
+          // Fallback to default FANCESA preset
+        }
+      }
+
+      syncStaticControlsFromState();
+      updatePresetButtons(`preset-${appState.id || `fancesa`}`);
+      renderAll();
+
+      // Canvas pointer & touch interactivity
+      const canvas = document.getElementById(`projection-canvas`);
+      if (canvas) {
+        canvas.addEventListener(`mousemove`, e => handleCanvasPointer(e.clientX, e.clientY));
+        canvas.addEventListener(`mouseleave`, hideCanvasTooltip);
+        canvas.addEventListener(`touchstart`, e => {
+          if (e.touches && e.touches[0]) handleCanvasPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        canvas.addEventListener(`touchmove`, e => {
+          if (e.touches && e.touches[0]) handleCanvasPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+      }
+
+      // Responsive canvas redraw
+      const wrap = document.getElementById(`canvas-wrap`);
+      if (wrap && typeof ResizeObserver !== `undefined`) {
+        const ro = new ResizeObserver(() => renderProjectionCanvas(computeModel()));
+        ro.observe(wrap);
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

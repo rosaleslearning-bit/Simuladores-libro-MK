@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="briefing">
+  <title>Simulador de Alcance y Frecuencia Efectiva — Sección 10.5 (Farris et al.)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing style tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      --font-headline: 'Source Serif 4', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* 3. Shared tokens & semantic extensions */
+      --positive: #2b6e52;
+      --warning: #9a5b00;
+      --focus: #1f4e5f;
+
+      --surface-secondary-tint: #eaf1f4;
+      --surface-positive-tint: #eaf3ee;
+      --surface-warning-tint: #fdf3dc;
+      --surface-error-tint: #fbeae8;
+      --surface-gold-soft: #f5e6c4;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Briefing Dossier Header */
+    .dossier-header {
+      padding-bottom: var(--space-md);
+      border-bottom: var(--card-border);
+    }
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+      display: inline-block;
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .header-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--secondary);
+      margin: var(--space-xs) 0 0;
+      max-width: 65ch;
+      line-height: 1.4;
+    }
+
+    /* Toolbar / Presets */
+    .preset-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+    }
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .preset-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-right: var(--space-xs);
+    }
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      border: var(--card-border);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover {
+      background: var(--surface-container-high);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+    .btn-preset.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      box-shadow: inset 0 -3px 0 var(--primary-container);
+    }
+    .btn-compact {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+    .btn-gold {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--outline);
+    }
+    .btn-gold:hover {
+      background: var(--surface-gold-soft);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .figure-card.is-featured {
+      border-top: 3px solid var(--data-1);
+      background: var(--surface-container-low);
+    }
+    .figure-card.is-waste {
+      border-top: 3px solid var(--data-4);
+    }
+    .figure-card.is-cperp {
+      border-top: 3px solid var(--data-2);
+    }
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .kpi-badge {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: var(--badge-radius);
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .kpi-badge.is-good {
+      background: var(--surface-positive-tint);
+      color: var(--positive);
+    }
+    .kpi-badge.is-warn {
+      background: var(--surface-warning-tint);
+      color: var(--tertiary);
+    }
+    .kpi-badge.is-bad {
+      background: var(--surface-error-tint);
+      color: var(--error);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+      line-height: 1.1;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--on-surface);
+    }
+    .figure-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .section-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: 2px 6px;
+      border-radius: var(--badge-radius);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-subtitle {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Main Asymmetric Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .panel-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    /* Form Controls */
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      margin-bottom: var(--space-md);
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+    .input-box {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      transition: box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .input-box:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--focus);
+    }
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+    .chip-btn {
+      min-height: 32px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--card-border);
+      background: var(--surface-container);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      color: var(--on-surface);
+    }
+    .chip-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .chip-btn.is-active {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+
+    /* Effective Frequency Selector F* = 1..6 */
+    .fstar-box {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      margin-top: var(--space-md);
+      border-left: 4px solid var(--primary-container);
+    }
+    .fstar-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-sm);
+    }
+    .fstar-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .fstar-btn {
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      cursor: pointer;
+      padding: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .fstar-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .fstar-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .fstar-btn.is-naples {
+      box-shadow: inset 0 -3px 0 var(--primary-container);
+    }
+    .fstar-num {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.125rem;
+      line-height: 1;
+    }
+    .fstar-tag {
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+      opacity: 0.85;
+    }
+    .naples-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: var(--badge-radius);
+    }
+
+    /* Cohort Sliders */
+    .cohort-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .segmented-switch {
+      display: inline-flex;
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      background: var(--surface-container);
+    }
+    .segmented-switch button {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      border: 0;
+      background: transparent;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      color: var(--on-surface-variant);
+    }
+    .segmented-switch button.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    .cohort-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .cohort-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr) 98px 58px;
+      gap: var(--space-sm);
+      align-items: center;
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--card-border);
+    }
+    .cohort-row.is-effective {
+      border-left: 3px solid var(--data-1);
+      background: var(--surface-secondary-tint);
+    }
+    .cohort-row.is-waste {
+      border-left: 3px solid var(--data-4);
+      background: var(--surface-error-tint);
+    }
+    .cohort-row.is-zero {
+      border-left: 3px solid var(--data-context);
+    }
+    .cohort-badge-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cohort-name {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+    }
+    .cohort-status {
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+    }
+    .cohort-row.is-effective .cohort-status { color: var(--secondary); font-weight: 600; }
+    .cohort-row.is-waste .cohort-status { color: var(--error); font-weight: 600; }
+
+    .cohort-slider {
+      width: 100%;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .cohort-num-input {
+      width: 100%;
+      min-height: 36px;
+      padding: 2px 6px;
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .cohort-pct {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .cohort-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: var(--card-border);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Callouts & Status Messages */
+    .callout-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border-left: 3px solid var(--secondary);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      margin-top: var(--space-md);
+    }
+    .callout-banner.is-alert {
+      background: var(--surface-warning-tint);
+      border-left-color: var(--data-2);
+    }
+
+    /* Chart Containers */
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .swatch-zero { background: var(--data-context); }
+    .swatch-waste { background: var(--data-4); }
+    .swatch-eff { background: var(--data-1); }
+    .swatch-pos { background: var(--data-3); }
+    .swatch-gold { background: var(--data-2); }
+
+    .svg-chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 290px;
+    }
+    .svg-chart-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .chart-tooltip {
+      margin-top: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Financial CPP vs CPERP Comparison */
+    .finance-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .finance-metric {
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+    }
+    .finance-metric.is-highlight {
+      background: var(--surface-warning-tint);
+      border-color: var(--data-2);
+    }
+    .finance-bars {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .fin-bar-row {
+      display: grid;
+      grid-template-columns: 145px minmax(0, 1fr) 96px;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .fin-bar-track {
+      height: 20px;
+      background: var(--surface-container);
+      border-radius: var(--badge-radius);
+      overflow: hidden;
+    }
+    .fin-bar-fill {
+      height: 100%;
+      border-radius: var(--badge-radius);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .fin-bar-fill.is-cpp { background: var(--data-1); }
+    .fin-bar-fill.is-cprp { background: var(--data-3); }
+    .fin-bar-fill.is-cperp { background: var(--data-2); }
+
+    /* Ostrow Calibration Matrix */
+    .ostrow-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .ostrow-groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .ostrow-group {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .ostrow-group-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--secondary);
+      border-bottom: var(--card-border);
+      padding-bottom: var(--space-xs);
+      margin: 0;
+    }
+    .ostrow-factor {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .ostrow-factor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .ostrow-delta-chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--secondary);
+    }
+    .ostrow-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .ostrow-opt-btn {
+      min-height: 38px;
+      padding: 4px 6px;
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--background);
+      font-size: 0.75rem;
+      line-height: 1.2;
+      cursor: pointer;
+      color: var(--on-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ostrow-opt-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .ostrow-opt-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .ostrow-result-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-top: 4px solid var(--primary-container);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .ostrow-score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: var(--space-xs) 0;
+      border-bottom: var(--card-border);
+      font-size: 0.875rem;
+    }
+    .ostrow-score-row .mono {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .ostrow-final-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Scenario Comparator */
+    .comparator-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface-container-low);
+      font-size: 0.875rem;
+    }
+    .comparison-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--section-rule);
+      background: var(--surface-container);
+    }
+    .comparison-table th.num,
+    .comparison-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .comparison-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--card-border);
+      color: var(--on-surface);
+    }
+    .delta-pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: var(--badge-radius);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+    }
+    .delta-pill.is-pos {
+      background: var(--surface-positive-tint);
+      color: var(--positive);
+    }
+    .delta-pill.is-neg {
+      background: var(--surface-error-tint);
+      color: var(--error);
+    }
+
+    /* Methodology Aside */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-lg);
+      border-radius: var(--rounded);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .aside-col h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .aside-col p, .aside-col ul {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+    .aside-col ul {
+      padding-left: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .formula-code {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      padding: 2px 6px;
+      border-radius: var(--badge-radius);
+      color: var(--secondary);
+    }
+
+    /* Toast status */
+    .inline-toast {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--positive);
+      min-height: 1.25rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .header-main,
+      .workspace-grid,
+      .ostrow-layout,
+      .comparator-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .controls-row,
+      .finance-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .fstar-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .cohort-row {
+        grid-template-columns: 68px minmax(0, 1fr) 82px;
+      }
+      .cohort-pct {
+        display: none;
+      }
+      .fin-bar-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER DOSSIER -->
+    <header class="dossier-header">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">SECCIÓN 10.5 · MARKETING METRICS</span>
+          <span class="dossier-meta">FARRIS, BENDLE, PFEIFER &amp; REIBSTEIN · PLANIFICACIÓN DE MEDIOS</span>
+        </div>
+        <span class="dossier-meta" id="active-preset-tag">CASO ACTIVO: TABLA 10.4 (FARRIS)</span>
+      </div>
+
+      <div class="header-main">
+        <div>
+          <h1 class="title">Simulador de Alcance y Frecuencia Efectiva</h1>
+          <p class="standfirst">Modelado de cohortes de exposición, umbral de respuesta de Naples, matriz de calibración de Ostrow y eficiencia real de pauta (CPP vs. CPERP).</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:var(--space-xs); align-items:flex-end;">
+          <div class="inline-toast" id="status-message" role="status" aria-live="polite"></div>
+          <div class="action-group">
+            <button type="button" class="btn btn-compact" onclick="exportCsv()">Exportar CSV</button>
+            <button type="button" class="btn btn-compact" id="btn-reset" onclick="handleReset(this)">Restablecer modelo</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- PRESETS TOOLBAR -->
+    <section class="preset-toolbar" aria-label="Casos predefinidos y presets rápidos">
+      <div class="preset-group">
+        <span class="preset-label">Presets rápidos:</span>
+        <button type="button" class="btn btn-preset is-active" id="preset-farris" onclick="applyPreset('farris')">Experimento Canónico de Farris (Tabla 10.4)</button>
+        <button type="button" class="btn btn-preset" id="preset-fancesa" onclick="applyPreset('fancesa')">Caso FANCESA (Santa Cruz)</button>
+        <button type="button" class="btn btn-preset" id="preset-pg" onclick="applyPreset('pg')">Caso P&amp;G (Poda Sub-Umbral)</button>
+      </div>
+      <div class="preset-group">
+        <span class="preset-label">Umbral base:</span>
+        <button type="button" class="btn btn-gold btn-compact" onclick="setFStar(3)">Aplicar Regla de Naples (F* = 3)</button>
+      </div>
+    </section>
+
+    <!-- KPI SUMMARY STRIP -->
+    <section aria-label="Indicadores clave de alcance y eficiencia en tiempo real">
+      <div class="kpi-grid">
+        <article class="figure-card is-featured">
+          <div class="kpi-header">
+            <span class="kpi-label">Alcance Efectivo (≥ <span id="kpi-fstar-label">3</span>)</span>
+            <span class="kpi-badge is-good" id="kpi-eff-pct-badge">10.0%</span>
+          </div>
+          <div class="figure-value" id="kpi-eff-people">34,000</div>
+          <div class="figure-sub" id="kpi-eff-sub">de 340,000 personas del universo</div>
+        </article>
+
+        <article class="figure-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Alcance Bruto (Reach 1+)</span>
+            <span class="kpi-badge" id="kpi-reach-pct-badge">58.8%</span>
+          </div>
+          <div class="figure-value" id="kpi-reach-people">200,000</div>
+          <div class="figure-sub" id="kpi-reach-sub">Sin exposición (0): 140,000 (41.2%)</div>
+        </article>
+
+        <article class="figure-card is-waste">
+          <div class="kpi-header">
+            <span class="kpi-label">Desperdicio Sub-Umbral</span>
+            <span class="kpi-badge is-bad" id="kpi-waste-pct-badge">48.8%</span>
+          </div>
+          <div class="figure-value" id="kpi-waste-people">166,000</div>
+          <div class="figure-sub" id="kpi-waste-sub">1 a 2 contactos (zona inerte)</div>
+        </article>
+
+        <article class="figure-card">
+          <div class="kpi-header">
+            <span class="kpi-label">Ratio de Calidad (EQR)</span>
+            <span class="kpi-badge is-warn" id="kpi-eqr-grade">Crítico</span>
+          </div>
+          <div class="figure-value" id="kpi-eqr-pct">17.0%</div>
+          <div class="figure-sub">Alcance Efectivo / Alcance Bruto</div>
+        </article>
+
+        <article class="figure-card">
+          <div class="kpi-header">
+            <span class="kpi-label">GRPs &amp; Frec. Promedio</span>
+            <span class="kpi-badge" id="kpi-freq-badge">1.74×</span>
+          </div>
+          <div class="figure-value" id="kpi-grps">102.3</div>
+          <div class="figure-sub" id="kpi-impressions">347,900 impresiones totales</div>
+        </article>
+
+        <article class="figure-card is-cperp">
+          <div class="kpi-header">
+            <span class="kpi-label">CPERP vs. CPP Nominal</span>
+            <span class="kpi-badge is-warn" id="kpi-cperp-mult">10.2×</span>
+          </div>
+          <div class="figure-value" id="kpi-cperp-val">$10,000</div>
+          <div class="figure-sub" id="kpi-cpp-sub">CPP nominal: $977 / punto</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- MAIN INTERACTIVE WORKSPACE -->
+    <section class="workspace-grid" aria-label="Configuración de distribución y análisis visual">
+
+      <!-- LEFT COLUMN: INPUTS & COHORT MODEL -->
+      <div class="stack-col">
+        <div class="panel-card">
+          <div class="section-head">
+            <div class="section-title-wrap">
+              <span class="index-num">01</span>
+              <h2 class="section-title">Población, Inversión y Umbral F*</h2>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="field">
+              <label class="field-label" for="input-universe">Población Objetivo (Universo)</label>
+              <input type="number" id="input-universe" class="input-box" min="1000" max="50000000" step="1000" value="340000" oninput="onUniverseChange(this.value)">
+              <div class="quick-chips">
+                <button type="button" class="chip-btn" id="univ-340k" onclick="setUniverse(340000)">340 mil (Farris)</button>
+                <button type="button" class="chip-btn" id="univ-1m" onclick="setUniverse(1000000)">1M</button>
+                <button type="button" class="chip-btn" id="univ-2m" onclick="setUniverse(2000000)">2M</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="input-budget">Inversión Total en Medios (USD)</label>
+              <input type="number" id="input-budget" class="input-box" min="1000" max="50000000" step="1000" value="100000" oninput="onBudgetChange(this.value)">
+              <div class="quick-chips">
+                <button type="button" class="chip-btn" onclick="setBudget(100000)">$100 mil</button>
+                <button type="button" class="chip-btn" onclick="setBudget(180000)">$180 mil</button>
+                <button type="button" class="chip-btn" onclick="setBudget(450000)">$450 mil</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fstar-box">
+            <div class="fstar-header">
+              <span class="field-label" style="color:var(--on-surface);">Umbral de Frecuencia Efectiva (F*)</span>
+              <span class="naples-pill" id="naples-indicator">F* = 3 · Regla Canónica de Naples</span>
+            </div>
+            <div class="fstar-grid" role="group" aria-label="Selector de umbral de frecuencia efectiva">
+              <button type="button" class="fstar-btn" id="fstar-btn-1" onclick="setFStar(1)">
+                <span class="fstar-num">1</span>
+                <span class="fstar-tag">Mínimo</span>
+              </button>
+              <button type="button" class="fstar-btn" id="fstar-btn-2" onclick="setFStar(2)">
+                <span class="fstar-num">2</span>
+                <span class="fstar-tag">Bajo</span>
+              </button>
+              <button type="button" class="fstar-btn is-naples is-active" id="fstar-btn-3" onclick="setFStar(3)">
+                <span class="fstar-num">3</span>
+                <span class="fstar-tag">Naples</span>
+              </button>
+              <button type="button" class="fstar-btn" id="fstar-btn-4" onclick="setFStar(4)">
+                <span class="fstar-num">4</span>
+                <span class="fstar-tag">Medio</span>
+              </button>
+              <button type="button" class="fstar-btn" id="fstar-btn-5" onclick="setFStar(5)">
+                <span class="fstar-num">5</span>
+                <span class="fstar-tag">Alto</span>
+              </button>
+              <button type="button" class="fstar-btn" id="fstar-btn-6" onclick="setFStar(6)">
+                <span class="fstar-num">6</span>
+                <span class="fstar-tag">Estricto</span>
+              </button>
+            </div>
+            <div class="callout-banner" id="fstar-note" style="margin-top:var(--space-sm); background:var(--surface-container-low);">
+              <span>Función umbral booleana: <span class="formula-code">I = Si [Frecuencia ≥ <span id="formula-fstar">3</span>, 1, 0]</span>. Solo quienes superan F* generan respuesta efectiva.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-head">
+            <div class="section-title-wrap">
+              <span class="index-num">02</span>
+              <h2 class="section-title">Distribución por Cohortes</h2>
+            </div>
+            <span class="section-subtitle">Suma fija = 100%</span>
+          </div>
+
+          <div class="cohort-toolbar">
+            <div class="segmented-switch" role="group" aria-label="Modo de edición de cohortes">
+              <button type="button" id="mode-people" class="is-active" onclick="setInputMode('people')">Personas (#)</button>
+              <button type="button" id="mode-pct" onclick="setInputMode('pct')">Porcentaje (%)</button>
+            </div>
+            <span class="dossier-meta" id="cohort-sum-check">100.0% DEL UNIVERSO</span>
+          </div>
+
+          <div class="cohort-list" id="cohort-list">
+            <!-- Cohort rows rendered cleanly with dedicated dual-input handlers -->
+            <div class="cohort-row is-zero" id="row-cohort-0">
+              <div class="cohort-badge-col">
+                <label class="cohort-name" for="num-cohort-0">0 cont.</label>
+                <span class="cohort-status" id="status-cohort-0">Sin exp.</span>
+              </div>
+              <input type="range" class="cohort-slider" id="slider-cohort-0" min="0" max="100" step="0.1" aria-label="Control deslizante cohorte 0 contactos" oninput="syncCohortFromSlider(0, this.value)">
+              <input type="number" class="cohort-num-input" id="num-cohort-0" min="0" step="100" oninput="syncCohortFromNumber(0, this.value)">
+              <span class="cohort-pct" id="pct-cohort-0">41.2%</span>
+            </div>
+
+            <div class="cohort-row is-waste" id="row-cohort-1">
+              <div class="cohort-badge-col">
+                <label class="cohort-name" for="num-cohort-1">1 cont.</label>
+                <span class="cohort-status" id="status-cohort-1">Sub-umbral</span>
+              </div>
+              <input type="range" class="cohort-slider" id="slider-cohort-1" min="0" max="100" step="0.1" aria-label="Control deslizante cohorte 1 contacto" oninput="syncCohortFromSlider(1, this.value)">
+              <input type="number" class="cohort-num-input" id="num-cohort-1" min="0" step="100" oninput="syncCohortFromNumber(1, this.value)">
+              <span class="cohort-pct" id="pct-cohort-1">30.0%</span>
+            </div>
+
+            <div class="cohort-row is-waste" id="row-cohort-2">
+              <div class="cohort-badge-col">
+                <label class="cohort-name" for="num-cohort-2">2 cont.</label>
+                <span class="cohort-status" id="status-cohort-2">Sub-umbral</span>
+              </div>
+              <input type="range" class="cohort-slider" id="slider-cohort-2" min="0" max="100" step="0.1" aria-label="Control deslizante cohorte 2 contactos" oninput="syncCohortFromSlider(2, this.value)">
+              <input type="number" class="cohort-num-input" id="num-cohort-2" min="0" step="100" oninput="syncCohortFromNumber(2, this.value)">
+              <span class="cohort-pct" id="pct-cohort-2">18.8%</span>
+            </div>
+
+            <div class="cohort-row is-effective" id="row-cohort-3">
+              <div class="cohort-badge-col">
+                <label class="cohort-name" for="num-cohort-3">3 cont.</label>
+                <span class="cohort-status" id="status-cohort-3">Efectivo</span>
+              </div>
+              <input type="range" class="cohort-slider" id="slider-cohort-3" min="0" max="100" step="0.1" aria-label="Control deslizante cohorte 3 contactos" oninput="syncCohortFromSlider(3, this.value)">
+              <input type="number" class="cohort-num-input" id="num-cohort-3" min="0" step="100" oninput="syncCohortFromNumber(3, this.value)">
+              <span class="cohort-pct" id="pct-cohort-3">6.8%</span>
+            </div>
+
+            <div class="cohort-row is-effective" id="row-cohort-4">
+              <div class="cohort-badge-col">
+                <label class="cohort-name" for="num-cohort-4">4 cont.</label>
+                <span class="cohort-status" id="status-cohort-4">Efectivo</span>
+              </div>
+              <input type="range" class="cohort-slider" id="slider-cohort-4" min="0" max="100" step="0.1" aria-label="Control deslizante cohorte 4 contactos" oninput="syncCohortFromSlider(4, this.value)">
+              <input type="number" class="cohort-num-input" id="num-cohort-4" min="0" step="100" oninput="syncCohortFromNumber(4, this.value)">
+              <span class="cohort-pct" id="pct-cohort-4">2.2%</span>
+            </div>
+
+            <div class="cohort-row is-effective" id="row-cohort-5">
+              <div class="cohort-badge-col">
+                <label class="cohort-name" for="num-cohort-5">5+ cont.</label>
+                <span class="cohort-status" id="status-cohort-5">Efectivo</span>
+              </div>
+              <input type="range" class="cohort-slider" id="slider-cohort-5" min="0" max="100" step="0.1" aria-label="Control deslizante cohorte 5 o más contactos" oninput="syncCohortFromSlider(5, this.value)">
+              <input type="number" class="cohort-num-input" id="num-cohort-5" min="0" step="100" oninput="syncCohortFromNumber(5, this.value)">
+              <span class="cohort-pct" id="pct-cohort-5">1.0%</span>
+            </div>
+          </div>
+
+          <div class="cohort-footer">
+            <span id="cohort-constraint-note">Al editar cohortes 1–5+, la cohorte 0 se ajusta automáticamente para preservar el universo.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: CHARTS & FINANCIAL EFFICIENCY -->
+      <div class="stack-col">
+
+        <!-- CHART 1: FREQUENCY HISTOGRAM WITH F* CUTOFF -->
+        <div class="panel-card">
+          <div class="chart-header">
+            <div>
+              <span class="kpi-label">Visualización 01 · Distribución de Frecuencia</span>
+              <h3 class="chart-title">Histograma de Cohortes y Línea de Corte en F*</h3>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-zero"></span> Sin exposición (0)</span>
+              <span class="legend-item"><span class="legend-swatch swatch-waste"></span> Zona inerte / Sub-umbral</span>
+              <span class="legend-item"><span class="legend-swatch swatch-eff"></span> Alcance efectivo (≥ F*)</span>
+            </div>
+          </div>
+          <div class="svg-chart-wrap" id="histogram-container"></div>
+          <div class="chart-tooltip" id="histogram-detail">
+            <span>Pase el cursor o enfoque una barra para inspeccionar la cohorte.</span>
+            <span id="histogram-f6-note"></span>
+          </div>
+          <div class="callout-banner is-alert" id="histogram-insight"></div>
+        </div>
+
+        <!-- CHART 2: POPULATION WATERFALL -->
+        <div class="panel-card">
+          <div class="chart-header">
+            <div>
+              <span class="kpi-label">Visualización 02 · Descomposición Poblacional</span>
+              <h3 class="chart-title">Cascada (Waterfall): De Universo a Alcance Efectivo Útil</h3>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-eff"></span> Totales / Efectivo</span>
+              <span class="legend-item"><span class="legend-swatch swatch-zero"></span> No alcanzados</span>
+              <span class="legend-item"><span class="legend-swatch swatch-waste"></span> Desperdicio sub-umbral</span>
+            </div>
+          </div>
+          <div class="svg-chart-wrap" id="waterfall-container"></div>
+          <div class="chart-tooltip" id="waterfall-detail">
+            <span>Descomposición secuencial de la audiencia objetivo respecto al umbral F*.</span>
+            <span id="waterfall-summary-pct"></span>
+          </div>
+        </div>
+
+        <!-- FINANCIAL ANALYSIS: CPP VS CPERP -->
+        <div class="panel-card">
+          <div class="section-head" style="margin-bottom:var(--space-md);">
+            <div class="section-title-wrap">
+              <span class="index-num">03</span>
+              <h2 class="section-title">Eficiencia Financiera: CPP Nominal vs. CPERP</h2>
+            </div>
+            <span class="section-subtitle">CPERP = Inversión / Effective Reach %</span>
+          </div>
+
+          <div class="finance-grid">
+            <div class="finance-metric">
+              <div class="kpi-label">CPP Nominal (por GRP)</div>
+              <div class="figure-value" id="fin-cpp" style="font-size:1.5rem;">$977</div>
+              <div class="figure-sub">Inversión / GRPs totales</div>
+            </div>
+            <div class="finance-metric">
+              <div class="kpi-label">CPRP Bruto (por 1% Reach)</div>
+              <div class="figure-value" id="fin-cprp" style="font-size:1.5rem;">$1,700</div>
+              <div class="figure-sub">Inversión / Alcance 1+ (%)</div>
+            </div>
+            <div class="finance-metric is-highlight">
+              <div class="kpi-label" style="color:var(--tertiary);">CPERP (por 1% Efectivo)</div>
+              <div class="figure-value" id="fin-cperp" style="font-size:1.5rem;">$10,000</div>
+              <div class="figure-sub" id="fin-cperp-ratio">10.2× más alto que el CPP</div>
+            </div>
+          </div>
+
+          <div class="finance-bars">
+            <div class="fin-bar-row">
+              <span class="kpi-label">CPP Nominal</span>
+              <div class="fin-bar-track"><div class="fin-bar-fill is-cpp" id="bar-cpp" style="width:10%;"></div></div>
+              <span class="cohort-pct" id="val-bar-cpp">$977</span>
+            </div>
+            <div class="fin-bar-row">
+              <span class="kpi-label">CPRP Alcance Bruto</span>
+              <div class="fin-bar-track"><div class="fin-bar-fill is-cprp" id="bar-cprp" style="width:17%;"></div></div>
+              <span class="cohort-pct" id="val-bar-cprp">$1,700</span>
+            </div>
+            <div class="fin-bar-row">
+              <span class="kpi-label">CPERP Efectivo (≥ F*)</span>
+              <div class="fin-bar-track"><div class="fin-bar-fill is-cperp" id="bar-cperp" style="width:100%;"></div></div>
+              <span class="cohort-pct" id="val-bar-cperp">$10,000</span>
+            </div>
+          </div>
+
+          <div class="callout-banner" id="finance-waste-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: OSTROW CALIBRATION MATRIX -->
+    <section class="panel-card" aria-label="Calculadora de la Matriz de Calibración de Ostrow">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <span class="index-num">04</span>
+          <h2 class="section-title">Matriz de Calibración de Ostrow (Ajuste Dinámico de F*)</h2>
+        </div>
+        <span class="section-subtitle">Base Naples (3.0) ± Factores de Marketing, Mensaje y Medios</span>
+      </div>
+
+      <div class="ostrow-layout">
+        <div class="ostrow-groups">
+          <!-- Group 1: Marketing Factors -->
+          <div class="ostrow-group">
+            <h3 class="ostrow-group-title">A. Factores de Marketing</h3>
+
+            <div class="ostrow-factor">
+              <div class="ostrow-factor-head">
+                <span>Madurez de la marca</span>
+                <span class="ostrow-delta-chip" id="ostrow-val-maturity">0.0</span>
+              </div>
+              <div class="ostrow-options">
+                <button type="button" class="ostrow-opt-btn" id="ost-maturity--0.3" onclick="setOstrow('maturity', -0.3)">Establecida<br>(-0.3)</button>
+                <button type="button" class="ostrow-opt-btn is-active" id="ost-maturity-0" onclick="setOstrow('maturity', 0)">Madura<br>(0.0)</button>
+                <button type="button" class="ostrow-opt-btn" id="ost-maturity-0.6" onclick="setOstrow('maturity', 0.6)">Nueva / Lanz.<br>(+0.6)</button>
+              </div>
+            </div>
+
+            <div class="ostrow-factor">
+              <div class="ostrow-factor-head">
+                <span>Lealtad de clientes</span>
+                <span class="ostrow-delta-chip" id="ostrow-val-loyalty">0.0</span>
+              </div>
+              <div class="ostrow-options">
+                <button type="button" class="ostrow-opt-btn" id="ost-loyalty--0.2" onclick="setOstrow('loyalty', -0.2)">Alta lealtad<br>(-0.2)</button>
+                <button type="button" class="ostrow-opt-btn is-active" id="ost-loyalty-0" onclick="setOstrow('loyalty', 0)">Media<br>(0.0)</button>
+                <button type="button" class="ostrow-opt-btn" id="ost-loyalty-0.4" onclick="setOstrow('loyalty', 0.4)">Baja / Cambio<br>(+0.4)</button>
+              </div>
+            </div>
+
+            <div class="ostrow-factor">
+              <div class="ostrow-factor-head">
+                <span>Cuota de mercado</span>
+                <span class="ostrow-delta-chip" id="ostrow-val-share">0.0</span>
+              </div>
+              <div class="ostrow-options">
+                <button type="button" class="ostrow-opt-btn" id="ost-share--0.3" onclick="setOstrow('share', -0.3)">Líder<br>(-0.3)</button>
+                <button type="button" class="ostrow-opt-btn is-active" id="ost-share-0" onclick="setOstrow('share', 0)">Intermedia<br>(0.0)</button>
+                <button type="button" class="ostrow-opt-btn" id="ost-share-0.4" onclick="setOstrow('share', 0.4)">Retador<br>(+0.4)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 2: Message Factors -->
+          <div class="ostrow-group">
+            <h3 class="ostrow-group-title">B. Factores del Mensaje</h3>
+
+            <div class="ostrow-factor">
+              <div class="ostrow-factor-head">
+                <span>Complejidad del mensaje</span>
+                <span class="ostrow-delta-chip" id="ostrow-val-complexity">0.0</span>
+              </div>
+              <div class="ostrow-options">
+                <button type="button" class="ostrow-opt-btn" id="ost-complexity--0.3" onclick="setOstrow('complexity', -0.3)">Simple<br>(-0.3)</button>
+                <button type="button" class="ostrow-opt-btn is-active" id="ost-complexity-0" onclick="setOstrow('complexity', 0)">Estándar<br>(0.0)</button>
+                <button type="button" class="ostrow-opt-btn" id="ost-complexity-0.6" onclick="setOstrow('complexity', 0.6)">Complejo<br>(+0.6)</button>
+              </div>
+            </div>
+
+            <div class="ostrow-factor">
+              <div class="ostrow-factor-head">
+                <span>Novedad de la campaña</span>
+                <span class="ostrow-delta-chip" id="ostrow-val-novelty">0.0</span>
+              </div>
+              <div class="ostrow-options">
+                <button type="button" class="ostrow-opt-btn" id="ost-novelty--0.2" onclick="setOstrow('novelty', -0.2)">Continuidad<br>(-0.2)</button>
+                <button type="button" class="ostrow-opt-btn is-active" id="ost-novelty-0" onclick="setOstrow('novelty', 0)">Evolución<br>(0.0)</button>
+                <button type="button" class="ostrow-opt-btn" id="ost-novelty-0.4" onclick="setOstrow('novelty', 0.4)">Inédita<br>(+0.4)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 3: Media Factors -->
+          <div class="ostrow-group">
+            <h3 class="ostrow-group-title">C. Factores de Medios</h3>
+
+            <div class="ostrow-factor">
+              <div class="ostrow-factor-head">
+                <span>Saturación (Ad Clutter)</span>
+                <span class="ostrow-delta-chip" id="ostrow-val-clutter">0.0</span>
+              </div>
+              <div class="ostrow-options">
+                <button type="button" class="ostrow-opt-btn" id="ost-clutter--0.2" onclick="setOstrow('clutter', -0.2)">Bajo ruido<br>(-0.2)</button>
+                <button type="button" class="ostrow-opt-btn is-active" id="ost-clutter-0" onclick="setOstrow('clutter', 0)">Moderado<br>(0.0)</button>
+                <button type="button" class="ostrow-opt-btn" id="ost-clutter-0.5" onclick="setOstrow('clutter', 0.5)">Alto clutter<br>(+0.5)</button>
+              </div>
+            </div>
+
+            <div class="ostrow-factor">
+              <div class="ostrow-factor-head">
+                <span>Atención del medio</span>
+                <span class="ostrow-delta-chip" id="ostrow-val-attention">0.0</span>
+              </div>
+              <div class="ostrow-options">
+                <button type="button" class="ostrow-opt-btn" id="ost-attention--0.2" onclick="setOstrow('attention', -0.2)">Alta atención<br>(-0.2)</button>
+                <button type="button" class="ostrow-opt-btn is-active" id="ost-attention-0" onclick="setOstrow('attention', 0)">Media<br>(0.0)</button>
+                <button type="button" class="ostrow-opt-btn" id="ost-attention-0.4" onclick="setOstrow('attention', 0.4)">Baja / Zapping<br>(+0.4)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="ostrow-result-card" aria-label="Resultado de la matriz de Ostrow">
+          <div>
+            <span class="kpi-label">Diagnóstico Ostrow</span>
+            <h3 class="chart-title" style="margin-top:2px;">Frecuencia Efectiva Calibrada</h3>
+          </div>
+
+          <div>
+            <div class="ostrow-score-row">
+              <span>Base canónica (Naples)</span>
+              <span class="mono">3.0</span>
+            </div>
+            <div class="ostrow-score-row">
+              <span>Ajuste Marketing</span>
+              <span class="mono" id="ostrow-sum-mkt">0.0</span>
+            </div>
+            <div class="ostrow-score-row">
+              <span>Ajuste Mensaje</span>
+              <span class="mono" id="ostrow-sum-msg">0.0</span>
+            </div>
+            <div class="ostrow-score-row">
+              <span>Ajuste Medios</span>
+              <span class="mono" id="ostrow-sum-med">0.0</span>
+            </div>
+          </div>
+
+          <div class="ostrow-final-box">
+            <div>
+              <div class="kpi-label">F* Recomendado</div>
+              <div class="figure-value" id="ostrow-recommended">3</div>
+              <div class="figure-sub">Valor continuo: <span id="ostrow-continuous">3.0</span></div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="applyOstrowToSimulator()">Aplicar F* al simulador</button>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--space-sm);">
+            <label for="ostrow-autosync" style="font-size:0.8125rem; color:var(--on-surface-variant); cursor:pointer;">Sincronizar F* automáticamente al ajustar matriz</label>
+            <input type="checkbox" id="ostrow-autosync" style="width:20px; height:20px; accent-color:var(--secondary); cursor:pointer;" onchange="toggleOstrowAutoSync(this.checked)">
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 05: SCENARIO COMPARATOR -->
+    <section class="panel-card" aria-label="Comparador de escenarios de planificación de medios">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <span class="index-num">05</span>
+          <h2 class="section-title">Comparador de Escenarios: Plan Disperso vs. Plan Concentrado</h2>
+        </div>
+        <div class="preset-group">
+          <span class="preset-label">Referencia izquierda:</span>
+          <div class="segmented-switch" role="group" aria-label="Modo del comparador de escenarios">
+            <button type="button" id="comp-mode-disperso" class="is-active" onclick="setComparatorMode('disperso')">Plan Disperso Estándar</button>
+            <button type="button" id="comp-mode-actual" onclick="setComparatorMode('actual')">Mi Simulación Actual</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="comparator-layout">
+        <div>
+          <p style="margin:0 0 var(--space-md); color:var(--on-surface-variant); font-size:0.875rem;" id="comparator-lead">
+            A igualdad de universo, presupuesto e intensidad bruta (<strong id="comp-target-grps">102.3</strong> GRPs), concentrar la pauta mediante poda de canales sub-umbral sacrifica alcance bruto superficial para multiplicar el alcance efectivo y desplomar el CPERP.
+          </p>
+
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Métrica</th>
+                <th class="num" id="col-plan-a">Plan Disperso</th>
+                <th class="num">Plan Concentrado</th>
+                <th class="num">Variación</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Alcance Bruto (1+)</td>
+                <td class="num" id="cmp-a-reach">—</td>
+                <td class="num" id="cmp-b-reach">—</td>
+                <td class="num" id="cmp-d-reach">—</td>
+              </tr>
+              <tr>
+                <td>Frecuencia Promedio</td>
+                <td class="num" id="cmp-a-freq">—</td>
+                <td class="num" id="cmp-b-freq">—</td>
+                <td class="num" id="cmp-d-freq">—</td>
+              </tr>
+              <tr>
+                <td><strong>Alcance Efectivo (≥ F*)</strong></td>
+                <td class="num" id="cmp-a-eff">—</td>
+                <td class="num" id="cmp-b-eff">—</td>
+                <td class="num" id="cmp-d-eff">—</td>
+              </tr>
+              <tr>
+                <td>Desperdicio Sub-Umbral</td>
+                <td class="num" id="cmp-a-waste">—</td>
+                <td class="num" id="cmp-b-waste">—</td>
+                <td class="num" id="cmp-d-waste">—</td>
+              </tr>
+              <tr>
+                <td>Ratio de Calidad (EQR)</td>
+                <td class="num" id="cmp-a-eqr">—</td>
+                <td class="num" id="cmp-b-eqr">—</td>
+                <td class="num" id="cmp-d-eqr">—</td>
+              </tr>
+              <tr>
+                <td>CPP Nominal (por GRP)</td>
+                <td class="num" id="cmp-a-cpp">—</td>
+                <td class="num" id="cmp-b-cpp">—</td>
+                <td class="num" id="cmp-d-cpp">—</td>
+              </tr>
+              <tr>
+                <td><strong>CPERP (por 1% Efectivo)</strong></td>
+                <td class="num" id="cmp-a-cperp">—</td>
+                <td class="num" id="cmp-b-cperp">—</td>
+                <td class="num" id="cmp-d-cperp">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="margin-top:var(--space-md); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-sm);">
+            <div class="field" style="flex:1; min-width:220px;">
+              <label class="field-label" for="slider-concentration">Intensidad de concentración en Plan B: <span id="concentration-pct-label">75%</span></label>
+              <input type="range" id="slider-concentration" class="cohort-slider" min="25" max="100" step="5" value="75" oninput="setConcentration(this.value)">
+            </div>
+            <button type="button" class="btn btn-primary btn-compact" onclick="loadConcentratedPlan()">Cargar Plan Concentrado al Simulador</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="chart-header">
+            <div>
+              <span class="kpi-label">Comparativa Gráfica (% del Universo)</span>
+              <h3 class="chart-title">Dispersión vs. Concentración Efectiva</h3>
+            </div>
+          </div>
+          <div class="svg-chart-wrap" id="comparator-container" style="min-height:270px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METHODOLOGY & SOURCES -->
+    <footer class="aside-box" aria-label="Notas metodológicas y fuentes de referencia">
+      <div class="aside-col">
+        <h3>Fórmulas de la Sección 10.5</h3>
+        <ul>
+          <li><span class="formula-code">Alcance Efectivo (#)</span> = Suma de individuos en cohortes con frecuencia ≥ F*.</li>
+          <li><span class="formula-code">EQR (%)</span> = (Alcance Efectivo / Alcance Bruto 1+) × 100.</li>
+          <li><span class="formula-code">GRPs</span> = (Impresiones Totales / Población Objetivo) × 100 = Alcance (%) × Frec. Media.</li>
+          <li><span class="formula-code">CPERP</span> = Inversión Total / Alcance Efectivo (%). Comparado frente a <span class="formula-code">CPP = Inversión / GRPs</span>.</li>
+        </ul>
+      </div>
+      <div class="aside-col">
+        <h3>Interpretación Ejecutiva</h3>
+        <p>Un plan optimizado solo por Alcance Bruto (1+) o bajo CPP suele ocultar una enorme bolsa de <strong>desperdicio sub-umbral</strong>: personas impactadas 1 o 2 veces sin superar la barrera cognitiva de respuesta. Podar canales de baja reiteración y concentrar presupuesto eleva el EQR y reduce el costo real por cada punto de alcance efectivo.</p>
+      </div>
+      <div class="aside-col">
+        <h3>Fuentes y Referencias</h3>
+        <p>Basado en Farris, Bendle, Pfeifer &amp; Reibstein (<em>Marketing Metrics</em>, Sección 10.5, Tabla 10.4), los principios de frecuencia efectiva de Michael Naples (regla base F* = 3), la matriz multifactorial de Joseph W. Ostrow, y métricas de rentabilidad publicitaria (CPP, CPRP y CPERP) documentadas en Kozielski et al. y planificación de medios aplicada.</p>
+      </div>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================
+    // STATE & CANONICAL PRESETS
+    // =========================================================
+    const COHORT_LABELS = [`0`, `1`, `2`, `3`, `4`, `5+`];
+    // Average exposures per cohort used for exact Impressions / GRPs math
+    const COHORT_WEIGHTS = [0, 1, 2, 3, 4, 5.4];
+    // Estimated share of the 5+ cohort reaching 6+ exposures when F* = 6
+    const F6_TAIL_SHARE = 0.42;
+
+    const PRESETS = {
+      farris: {
+        id: `farris`,
+        tag: `CASO ACTIVO: TABLA 10.4 (FARRIS)`,
+        universe: 340000,
+        budget: 100000,
+        fStar: 3,
+        // Farris Table 10.4: 0=140k, 1=102k, 2=64k, 3=23k, 4 or more=11k (split 4=7.5k, 5+=3.5k)
+        cohorts: [140000, 102000, 64000, 23000, 7500, 3500],
+        ostrow: { maturity: 0, loyalty: 0, share: 0, complexity: 0, novelty: 0, clutter: 0, attention: 0 }
+      },
+      fancesa: {
+        id: `fancesa`,
+        tag: `CASO ACTIVO: FANCESA (SANTA CRUZ)`,
+        universe: 1000000,
+        budget: 180000,
+        fStar: 3,
+        cohorts: [380000, 190000, 150000, 130000, 90000, 60000],
+        ostrow: { maturity: -0.3, loyalty: 0, share: 0, complexity: 0, novelty: 0, clutter: 0.5, attention: 0 }
+      },
+      pg: {
+        id: `pg`,
+        tag: `CASO ACTIVO: P&G (PODA SUB-UMBRAL)`,
+        universe: 2000000,
+        budget: 450000,
+        fStar: 3,
+        cohorts: [920000, 160000, 180000, 320000, 240000, 180000],
+        ostrow: { maturity: -0.3, loyalty: -0.2, share: -0.3, complexity: 0, novelty: 0.4, clutter: 0.5, attention: 0 }
+      }
+    };
+
+    let appState = {
+      presetId: `farris`,
+      universe: 340000,
+      budget: 100000,
+      fStar: 3,
+      cohorts: [140000, 102000, 64000, 23000, 7500, 3500],
+      inputMode: `people`,
+      ostrow: { maturity: 0, loyalty: 0, share: 0, complexity: 0, novelty: 0, clutter: 0, attention: 0 },
+      ostrowAutoSync: false,
+      comparatorMode: `disperso`,
+      concentration: 75
+    };
+
+    let saveTimer = null;
+
+    // =========================================================
+    // FORMATTING UTILITIES
+    // =========================================================
+    function fmtInt(n) {
+      return Math.round(n).toLocaleString(`es-BO`);
+    }
+    function fmtPct(n, dec) {
+      const d = typeof dec === `number` ? dec : 1;
+      return `${n.toFixed(d)}%`;
+    }
+    function fmtMoney(n) {
+      if (!isFinite(n) || n <= 0) return `N/A`;
+      if (n >= 1000000) return `$${(n / 1000000).toFixed(2)}M`;
+      return `$${Math.round(n).toLocaleString(`es-BO`)}`;
+    }
+    function showStatus(msg) {
+      const el = document.getElementById(`status-message`);
+      if (el) el.textContent = msg;
+    }
+
+    // =========================================================
+    // CORE METRICS ENGINE
+    // =========================================================
+    function computeMetrics(universe, budget, cohorts, fStar) {
+      const safeU = Math.max(1, universe);
+      const zero = cohorts[0];
+      const reachPeople = cohorts[1] + cohorts[2] + cohorts[3] + cohorts[4] + cohorts[5];
+      const reachPct = (reachPeople / safeU) * 100;
+      const zeroPct = (zero / safeU) * 100;
+
+      let effPeople = 0;
+      if (fStar <= 5) {
+        for (let i = fStar; i <= 5; i++) {
+          effPeople += cohorts[i];
+        }
+      } else {
+        // F* = 6: estimate 6+ sub-cohort inside 5+
+        effPeople = Math.round(cohorts[5] * F6_TAIL_SHARE);
+      }
+
+      const effPct = (effPeople / safeU) * 100;
+      const wastePeople = Math.max(0, reachPeople - effPeople);
+      const wastePct = (wastePeople / safeU) * 100;
+      const eqr = reachPeople > 0 ? (effPeople / reachPeople) * 100 : 0;
+
+      let impressions = 0;
+      for (let i = 1; i <= 5; i++) {
+        impressions += cohorts[i] * COHORT_WEIGHTS[i];
+      }
+      const grps = (impressions / safeU) * 100;
+      const avgFreq = reachPeople > 0 ? impressions / reachPeople : 0;
+
+      const cpp = grps > 0 ? budget / grps : 0;
+      const cprp = reachPct > 0 ? budget / reachPct : 0;
+      const cperp = effPct > 0 ? budget / effPct : 0;
+
+      // Impressions absorbed by sub-threshold cohorts
+      let wasteImpressions = 0;
+      if (fStar <= 5) {
+        for (let i = 1; i < fStar; i++) {
+          wasteImpressions += cohorts[i] * COHORT_WEIGHTS[i];
+        }
+      } else {
+        for (let i = 1; i <= 4; i++) {
+          wasteImpressions += cohorts[i] * COHORT_WEIGHTS[i];
+        }
+        wasteImpressions += Math.round(cohorts[5] * (1 - F6_TAIL_SHARE)) * 5;
+      }
+      const wasteBudgetShare = impressions > 0 ? (wasteImpressions / impressions) * 100 : 0;
+      const wasteBudgetUsd = budget * (wasteBudgetShare / 100);
+
+      return {
+        universe: safeU,
+        budget,
+        fStar,
+        cohorts,
+        zero,
+        zeroPct,
+        reachPeople,
+        reachPct,
+        effPeople,
+        effPct,
+        wastePeople,
+        wastePct,
+        eqr,
+        impressions,
+        grps,
+        avgFreq,
+        cpp,
+        cprp,
+        cperp,
+        wasteBudgetShare,
+        wasteBudgetUsd
+      };
+    }
+
+    // Generate synthetic Dispersed & Concentrated plans with matched GRPs & Budget
+    function generateScenarioProfile(universe, targetGrps, fStar, type, concentration) {
+      const grpsClamped = Math.max(20, Math.min(350, targetGrps));
+      const targetAvgImp = grpsClamped / 100; // impressions / universe
+
+      let baseWeights;
+      if (type === `disperso`) {
+        // Skewed toward 1 and 2 exposures
+        baseWeights = [0.46, 0.28, 0.14, 0.08, 0.04];
+      } else {
+        // Concentrated: pruned 1-2, shifted to F* and above
+        const c = (concentration - 25) / 75; // 0..1
+        const pivot = Math.min(5, Math.max(3, fStar));
+        const w1 = Math.max(0.03, 0.18 - 0.13 * c);
+        const w2 = Math.max(0.05, 0.20 - 0.13 * c);
+        const w3 = pivot === 3 ? 0.36 + 0.12 * c : 0.18;
+        const w4 = pivot === 4 ? 0.34 + 0.12 * c : 0.22 + 0.06 * c;
+        const w5 = pivot >= 5 ? 0.34 + 0.14 * c : 0.14 + 0.08 * c;
+        baseWeights = [w1, w2, w3, w4, w5];
+      }
+
+      // Compute weighted avg impressions per exposed person
+      let wSum = 0;
+      let impPerExp = 0;
+      for (let i = 0; i < 5; i++) {
+        wSum += baseWeights[i];
+        impPerExp += baseWeights[i] * COHORT_WEIGHTS[i + 1];
+      }
+      const normImpPerExp = impPerExp / wSum;
+      // Fraction of universe that can be exposed given targetAvgImp
+      let totalExpFrac = targetAvgImp / normImpPerExp;
+
+      // If totalExpFrac > 0.96, shift weights slightly upward to preserve GRPs within 96% reach ceiling
+      let adjusted = baseWeights.map(w => w / wSum);
+      if (totalExpFrac > 0.96) {
+        const boost = Math.min(1, (totalExpFrac - 0.96) * 0.9);
+        adjusted = [
+          adjusted[0] * (1 - 0.7 * boost),
+          adjusted[1] * (1 - 0.4 * boost),
+          adjusted[2],
+          adjusted[3] * (1 + 0.6 * boost),
+          adjusted[4] * (1 + 1.2 * boost)
+        ];
+        const aSum = adjusted.reduce((acc, v) => acc + v, 0);
+        adjusted = adjusted.map(v => v / aSum);
+        let newImpPerExp = 0;
+        for (let i = 0; i < 5; i++) newImpPerExp += adjusted[i] * COHORT_WEIGHTS[i + 1];
+        totalExpFrac = Math.min(0.98, targetAvgImp / newImpPerExp);
+      }
+
+      const cohorts = [0, 0, 0, 0, 0, 0];
+      let expSum = 0;
+      for (let i = 0; i < 5; i++) {
+        const val = Math.round(universe * totalExpFrac * adjusted[i]);
+        cohorts[i + 1] = val;
+        expSum += val;
+      }
+      cohorts[0] = Math.max(0, universe - expSum);
+      return cohorts;
+    }
+
+    // =========================================================
+    // STATE PERSISTENCE
+    // =========================================================
+    function scheduleSave() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          window.notebookAppApi.setAppState(appState).catch(function () {});
+        }
+      }, 200);
+    }
+
+    // =========================================================
+    // INPUT HANDLERS (HOISTED FUNCTIONS)
+    // =========================================================
+    function applyPreset(id) {
+      const p = PRESETS[id];
+      if (!p) return;
+      appState.presetId = p.id;
+      appState.universe = p.universe;
+      appState.budget = p.budget;
+      appState.fStar = p.fStar;
+      appState.cohorts = p.cohorts.slice();
+      appState.ostrow = Object.assign({}, p.ostrow);
+      showStatus(`Cargado: ${p.tag.replace(`CASO ACTIVO: `, ``)}`);
+      renderAll();
+      scheduleSave();
+    }
+
+    function setUniverse(val) {
+      const parsed = Math.max(1000, Math.min(50000000, Math.round(Number(val) || 340000)));
+      const oldU = appState.universe;
+      const scale = parsed / Math.max(1, oldU);
+      const next = appState.cohorts.map(c => Math.round(c * scale));
+      const diff = parsed - next.reduce((a, b) => a + b, 0);
+      next[0] = Math.max(0, next[0] + diff);
+      appState.universe = parsed;
+      appState.cohorts = next;
+      appState.presetId = `custom`;
+      renderAll();
+      scheduleSave();
+    }
+
+    function onUniverseChange(val) {
+      const parsed = Number(val);
+      if (!isFinite(parsed) || parsed < 1000) return;
+      setUniverse(parsed);
+    }
+
+    function setBudget(val) {
+      appState.budget = Math.max(1000, Math.min(50000000, Math.round(Number(val) || 100000)));
+      appState.presetId = `custom`;
+      renderAll();
+      scheduleSave();
+    }
+
+    function onBudgetChange(val) {
+      const parsed = Number(val);
+      if (!isFinite(parsed) || parsed < 1000) return;
+      setBudget(parsed);
+    }
+
+    function setFStar(f) {
+      appState.fStar = Math.max(1, Math.min(6, Math.round(f)));
+      renderAll();
+      scheduleSave();
+    }
+
+    function setInputMode(mode) {
+      appState.inputMode = mode === `pct` ? `pct` : `people`;
+      renderAll();
+      scheduleSave();
+    }
+
+    function updateCohortValue(idx, newPeople) {
+      const U = appState.universe;
+      const cohorts = appState.cohorts.slice();
+      const clamped = Math.max(0, Math.min(U, Math.round(newPeople)));
+
+      if (idx === 0) {
+        const prevExp = cohorts[1] + cohorts[2] + cohorts[3] + cohorts[4] + cohorts[5];
+        const targetExp = U - clamped;
+        cohorts[0] = clamped;
+        if (prevExp > 0) {
+          const factor = targetExp / prevExp;
+          let sumExp = 0;
+          let maxIdx = 1;
+          let maxVal = -1;
+          for (let i = 1; i <= 5; i++) {
+            cohorts[i] = Math.round(cohorts[i] * factor);
+            sumExp += cohorts[i];
+            if (cohorts[i] >= maxVal) {
+              maxVal = cohorts[i];
+              maxIdx = i;
+            }
+          }
+          cohorts[maxIdx] = Math.max(0, cohorts[maxIdx] + (targetExp - sumExp));
+        } else {
+          cohorts[1] = targetExp;
+        }
+      } else {
+        let otherExp = 0;
+        for (let i = 1; i <= 5; i++) {
+          if (i !== idx) otherExp += cohorts[i];
+        }
+        if (clamped + otherExp <= U) {
+          cohorts[idx] = clamped;
+          cohorts[0] = U - (otherExp + clamped);
+        } else {
+          cohorts[idx] = clamped;
+          cohorts[0] = 0;
+          const remaining = U - clamped;
+          if (otherExp > 0) {
+            const factor = remaining / otherExp;
+            let sumOther = 0;
+            let maxOtherIdx = -1;
+            let maxOtherVal = -1;
+            for (let i = 1; i <= 5; i++) {
+              if (i !== idx) {
+                cohorts[i] = Math.round(cohorts[i] * factor);
+                sumOther += cohorts[i];
+                if (cohorts[i] >= maxOtherVal) {
+                  maxOtherVal = cohorts[i];
+                  maxOtherIdx = i;
+                }
+              }
+            }
+            if (maxOtherIdx !== -1) {
+              cohorts[maxOtherIdx] = Math.max(0, cohorts[maxOtherIdx] + (remaining - sumOther));
+            }
+          } else {
+            cohorts[0] = remaining;
+          }
+        }
+      }
+
+      appState.cohorts = cohorts;
+      appState.presetId = `custom`;
+      renderAll();
+      scheduleSave();
+    }
+
+    function syncCohortFromSlider(idx, pctVal) {
+      const pct = Math.max(0, Math.min(100, Number(pctVal) || 0));
+      const people = Math.round((pct / 100) * appState.universe);
+      updateCohortValue(idx, people);
+    }
+
+    function syncCohortFromNumber(idx, rawVal) {
+      const num = Number(rawVal);
+      if (!isFinite(num) || num < 0) return;
+      const people = appState.inputMode === `pct`
+        ? Math.round((Math.min(100, num) / 100) * appState.universe)
+        : Math.round(num);
+      updateCohortValue(idx, people);
+    }
+
+    function setOstrow(key, val) {
+      appState.ostrow[key] = Number(val);
+      if (appState.ostrowAutoSync) {
+        const rec = computeOstrow().recommended;
+        appState.fStar = rec;
+      }
+      renderAll();
+      scheduleSave();
+    }
+
+    function toggleOstrowAutoSync(checked) {
+      appState.ostrowAutoSync = Boolean(checked);
+      if (appState.ostrowAutoSync) {
+        appState.fStar = computeOstrow().recommended;
+      }
+      renderAll();
+      scheduleSave();
+    }
+
+    function applyOstrowToSimulator() {
+      const res = computeOstrow();
+      appState.fStar = res.recommended;
+      showStatus(`F* calibrado a ${res.recommended} contactos según Ostrow.`);
+      renderAll();
+      scheduleSave();
+    }
+
+    function setComparatorMode(mode) {
+      appState.comparatorMode = mode === `actual` ? `actual` : `disperso`;
+      renderAll();
+      scheduleSave();
+    }
+
+    function setConcentration(val) {
+      appState.concentration = Math.max(25, Math.min(100, Number(val) || 75));
+      renderAll();
+      scheduleSave();
+    }
+
+    function loadConcentratedPlan() {
+      const m = computeMetrics(appState.universe, appState.budget, appState.cohorts, appState.fStar);
+      const concCohorts = generateScenarioProfile(appState.universe, m.grps, appState.fStar, `concentrado`, appState.concentration);
+      appState.cohorts = concCohorts;
+      appState.presetId = `custom`;
+      showStatus(`Plan Concentrado (${appState.concentration}%) cargado al simulador principal.`);
+      renderAll();
+      scheduleSave();
+    }
+
+    function handleReset(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar restablecimiento`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Restablecer modelo`;
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Restablecer modelo`;
+      }
+      appState.ostrowAutoSync = false;
+      appState.comparatorMode = `disperso`;
+      appState.concentration = 75;
+      applyPreset(`farris`);
+    }
+
+    function exportCsv() {
+      const m = computeMetrics(appState.universe, appState.budget, appState.cohorts, appState.fStar);
+      const lines = [
+        `Parametro,Valor`,
+        `Universo Objetivo,${m.universe}`,
+        `Inversion USD,${m.budget}`,
+        `Umbral F*,${m.fStar}`,
+        `Alcance Bruto 1+ (#),${m.reachPeople}`,
+        `Alcance Bruto 1+ (%),${m.reachPct.toFixed(2)}%`,
+        `Alcance Efectivo >=F* (#),${m.effPeople}`,
+        `Alcance Efectivo >=F* (%),${m.effPct.toFixed(2)}%`,
+        `Desperdicio Sub-Umbral (#),${m.wastePeople}`,
+        `Desperdicio Sub-Umbral (%),${m.wastePct.toFixed(2)}%`,
+        `Ratio de Calidad EQR (%),${m.eqr.toFixed(2)}%`,
+        `GRPs Totales,${m.grps.toFixed(2)}`,
+        `Frecuencia Promedio,${m.avgFreq.toFixed(2)}`,
+        `CPP Nominal USD,${m.cpp.toFixed(2)}`,
+        `CPRP Bruto USD,${m.cprp.toFixed(2)}`,
+        `CPERP Efectivo USD,${m.cperp.toFixed(2)}`,
+        ``,
+        `Cohorte,Personas,Porcentaje,Estado`
+      ];
+      for (let i = 0; i < 6; i++) {
+        const pct = (m.cohorts[i] / m.universe) * 100;
+        const estado = i === 0 ? `Sin exposicion` : (i >= m.fStar ? `Alcance efectivo` : `Desperdicio sub-umbral`);
+        lines.push(`${COHORT_LABELS[i]},${m.cohorts[i]},${pct.toFixed(2)}%,${estado}`);
+      }
+      const csvContent = lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `simulador_alcance_efectivo_F${m.fStar}.csv`
+        });
+        showStatus(`CSV exportado correctamente.`);
+      }
+    }
+
+    function computeOstrow() {
+      const o = appState.ostrow;
+      const mkt = o.maturity + o.loyalty + o.share;
+      const msg = o.complexity + o.novelty;
+      const med = o.clutter + o.attention;
+      const raw = 3.0 + mkt + msg + med;
+      const continuous = Math.max(1.0, Math.min(6.0, raw));
+      const recommended = Math.max(1, Math.min(6, Math.round(continuous)));
+      return { mkt, msg, med, continuous, recommended };
+    }
+
+    // =========================================================
+    // SVG INTERACTIVE VISUALIZATIONS
+    // =========================================================
+    function inspectBar(idx, people, pct, statusText) {
+      const el = document.getElementById(`histogram-detail`);
+      if (!el) return;
+      const f6Note = (idx === 5 && appState.fStar === 6)
+        ? `Incluye ~${fmtInt(Math.round(people * F6_TAIL_SHARE))} personas con 6+ contactos.`
+        : ``;
+      el.innerHTML = `<span><strong>Cohorte ${COHORT_LABELS[idx]} contactos:</strong> ${fmtInt(people)} personas (${fmtPct(pct, 1)}) — ${statusText}</span><span>${f6Note}</span>`;
+    }
+
+    function renderHistogram(m) {
+      const wrap = document.getElementById(`histogram-container`);
+      if (!wrap) return;
+
+      const W = 680;
+      const H = 290;
+      const pad = { top: 28, right: 20, bottom: 44, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const pcts = m.cohorts.map(c => (c / m.universe) * 100);
+      const maxPct = Math.max(35, Math.ceil(Math.max.apply(null, pcts) / 10) * 10 + 5);
+
+      const barGap = 16;
+      const barW = (plotW - barGap * 5) / 6;
+
+      let gridSvg = ``;
+      const steps = 4;
+      for (let s = 0; s <= steps; s++) {
+        const val = (maxPct / steps) * s;
+        const y = pad.top + plotH - (val / maxPct) * plotH;
+        gridSvg += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="var(--outline-variant)" stroke-width="1"/>`;
+        gridSvg += `<text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">${val.toFixed(0)}%</text>`;
+      }
+
+      // Background zone shading if F* <= 5 or 6
+      const cutIdx = Math.min(5, m.fStar);
+      const cutX = m.fStar <= 5
+        ? pad.left + cutIdx * (barW + barGap) - barGap / 2
+        : pad.left + 5 * (barW + barGap) + barW * 0.55;
+
+      const wasteStartX = pad.left + 1 * (barW + barGap) - barGap / 2;
+      const wasteWidth = Math.max(0, cutX - wasteStartX);
+      const effWidth = Math.max(0, (W - pad.right) - cutX);
+
+      let zoneSvg = ``;
+      if (wasteWidth > 0) {
+        zoneSvg += `<rect x="${wasteStartX.toFixed(1)}" y="${pad.top}" width="${wasteWidth.toFixed(1)}" height="${plotH}" fill="var(--surface-error-tint)" opacity="0.55"/>`;
+      }
+      if (effWidth > 0) {
+        zoneSvg += `<rect x="${cutX.toFixed(1)}" y="${pad.top}" width="${effWidth.toFixed(1)}" height="${plotH}" fill="var(--surface-secondary-tint)" opacity="0.55"/>`;
+      }
+
+      let barsSvg = ``;
+      for (let i = 0; i < 6; i++) {
+        const x = pad.left + i * (barW + barGap);
+        const h = (pcts[i] / maxPct) * plotH;
+        const y = pad.top + plotH - h;
+
+        let fillToken = `var(--data-context)`;
+        let statusLabel = `Sin exposición`;
+        if (i > 0) {
+          if (i >= m.fStar) {
+            fillToken = `var(--data-1)`;
+            statusLabel = `Alcance efectivo`;
+          } else {
+            fillToken = `var(--data-4)`;
+            statusLabel = `Desperdicio sub-umbral`;
+          }
+        }
+
+        // Special split rendering on 5+ when F* === 6
+        if (i === 5 && m.fStar === 6) {
+          const effH = h * F6_TAIL_SHARE;
+          const wasteH = h - effH;
+          barsSvg += `<g tabindex="0" role="button" aria-label="Cohorte ${COHORT_LABELS[i]} contactos: ${fmtInt(m.cohorts[i])} personas, ${fmtPct(pcts[i], 1)}" onmouseenter="inspectBar(${i}, ${m.cohorts[i]}, ${pcts[i].toFixed(2)}, 'Cola mixta (5 vs 6+)')" onfocus="inspectBar(${i}, ${m.cohorts[i]}, ${pcts[i].toFixed(2)}, 'Cola mixta (5 vs 6+)')">`;
+          barsSvg += `<rect x="${x.toFixed(1)}" y="${(pad.top + plotH - effH).toFixed(1)}" width="${barW.toFixed(1)}" height="${effH.toFixed(1)}" fill="var(--data-1)" rx="2"/>`;
+          barsSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${wasteH.toFixed(1)}" fill="var(--data-4)" rx="2"/>`;
+          barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${fmtPct(pcts[i], 1)}</text>`;
+          barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${COHORT_LABELS[i]}</text>`;
+          barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${fmtInt(m.cohorts[i])}</text>`;
+          barsSvg += `</g>`;
+        } else {
+          barsSvg += `<g tabindex="0" role="button" aria-label="Cohorte ${COHORT_LABELS[i]} contactos: ${fmtInt(m.cohorts[i])} personas, ${fmtPct(pcts[i], 1)}" onmouseenter="inspectBar(${i}, ${m.cohorts[i]}, ${pcts[i].toFixed(2)}, '${statusLabel}')" onfocus="inspectBar(${i}, ${m.cohorts[i]}, ${pcts[i].toFixed(2)}, '${statusLabel}')">`;
+          barsSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" fill="${fillToken}" rx="2"/>`;
+          barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${fmtPct(pcts[i], 1)}</text>`;
+          barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${COHORT_LABELS[i]}</text>`;
+          barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${fmtInt(m.cohorts[i])}</text>`;
+          barsSvg += `</g>`;
+        }
+      }
+
+      // Threshold Cutoff Line
+      const cutLineSvg = `
+        <line x1="${cutX.toFixed(1)}" y1="${pad.top - 10}" x2="${cutX.toFixed(1)}" y2="${pad.top + plotH}" stroke="var(--on-surface)" stroke-width="2" stroke-dasharray="5,4"/>
+        <rect x="${Math.min(W - 115, cutX - 42).toFixed(1)}" y="4" width="88" height="20" rx="2" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1"/>
+        <text x="${Math.min(W - 71, cutX + 2).toFixed(1)}" y="18" text-anchor="middle" fill="var(--on-primary-container)" font-family="var(--font-label)" font-size="11" font-weight="600">Corte F* = ${m.fStar}</text>
+      `;
+
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histograma de cohortes de frecuencia con línea de corte en F* igual a ${m.fStar}">${zoneSvg}${gridSvg}${barsSvg}<line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="var(--outline)" stroke-width="1.5"/>${cutLineSvg}</svg>`;
+
+      const f6Note = document.getElementById(`histogram-f6-note`);
+      if (f6Note) {
+        f6Note.textContent = m.fStar === 6
+          ? `F* = 6 estima ~42% de la cohorte 5+ alcanzando 6+ contactos.`
+          : `Contactos ≥ ${m.fStar} cuentan al 100% en el Alcance Efectivo.`;
+      }
+
+      const insight = document.getElementById(`histogram-insight`);
+      if (insight) {
+        const shareWastedOfReach = m.reachPeople > 0 ? (m.wastePeople / m.reachPeople) * 100 : 0;
+        insight.innerHTML = `<span>Con umbral <strong>F* = ${m.fStar}</strong>, el <strong>${fmtPct(shareWastedOfReach, 1)}</strong> de las personas alcanzadas (${fmtInt(m.wastePeople)} de ${fmtInt(m.reachPeople)}) no supera el umbral de respuesta y conforma la zona de desperdicio sub-umbral.</span>`;
+      }
+    }
+
+    function renderWaterfall(m) {
+      const wrap = document.getElementById(`waterfall-container`);
+      if (!wrap) return;
+
+      const W = 680;
+      const H = 280;
+      const pad = { top: 28, right: 20, bottom: 48, left: 54 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const stepsData = [
+        { label: `Universo`, val: m.universe, pct: 100, start: 0, end: 100, color: `var(--primary)`, sign: `` },
+        { label: `- Sin Exp. (0)`, val: -m.zero, pct: -m.zeroPct, start: m.reachPct, end: 100, color: `var(--data-context)`, sign: `-` },
+        { label: `Alcance 1+`, val: m.reachPeople, pct: m.reachPct, start: 0, end: m.reachPct, color: `var(--data-3)`, sign: `=` },
+        { label: `- Sub-Umbral`, val: -m.wastePeople, pct: -m.wastePct, start: m.effPct, end: m.reachPct, color: `var(--data-4)`, sign: `-` },
+        { label: `Alc. Efectivo`, val: m.effPeople, pct: m.effPct, start: 0, end: m.effPct, color: `var(--data-1)`, sign: `=` }
+      ];
+
+      let gridSvg = ``;
+      [0, 25, 50, 75, 100].forEach(function (v) {
+        const y = pad.top + plotH - (v / 100) * plotH;
+        gridSvg += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="var(--outline-variant)" stroke-width="1"/>`;
+        gridSvg += `<text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">${v}%</text>`;
+      });
+
+      const gap = 22;
+      const barW = (plotW - gap * 4) / 5;
+      let barsSvg = ``;
+      let connectorsSvg = ``;
+
+      stepsData.forEach(function (st, idx) {
+        const x = pad.left + idx * (barW + gap);
+        const yTop = pad.top + plotH - (st.end / 100) * plotH;
+        const yBot = pad.top + plotH - (st.start / 100) * plotH;
+        const barH = Math.max(2, yBot - yTop);
+
+        barsSvg += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" fill="${st.color}" rx="2"/>`;
+
+        const absPct = Math.abs(st.pct);
+        const absVal = Math.abs(st.val);
+        const topLabel = `${st.sign === `-` ? `-` : ``}${fmtPct(absPct, 1)}`;
+        barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${(yTop - 6).toFixed(1)}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${topLabel}</text>`;
+        barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 24}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${st.label}</text>`;
+        barsSvg += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${st.sign === `-` ? `-` : ``}${fmtInt(absVal)}</text>`;
+
+        if (idx < stepsData.length - 1) {
+          const next = stepsData[idx + 1];
+          const connLevel = st.sign === `-` ? st.start : st.end;
+          const cy = pad.top + plotH - (connLevel / 100) * plotH;
+          const x1 = x + barW;
+          const x2 = pad.left + (idx + 1) * (barW + gap);
+          connectorsSvg += `<line x1="${x1.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="var(--on-surface-variant)" stroke-width="1" stroke-dasharray="3,3"/>`;
+          void next;
+        }
+      });
+
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de cascada poblacional desde universo hasta alcance efectivo">${gridSvg}${connectorsSvg}${barsSvg}<line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="var(--outline)" stroke-width="1.5"/></svg>`;
+
+      const sumEl = document.getElementById(`waterfall-summary-pct`);
+      if (sumEl) {
+        sumEl.textContent = `Conversión neta de Universo a Útil: ${fmtPct(m.effPct, 1)}`;
+      }
+    }
+
+    function renderComparatorChart(planA, planB, labelA) {
+      const wrap = document.getElementById(`comparator-container`);
+      if (!wrap) return;
+
+      const W = 500;
+      const H = 265;
+      const pad = { top: 26, right: 16, bottom: 50, left: 44 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const categories = [
+        { name: `Alcance 1+`, a: planA.reachPct, b: planB.reachPct },
+        { name: `Alc. Efectivo`, a: planA.effPct, b: planB.effPct },
+        { name: `Desperdicio`, a: planA.wastePct, b: planB.wastePct },
+        { name: `EQR Calidad`, a: planA.eqr, b: planB.eqr }
+      ];
+
+      let gridSvg = ``;
+      [0, 25, 50, 75, 100].forEach(function (v) {
+        const y = pad.top + plotH - (v / 100) * plotH;
+        gridSvg += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="var(--outline-variant)" stroke-width="1"/>`;
+        gridSvg += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${v}%</text>`;
+      });
+
+      const groupW = plotW / categories.length;
+      const barW = Math.min(34, groupW * 0.34);
+      let barsSvg = ``;
+
+      categories.forEach(function (cat, idx) {
+        const cx = pad.left + idx * groupW + groupW / 2;
+        const xA = cx - barW - 3;
+        const xB = cx + 3;
+        const hA = (Math.min(100, cat.a) / 100) * plotH;
+        const hB = (Math.min(100, cat.b) / 100) * plotH;
+        const yA = pad.top + plotH - hA;
+        const yB = pad.top + plotH - hB;
+
+        barsSvg += `<rect x="${xA.toFixed(1)}" y="${yA.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, hA).toFixed(1)}" fill="var(--data-context)" rx="2"/>`;
+        barsSvg += `<rect x="${xB.toFixed(1)}" y="${yB.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, hB).toFixed(1)}" fill="var(--data-1)" rx="2"/>`;
+
+        barsSvg += `<text x="${(xA + barW / 2).toFixed(1)}" y="${(yA - 4).toFixed(1)}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${cat.a.toFixed(0)}%</text>`;
+        barsSvg += `<text x="${(xB + barW / 2).toFixed(1)}" y="${(yB - 4).toFixed(1)}" text-anchor="middle" fill="var(--secondary)" font-family="var(--font-label)" font-size="10" font-weight="600">${cat.b.toFixed(0)}%</text>`;
+        barsSvg += `<text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10" font-weight="600">${cat.name}</text>`;
+      });
+
+      const legendSvg = `
+        <rect x="${pad.left}" y="${H - 12}" width="10" height="10" fill="var(--data-context)" rx="1"/>
+        <text x="${pad.left + 14}" y="${H - 3}" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${labelA}</text>
+        <rect x="${pad.left + 150}" y="${H - 12}" width="10" height="10" fill="var(--data-1)" rx="1"/>
+        <text x="${pad.left + 164}" y="${H - 3}" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10" font-weight="600">Plan Concentrado</text>
+      `;
+
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Comparativa de Plan Disperso frente a Plan Concentrado">${gridSvg}${barsSvg}${legendSvg}<line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="var(--outline)" stroke-width="1.5"/></svg>`;
+    }
+
+    // =========================================================
+    // MASTER RENDERER
+    // =========================================================
+    function renderAll() {
+      const m = computeMetrics(appState.universe, appState.budget, appState.cohorts, appState.fStar);
+
+      // Header tag & preset active state
+      const presetTag = document.getElementById(`active-preset-tag`);
+      if (presetTag) {
+        presetTag.textContent = PRESETS[appState.presetId] ? PRESETS[appState.presetId].tag : `CASO PERSONALIZADO`;
+      }
+      [`farris`, `fancesa`, `pg`].forEach(function (id) {
+        const btn = document.getElementById(`preset-${id}`);
+        if (btn) btn.classList.toggle(`is-active`, appState.presetId === id);
+      });
+
+      // Universe & Budget inputs
+      const uEl = document.getElementById(`input-universe`);
+      if (uEl && Number(uEl.value) !== appState.universe) uEl.value = appState.universe;
+      const bEl = document.getElementById(`input-budget`);
+      if (bEl && Number(bEl.value) !== appState.budget) bEl.value = appState.budget;
+
+      const u340 = document.getElementById(`univ-340k`);
+      const u1m = document.getElementById(`univ-1m`);
+      const u2m = document.getElementById(`univ-2m`);
+      if (u340) u340.classList.toggle(`is-active`, appState.universe === 340000);
+      if (u1m) u1m.classList.toggle(`is-active`, appState.universe === 1000000);
+      if (u2m) u2m.classList.toggle(`is-active`, appState.universe === 2000000);
+
+      // F* buttons
+      for (let f = 1; f <= 6; f++) {
+        const btn = document.getElementById(`fstar-btn-${f}`);
+        if (btn) btn.classList.toggle(`is-active`, appState.fStar === f);
+      }
+      const naplesEl = document.getElementById(`naples-indicator`);
+      if (naplesEl) {
+        naplesEl.textContent = appState.fStar === 3
+          ? `F* = 3 · Regla Canónica de Naples`
+          : `F* = ${appState.fStar} · Umbral ajustado`;
+      }
+      const fFormula = document.getElementById(`formula-fstar`);
+      if (fFormula) fFormula.textContent = appState.fStar;
+
+      // KPI Strip
+      const setTxt = function (id, txt) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setTxt(`kpi-fstar-label`, m.fStar);
+      setTxt(`kpi-eff-people`, fmtInt(m.effPeople));
+      setTxt(`kpi-eff-pct-badge`, fmtPct(m.effPct, 1));
+      setTxt(`kpi-eff-sub`, `de ${fmtInt(m.universe)} personas del universo`);
+
+      setTxt(`kpi-reach-people`, fmtInt(m.reachPeople));
+      setTxt(`kpi-reach-pct-badge`, fmtPct(m.reachPct, 1));
+      setTxt(`kpi-reach-sub`, `Sin exposición (0): ${fmtInt(m.zero)} (${fmtPct(m.zeroPct, 1)})`);
+
+      setTxt(`kpi-waste-people`, fmtInt(m.wastePeople));
+      setTxt(`kpi-waste-pct-badge`, fmtPct(m.wastePct, 1));
+      setTxt(`kpi-waste-sub`, m.fStar <= 1 ? `Sin desperdicio sub-umbral (F*=1)` : `1 a ${m.fStar - 1} contactos (zona inerte)`);
+
+      setTxt(`kpi-eqr-pct`, fmtPct(m.eqr, 1));
+      const eqrGrade = document.getElementById(`kpi-eqr-grade`);
+      if (eqrGrade) {
+        eqrGrade.className = `kpi-badge`;
+        if (m.eqr >= 60) {
+          eqrGrade.classList.add(`is-good`);
+          eqrGrade.textContent = `Óptimo`;
+        } else if (m.eqr >= 35) {
+          eqrGrade.classList.add(`is-warn`);
+          eqrGrade.textContent = `Mejorable`;
+        } else {
+          eqrGrade.classList.add(`is-bad`);
+          eqrGrade.textContent = `Crítico`;
+        }
+      }
+
+      setTxt(`kpi-grps`, m.grps.toFixed(1));
+      setTxt(`kpi-freq-badge`, `${m.avgFreq.toFixed(2)}×`);
+      setTxt(`kpi-impressions`, `${fmtInt(m.impressions)} impresiones totales`);
+
+      const ratioMult = m.cpp > 0 && m.cperp > 0 ? m.cperp / m.cpp : 0;
+      setTxt(`kpi-cperp-val`, fmtMoney(m.cperp));
+      setTxt(`kpi-cperp-mult`, ratioMult > 0 ? `${ratioMult.toFixed(1)}×` : `N/A`);
+      setTxt(`kpi-cpp-sub`, `CPP nominal: ${fmtMoney(m.cpp)} / punto`);
+
+      // Cohort Mode & Rows
+      const btnModeP = document.getElementById(`mode-people`);
+      const btnModePct = document.getElementById(`mode-pct`);
+      if (btnModeP) btnModeP.classList.toggle(`is-active`, appState.inputMode === `people`);
+      if (btnModePct) btnModePct.classList.toggle(`is-active`, appState.inputMode === `pct`);
+
+      for (let i = 0; i < 6; i++) {
+        const pct = (m.cohorts[i] / m.universe) * 100;
+        const row = document.getElementById(`row-cohort-${i}`);
+        const statusEl = document.getElementById(`status-cohort-${i}`);
+        const sliderEl = document.getElementById(`slider-cohort-${i}`);
+        const numEl = document.getElementById(`num-cohort-${i}`);
+        const pctEl = document.getElementById(`pct-cohort-${i}`);
+
+        if (row) {
+          row.classList.remove(`is-zero`, `is-waste`, `is-effective`);
+          if (i === 0) {
+            row.classList.add(`is-zero`);
+            if (statusEl) statusEl.textContent = `Sin exp.`;
+          } else if (i >= m.fStar) {
+            row.classList.add(`is-effective`);
+            if (statusEl) statusEl.textContent = `Efectivo`;
+          } else if (i === 5 && m.fStar === 6) {
+            row.classList.add(`is-effective`);
+            if (statusEl) statusEl.textContent = `Cola 6+`;
+          } else {
+            row.classList.add(`is-waste`);
+            if (statusEl) statusEl.textContent = `Sub-umbral`;
+          }
+        }
+        if (sliderEl) sliderEl.value = pct.toFixed(1);
+        if (numEl) {
+          if (appState.inputMode === `pct`) {
+            numEl.step = `0.5`;
+            numEl.max = `100`;
+            numEl.value = pct.toFixed(1);
+          } else {
+            numEl.step = Math.max(100, Math.round(m.universe / 100));
+            numEl.max = m.universe;
+            numEl.value = m.cohorts[i];
+          }
+        }
+        if (pctEl) pctEl.textContent = fmtPct(pct, 1);
+      }
+
+      // Financial Analysis Panel
+      setTxt(`fin-cpp`, fmtMoney(m.cpp));
+      setTxt(`fin-cprp`, fmtMoney(m.cprp));
+      setTxt(`fin-cperp`, fmtMoney(m.cperp));
+      setTxt(`fin-cperp-ratio`, ratioMult > 0 ? `${ratioMult.toFixed(1)}× mayor que el CPP nominal` : `Sin alcance efectivo`);
+
+      const maxCost = Math.max(m.cpp, m.cprp, m.cperp, 1);
+      const barCpp = document.getElementById(`bar-cpp`);
+      const barCprp = document.getElementById(`bar-cprp`);
+      const barCperp = document.getElementById(`bar-cperp`);
+      if (barCpp) barCpp.style.width = `${Math.max(2, (m.cpp / maxCost) * 100).toFixed(1)}%`;
+      if (barCprp) barCprp.style.width = `${Math.max(2, (m.cprp / maxCost) * 100).toFixed(1)}%`;
+      if (barCperp) barCperp.style.width = `${Math.max(2, (m.cperp / maxCost) * 100).toFixed(1)}%`;
+      setTxt(`val-bar-cpp`, fmtMoney(m.cpp));
+      setTxt(`val-bar-cprp`, fmtMoney(m.cprp));
+      setTxt(`val-bar-cperp`, fmtMoney(m.cperp));
+
+      const finNote = document.getElementById(`finance-waste-note`);
+      if (finNote) {
+        finNote.innerHTML = `<span>Presupuesto absorbido por impactos sub-umbral (1 a ${Math.max(0, m.fStar - 1)} contactos): <strong>${fmtMoney(m.wasteBudgetUsd)}</strong> (${fmtPct(m.wasteBudgetShare, 1)} de la pauta).</span>`;
+      }
+
+      // Render SVG Charts
+      renderHistogram(m);
+      renderWaterfall(m);
+
+      // Ostrow Calibration Matrix
+      const ost = computeOstrow();
+      const ostKeys = {
+        maturity: [-0.3, 0, 0.6],
+        loyalty: [-0.2, 0, 0.4],
+        share: [-0.3, 0, 0.4],
+        complexity: [-0.3, 0, 0.6],
+        novelty: [-0.2, 0, 0.4],
+        clutter: [-0.2, 0, 0.5],
+        attention: [-0.2, 0, 0.4]
+      };
+      Object.keys(ostKeys).forEach(function (k) {
+        const val = appState.ostrow[k];
+        const chip = document.getElementById(`ostrow-val-${k}`);
+        if (chip) chip.textContent = (val > 0 ? `+` : ``) + val.toFixed(1);
+        ostKeys[k].forEach(function (opt) {
+          const btn = document.getElementById(`ost-${k}-${opt}`);
+          if (btn) btn.classList.toggle(`is-active`, Math.abs(val - opt) < 0.01);
+        });
+      });
+      setTxt(`ostrow-sum-mkt`, (ost.mkt > 0 ? `+` : ``) + ost.mkt.toFixed(1));
+      setTxt(`ostrow-sum-msg`, (ost.msg > 0 ? `+` : ``) + ost.msg.toFixed(1));
+      setTxt(`ostrow-sum-med`, (ost.med > 0 ? `+` : ``) + ost.med.toFixed(1));
+      setTxt(`ostrow-continuous`, ost.continuous.toFixed(1));
+      setTxt(`ostrow-recommended`, ost.recommended);
+      const autoCheck = document.getElementById(`ostrow-autosync`);
+      if (autoCheck) autoCheck.checked = appState.ostrowAutoSync;
+
+      // Scenario Comparator
+      const btnCompD = document.getElementById(`comp-mode-disperso`);
+      const btnCompA = document.getElementById(`comp-mode-actual`);
+      if (btnCompD) btnCompD.classList.toggle(`is-active`, appState.comparatorMode === `disperso`);
+      if (btnCompA) btnCompA.classList.toggle(`is-active`, appState.comparatorMode === `actual`);
+
+      const sliderConc = document.getElementById(`slider-concentration`);
+      if (sliderConc) sliderConc.value = appState.concentration;
+      setTxt(`concentration-pct-label`, `${appState.concentration}%`);
+      setTxt(`comp-target-grps`, m.grps.toFixed(1));
+
+      const planACohorts = appState.comparatorMode === `actual`
+        ? appState.cohorts.slice()
+        : generateScenarioProfile(appState.universe, m.grps, appState.fStar, `disperso`, appState.concentration);
+      const planBCohorts = generateScenarioProfile(appState.universe, m.grps, appState.fStar, `concentrado`, appState.concentration);
+
+      const planA = computeMetrics(appState.universe, appState.budget, planACohorts, appState.fStar);
+      const planB = computeMetrics(appState.universe, appState.budget, planBCohorts, appState.fStar);
+      const labelA = appState.comparatorMode === `actual` ? `Mi Plan Actual` : `Plan Disperso`;
+      setTxt(`col-plan-a`, labelA);
+
+      setTxt(`cmp-a-reach`, `${fmtPct(planA.reachPct, 1)} (${fmtInt(planA.reachPeople)})`);
+      setTxt(`cmp-b-reach`, `${fmtPct(planB.reachPct, 1)} (${fmtInt(planB.reachPeople)})`);
+      setTxt(`cmp-a-freq`, `${planA.avgFreq.toFixed(2)}×`);
+      setTxt(`cmp-b-freq`, `${planB.avgFreq.toFixed(2)}×`);
+      setTxt(`cmp-a-eff`, `${fmtPct(planA.effPct, 1)} (${fmtInt(planA.effPeople)})`);
+      setTxt(`cmp-b-eff`, `${fmtPct(planB.effPct, 1)} (${fmtInt(planB.effPeople)})`);
+      setTxt(`cmp-a-waste`, `${fmtPct(planA.wastePct, 1)}`);
+      setTxt(`cmp-b-waste`, `${fmtPct(planB.wastePct, 1)}`);
+      setTxt(`cmp-a-eqr`, `${fmtPct(planA.eqr, 1)}`);
+      setTxt(`cmp-b-eqr`, `${fmtPct(planB.eqr, 1)}`);
+      setTxt(`cmp-a-cpp`, fmtMoney(planA.cpp));
+      setTxt(`cmp-b-cpp`, fmtMoney(planB.cpp));
+      setTxt(`cmp-a-cperp`, fmtMoney(planA.cperp));
+      setTxt(`cmp-b-cperp`, fmtMoney(planB.cperp));
+
+      function setDeltaPill(id, diff, suffix, positiveIsGood) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const sign = diff > 0 ? `+` : ``;
+        const isGood = positiveIsGood ? diff >= 0 : diff <= 0;
+        el.innerHTML = `<span class="delta-pill ${isGood ? `is-pos` : `is-neg`}">${sign}${diff.toFixed(1)}${suffix}</span>`;
+      }
+      setDeltaPill(`cmp-d-reach`, planB.reachPct - planA.reachPct, ` pp`, true);
+      setDeltaPill(`cmp-d-freq`, planB.avgFreq - planA.avgFreq, `×`, true);
+      setDeltaPill(`cmp-d-eff`, planB.effPct - planA.effPct, ` pp`, true);
+      setDeltaPill(`cmp-d-waste`, planB.wastePct - planA.wastePct, ` pp`, false);
+      setDeltaPill(`cmp-d-eqr`, planB.eqr - planA.eqr, ` pp`, true);
+      const cppDiffPct = planA.cpp > 0 ? ((planB.cpp - planA.cpp) / planA.cpp) * 100 : 0;
+      setDeltaPill(`cmp-d-cpp`, cppDiffPct, `%`, false);
+      const cperpDiffPct = planA.cperp > 0 ? ((planB.cperp - planA.cperp) / planA.cperp) * 100 : 0;
+      setDeltaPill(`cmp-d-cperp`, cperpDiffPct, `%`, false);
+
+      renderComparatorChart(planA, planB, labelA);
+    }
+
+    // =========================================================
+    // BOOTSTRAP & API SHIM LIFECYCLE
+    // =========================================================
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && Array.isArray(saved.cohorts) && saved.cohorts.length === 6) {
+            appState = Object.assign(appState, saved);
+          }
+        }
+      } catch (e) {
+        // Fallback silently to canonical Farris preset
+      }
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

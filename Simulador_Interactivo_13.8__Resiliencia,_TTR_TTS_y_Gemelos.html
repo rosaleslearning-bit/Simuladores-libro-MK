@@ -1,0 +1,3409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Sección 13.8 — Resiliencia, Gemelos Digitales y Gestión de Alertas Tempranas (SCEM &amp; TTR)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora: deep oceanic mineral-slate surfaces */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Type Scale (Dashboard / Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Aurora Style Effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --panel-gradient-alert: linear-gradient(180deg, #24181b 0%, #161114 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--warning) 13%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --sage-border: color-mix(in srgb, var(--tertiary) 35%, transparent);
+      --cyan-border: color-mix(in srgb, var(--primary) 35%, transparent);
+      --amber-border: color-mix(in srgb, var(--warning) 35%, transparent);
+      --error-border: color-mix(in srgb, var(--error) 40%, transparent);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .cockpit-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-lg);
+      align-items: end;
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+    }
+
+    .header-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+
+    .header-subtitle {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 68ch;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background-color: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background-color: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+    .btn:active {
+      background-color: var(--primary-container);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background-color: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+    }
+    .btn-danger {
+      border-color: var(--error-border);
+      color: var(--error);
+      background-color: var(--error-tint);
+    }
+    .btn-danger:hover {
+      background-color: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+    .btn-sage {
+      border-color: var(--sage-border);
+      color: var(--tertiary);
+      background-color: var(--sage-tint);
+    }
+    .btn-sage:hover {
+      background-color: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+    }
+
+    /* Inline Status Feedback */
+    .status-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      border: var(--hairline);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .status-banner.visible { display: flex; }
+    .status-banner.is-positive {
+      background-color: var(--sage-tint);
+      border-color: var(--sage-border);
+      color: var(--tertiary);
+    }
+    .status-banner.is-warning {
+      background-color: var(--amber-tint);
+      border-color: var(--amber-border);
+      color: var(--warning);
+    }
+    .status-banner.is-error {
+      background-color: var(--error-tint);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+
+    /* Aurora Panels & Cards */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .panel-alert {
+      background: var(--panel-gradient-alert);
+      border: 1px solid var(--error-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .well {
+      background-color: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    /* Headline KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .metric-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    .metric-value.is-positive { color: var(--tertiary); }
+    .metric-value.is-error { color: var(--error); }
+    .metric-value.is-primary { color: var(--primary); }
+    .metric-value.is-warning { color: var(--warning); }
+
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface-variant);
+    }
+    .metric-delta.is-positive { color: var(--tertiary); }
+    .metric-delta.is-error { color: var(--error); }
+    .metric-delta.is-warning { color: var(--warning); }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      width: fit-content;
+    }
+    .status-chip.is-positive {
+      background-color: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid var(--sage-border);
+    }
+    .status-chip.is-cyan {
+      background-color: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid var(--cyan-border);
+    }
+    .status-chip.is-warning {
+      background-color: var(--amber-tint);
+      color: var(--warning);
+      border: 1px solid var(--amber-border);
+    }
+    .status-chip.is-error {
+      background-color: var(--error-tint);
+      color: var(--error);
+      border: 1px solid var(--error-border);
+    }
+
+    /* Tooltips */
+    .tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .tooltip-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: var(--rounded-full);
+      border: var(--hairline-strong);
+      background-color: var(--background);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: help;
+      padding: 0;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tooltip-trigger:hover,
+    .tooltip-trigger:focus-visible {
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .tooltip-box {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 0;
+      width: 280px;
+      max-width: 80vw;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--surface-container-high);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      text-transform: none;
+      letter-spacing: normal;
+      font-weight: 400;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .tooltip-wrap:hover .tooltip-box,
+    .tooltip-wrap:focus-within .tooltip-box,
+    .tooltip-wrap.open .tooltip-box {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Modular Navigation Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-xs);
+      background-color: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+    }
+
+    .tab-btn {
+      flex: 1 1 200px;
+      min-height: 46px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      background-color: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--primary-container);
+      border-color: var(--cyan-border);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+    .tab-index {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+    }
+
+    .module-view {
+      display: none;
+      gap: var(--space-lg);
+    }
+    .module-view.active {
+      display: grid;
+      animation: fadeSlide var(--dur-short) var(--ease-out);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-desc {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+    }
+
+    /* Module 1: Simulation Layout */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .controls-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .preset-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background-color: var(--background);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .preset-btn:hover,
+    .preset-btn.active {
+      border-color: var(--primary);
+      color: var(--on-surface);
+      background-color: var(--primary-container);
+    }
+
+    .control-group {
+      background-color: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .control-label {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .control-inputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 104px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+    }
+
+    .num-input {
+      width: 100%;
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .num-input:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    /* Collapse / Resilience Banner */
+    .diagnosis-banner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded-lg);
+      border: var(--hairline);
+      background: var(--panel-gradient);
+    }
+    .diagnosis-banner.is-collapse {
+      background: var(--panel-gradient-alert);
+      border-color: var(--error-border);
+    }
+    .diagnosis-banner.is-resilient {
+      background: var(--panel-gradient);
+      border-color: var(--sage-border);
+    }
+    .diagnosis-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .diagnosis-banner.is-collapse .diagnosis-title { color: var(--error); }
+    .diagnosis-banner.is-resilient .diagnosis-title { color: var(--tertiary); }
+
+    .milestones-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    /* Charts Grid */
+    .charts-grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .chart-panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .chart-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .chart-box {
+      position: relative;
+      min-height: 250px;
+      height: 260px;
+      width: 100%;
+    }
+    .chart-box-tall {
+      position: relative;
+      min-height: 320px;
+      height: 340px;
+      width: 100%;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      background-color: var(--surface-container-low);
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background-color: var(--surface-container);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      text-align: right;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      z-index: 2;
+    }
+    thead th:first-child { text-align: left; }
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--on-surface);
+    }
+    tbody td:first-child {
+      text-align: left;
+      font-family: var(--font-body);
+    }
+    tbody tr:hover {
+      background-color: var(--surface-container);
+    }
+    .td-positive { color: var(--tertiary); }
+    .td-error { color: var(--error); }
+    .td-warning { color: var(--warning); }
+    .td-cyan { color: var(--primary); }
+
+    /* Module 2: SCEM */
+    .scem-progression {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .stage-card {
+      background-color: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .stage-card.is-highlighted {
+      border-color: var(--cyan-border);
+      background-color: var(--primary-container);
+    }
+    .stage-card ul {
+      margin: var(--space-xs) 0 0 0;
+      padding-left: 1.15rem;
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+    .stage-card.is-highlighted ul { color: var(--on-primary-container); }
+
+    .scem-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .probes-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .probe-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .probe-card.is-selected {
+      border-color: var(--primary);
+    }
+    .probe-card.is-alarm {
+      background: var(--panel-gradient-alert);
+      border-color: var(--error-border);
+    }
+
+    .probe-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .band-bar {
+      position: relative;
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background-color: var(--background);
+      border: var(--hairline);
+      overflow: hidden;
+    }
+    .band-safe-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background-color: var(--sage-tint);
+      border-left: 1px solid var(--tertiary);
+      border-right: 1px solid var(--tertiary);
+    }
+    .band-marker {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 4px;
+      border-radius: var(--rounded-full);
+      background-color: var(--primary);
+      transform: translateX(-50%);
+    }
+    .probe-card.is-alarm .band-marker {
+      background-color: var(--error);
+    }
+
+    .alarm-log {
+      display: grid;
+      gap: var(--space-xs);
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .log-entry {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      background-color: var(--background);
+      border: var(--hairline);
+      font-size: 0.8125rem;
+    }
+    .log-entry.is-alarm {
+      border-color: var(--error-border);
+      background-color: var(--error-tint);
+    }
+
+    /* Module 3: P&L & Ripple Effect */
+    .pnl-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .recovery-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Module 4: FANCESA & 7-Step Roadmap */
+    .kilns-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kiln-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .kiln-card:hover,
+    .kiln-card.active {
+      border-color: var(--primary);
+    }
+    .kiln-card.is-optimal {
+      border-color: var(--sage-border);
+    }
+
+    .fancesa-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .roadmap-steps {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .step-node {
+      background-color: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      cursor: pointer;
+      min-height: 112px;
+      text-align: left;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-node:hover {
+      border-color: var(--outline);
+      background-color: var(--surface-container);
+    }
+    .step-node.active {
+      border-color: var(--primary);
+      background-color: var(--primary-container);
+    }
+    .step-node.is-gate {
+      border-color: var(--amber-border);
+      background-color: var(--amber-tint);
+    }
+    .step-node.is-gate.active {
+      border-color: var(--warning);
+    }
+    .step-node.is-locked {
+      opacity: 0.6;
+    }
+    .step-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .step-node.is-gate .step-num {
+      color: var(--warning);
+    }
+    .step-title {
+      font-family: var(--font-headline);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+
+    .roadmap-detail {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .source-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Container Queries for Adaptive Components */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 540px) {
+      .charts-grid-2x2 { grid-template-columns: 1fr; }
+      .recovery-cards { grid-template-columns: 1fr; }
+    }
+
+    /* Responsive Page Breakpoints */
+    @media (max-width: 1024px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sim-layout { grid-template-columns: 1fr; }
+      .scem-grid { grid-template-columns: 1fr; }
+      .pnl-grid { grid-template-columns: 1fr; }
+      .fancesa-split { grid-template-columns: 1fr; }
+      .roadmap-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .roadmap-detail { grid-template-columns: 1fr; }
+      .kilns-grid { grid-template-columns: 1fr; }
+      .scem-progression { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-md); gap: var(--space-md); }
+      .cockpit-header { grid-template-columns: 1fr; }
+      .header-actions { justify-content: flex-start; }
+      .kpi-strip { grid-template-columns: 1fr; }
+      .charts-grid-2x2 { grid-template-columns: 1fr; }
+      .roadmap-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .diagnosis-banner { grid-template-columns: 1fr; }
+      .preset-row { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- HEADER -->
+    <header class="cockpit-header">
+      <div>
+        <p class="data-label">Sección 13.8 · Torre de Control Ciberfísica</p>
+        <h1 class="header-title">Resiliencia, Gemelos Digitales y Gestión de Alertas Tempranas</h1>
+        <p class="header-subtitle">
+          Plataforma analítica integrada para simular la brecha temporal <span style="font-family: var(--font-label);">TTR vs. TTS</span>, calibrar sondas sensoriales SCEM (±10%), cuantificar el Efecto Onda financiero y evaluar la confiabilidad de hornos en FANCESA.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" onclick="exportCSV()">
+          Exportar CSV
+        </button>
+        <button type="button" class="btn" onclick="exportSummaryTXT()">
+          Exportar Reporte
+        </button>
+        <button type="button" class="btn" id="btn-reset-all" onclick="handleResetAll(this)">
+          Restablecer
+        </button>
+      </div>
+    </header>
+
+    <!-- INLINE STATUS BANNER -->
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+      <span id="status-banner-text"></span>
+      <button type="button" class="btn btn-sm" onclick="dismissBanner()">Cerrar</button>
+    </div>
+
+    <!-- HEADLINE TELEMETRY STRIP -->
+    <section aria-label="Indicadores clave de resiliencia en tiempo real" class="kpi-strip">
+      <article class="metric-card">
+        <div class="metric-header">
+          <h2 class="data-label">Supervivencia TTS vs. TTR</h2>
+          <div class="tooltip-wrap">
+            <button type="button" class="tooltip-trigger" aria-label="Explicación de TTS y TTR" onclick="toggleTooltip(this)">?</button>
+            <div class="tooltip-box" role="tooltip">
+              <strong>Time-to-Survive (TTS)</strong> = Inventario de reserva / Demanda diaria. Representa los días máximos de operación autónoma. Si <strong>TTS &lt; TTR</strong> (Time-to-Recovery), el sistema colapsa por quiebre de stock antes de la restauración del proveedor (Simchi-Levi et al., 2015).
+            </div>
+          </div>
+        </div>
+        <div class="metric-value" id="kpi-tts-val">15.0 d / 40 d</div>
+        <div id="kpi-tts-chip" class="status-chip is-error">COLAPSO: TTS &lt; TTR (−25 d)</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-header">
+          <h2 class="data-label">Nivel de Servicio (CSL)</h2>
+          <div class="tooltip-wrap">
+            <button type="button" class="tooltip-trigger" aria-label="Explicación de CSL" onclick="toggleTooltip(this)">?</button>
+            <div class="tooltip-box" role="tooltip">
+              <strong>Cycle Service Level Acumulado (CSL %)</strong> = Ventas efectivas acumuladas / Demanda total acumulada durante el horizonte TTR. Contrasta la Estrategia A (Pasiva) frente a la Estrategia B (Proactiva con Gemelo Digital DSCT).
+            </div>
+          </div>
+        </div>
+        <div class="metric-value is-primary" id="kpi-csl-val">82.5%</div>
+        <div class="metric-delta is-positive" id="kpi-csl-delta">+45.0 pp vs. Pasiva (37.5%)</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-header">
+          <h2 class="data-label">Beneficio Rescatado DSCT</h2>
+          <div class="tooltip-wrap">
+            <button type="button" class="tooltip-trigger" aria-label="Explicación del Beneficio Rescatado" onclick="toggleTooltip(this)">?</button>
+            <div class="tooltip-box" role="tooltip">
+              <strong>Beneficio Financiero Rescatado</strong> = Margen Neto Final (Estrategia B Proactiva) − Margen Neto Final (Estrategia A Pasiva). Con 18,000 Ton de contingencia a $30/Ton de margen menos $8/Ton de flete extra, se rescatan +$396,000 USD netos.
+            </div>
+          </div>
+        </div>
+        <div class="metric-value is-positive" id="kpi-rescue-val">+$396,000</div>
+        <div class="metric-delta" id="kpi-rescue-sub">Margen Neto B: $846,000 USD</div>
+      </article>
+
+      <article class="metric-card">
+        <div class="metric-header">
+          <h2 class="data-label">Perfil PL &amp; Sondas SCEM</h2>
+          <div class="tooltip-wrap">
+            <button type="button" class="tooltip-trigger" aria-label="Explicación de Profile Length y Sondas SCEM" onclick="toggleTooltip(this)">?</button>
+            <div class="tooltip-box" role="tooltip">
+              <strong>Profile Length (PL)</strong> (Han et al., 2020) mide el tiempo total desde la disrupción hasta recuperar el desempeño normal (TTR + estabilización = 55 días base). Las sondas SCEM monitorean desviaciones fuera de la banda de tolerancia ±10%.
+            </div>
+          </div>
+        </div>
+        <div class="metric-value" id="kpi-pl-val">55 días</div>
+        <div id="kpi-scem-chip" class="status-chip is-positive">SCEM: 4/4 Sondas en Banda ±10%</div>
+      </article>
+    </section>
+
+    <!-- MODULAR NAVIGATION TABS -->
+    <nav class="tab-bar" role="tablist" aria-label="Módulos de la Sección 13.8">
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-1" aria-selected="true" aria-controls="panel-1" onclick="switchTab(1)">
+        <span class="tab-index">01</span>
+        <span>Simulación TTR vs. TTS</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-2" aria-selected="false" aria-controls="panel-2" onclick="switchTab(2)">
+        <span class="tab-index">02</span>
+        <span>Torre SCEM (Peter Styles)</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-3" aria-selected="false" aria-controls="panel-3" onclick="switchTab(3)">
+        <span class="tab-index">03</span>
+        <span>P&amp;L y Efecto Onda</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-4" aria-selected="false" aria-controls="panel-4" onclick="switchTab(4)">
+        <span class="tab-index">04</span>
+        <span>DSCT y Hornos FANCESA</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 1: TEMPORAL DISRUPTION SIMULATION (TTR vs. TTS) -->
+    <!-- ===================================================================== -->
+    <section id="panel-1" class="module-view active" role="tabpanel" aria-labelledby="tab-btn-1">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Simulación Temporal de Disrupción: TTR vs. TTS</h2>
+          <p class="section-desc">
+            Contrasta la evolución diaria entre la <strong>Estrategia A (Pasiva)</strong> y la <strong>Estrategia B (Proactiva DSCT con Dual-Sourcing)</strong>. Ajusta demanda, reservas, horizonte de recuperación y economía de contingencia.
+          </p>
+        </div>
+      </div>
+
+      <div class="sim-layout">
+        <!-- LEFT PANEL: INTERACTIVE PARAMETERS -->
+        <aside class="panel controls-stack" aria-label="Parámetros de simulación">
+          <div>
+            <p class="data-label">Escenarios Predefinidos</p>
+            <div class="preset-row" style="margin-top: var(--space-sm);">
+              <button type="button" class="preset-btn active" id="preset-base" onclick="applyPreset('base')">
+                Base 13.8 (TTS 15 / TTR 40)
+              </button>
+              <button type="button" class="preset-btn" id="preset-early" onclick="applyPreset('early')">
+                Alerta Temprana (Día 3)
+              </button>
+              <button type="button" class="preset-btn" id="preset-buffer" onclick="applyPreset('buffer')">
+                Reserva Alta (TTS &gt; TTR)
+              </button>
+              <button type="button" class="preset-btn" id="preset-crisis" onclick="applyPreset('crisis')">
+                Crisis Severa (TTR 60d)
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-demanda">Demanda diaria (Ton/día)</label>
+              <span class="data-label">D</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-demanda" min="200" max="3000" step="50" value="1000" aria-label="Deslizador demanda diaria" oninput="onSliderDemanda(this.value)">
+              <input type="number" id="num-demanda" class="num-input" min="200" max="3000" step="50" value="1000" oninput="onNumberDemanda(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-inventario">Inventario inicial de reserva (Ton)</label>
+              <span class="data-label">I₀</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-inventario" min="0" max="60000" step="500" value="15000" aria-label="Deslizador inventario inicial" oninput="onSliderInventario(this.value)">
+              <input type="number" id="num-inventario" class="num-input" min="0" max="60000" step="500" value="15000" oninput="onNumberInventario(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-ttr">Tiempo de recuperación TTR (días)</label>
+              <span class="data-label">TTR</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-ttr" min="5" max="90" step="1" value="40" aria-label="Deslizador TTR" oninput="onSliderTtr(this.value)">
+              <input type="number" id="num-ttr" class="num-input" min="5" max="90" step="1" value="40" oninput="onNumberTtr(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-activacion">Día activación dual-sourcing</label>
+              <span class="data-label">t_act</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-activacion" min="0" max="60" step="1" value="10" aria-label="Deslizador día activación" oninput="onSliderActivacion(this.value)">
+              <input type="number" id="num-activacion" class="num-input" min="0" max="60" step="1" value="10" oninput="onNumberActivacion(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-capacidad">Capacidad diaria contingencia (Ton/día)</label>
+              <span class="data-label">C_cont</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-capacidad" min="0" max="2500" step="50" value="600" aria-label="Deslizador capacidad contingencia" oninput="onSliderCapacidad(this.value)">
+              <input type="number" id="num-capacidad" class="num-input" min="0" max="2500" step="50" value="600" oninput="onNumberCapacidad(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-flete">Sobrecosto flete contingencia ($/Ton)</label>
+              <span class="data-label">ΔFlete</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-flete" min="0" max="40" step="0.5" value="8" aria-label="Deslizador sobrecosto flete" oninput="onSliderFlete(this.value)">
+              <input type="number" id="num-flete" class="num-input" min="0" max="40" step="0.5" value="8" oninput="onNumberFlete(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-precio">Precio de venta ($/Ton)</label>
+              <span class="data-label">P</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-precio" min="30" max="300" step="5" value="100" aria-label="Deslizador precio de venta" oninput="onSliderPrecio(this.value)">
+              <input type="number" id="num-precio" class="num-input" min="30" max="300" step="5" value="100" oninput="onNumberPrecio(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="num-margen">Margen de contribución ($/Ton)</label>
+              <span class="data-label">MC</span>
+            </div>
+            <div class="control-inputs">
+              <input type="range" id="range-margen" min="5" max="150" step="1" value="30" aria-label="Deslizador margen de contribución" oninput="onSliderMargen(this.value)">
+              <input type="number" id="num-margen" class="num-input" min="5" max="150" step="1" value="30" oninput="onNumberMargen(this.value)">
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT PANEL: DIAGNOSIS + 4 TIME SERIES CHARTS + TABLE -->
+        <div class="card-wrapper" style="display: grid; gap: var(--space-lg);">
+          <div id="diagnosis-banner" class="diagnosis-banner is-collapse">
+            <div>
+              <h3 class="diagnosis-title" id="diagnosis-title">Alarma de Colapso Operativo: TTS (15.0 d) &lt; TTR (40 d)</h3>
+              <p style="margin: 0; color: var(--on-surface-variant);" id="diagnosis-desc">
+                La reserva inicial se agota 25.0 días antes de la recuperación del suministro primario. Sin activación proactiva DSCT, las ventas caen a cero desde el Día 16.
+              </p>
+              <div class="milestones-strip" id="milestones-strip"></div>
+            </div>
+            <div style="text-align: right;">
+              <p class="data-label">Margen Rescatado</p>
+              <div class="metric-value is-positive" id="banner-rescue-val">+$396,000</div>
+              <p class="metric-delta" id="banner-cont-days">30 días efectivos DSCT</p>
+            </div>
+          </div>
+
+          <div class="charts-grid-2x2">
+            <div class="chart-panel">
+              <div class="chart-title-row">
+                <h3 class="chart-title">Inventario Restante en Bodega (Ton)</h3>
+                <span class="data-label">Stock vs. Tiempo</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-inventory"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-title-row">
+                <h3 class="chart-title">Ventas Efectivas Diarias (Ton/día)</h3>
+                <span class="data-label">Despacho Efectivo</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-sales"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-title-row">
+                <h3 class="chart-title">Ventas Perdidas — Lost Sales (Ton/día)</h3>
+                <span class="data-label">Demanda Insatisfecha</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-lost"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-panel">
+              <div class="chart-title-row">
+                <h3 class="chart-title">Nivel de Servicio Acumulado — CSL (%)</h3>
+                <span class="data-label">Desempeño Acumulado</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-csl"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="section-head" style="margin-bottom: var(--space-md);">
+              <div>
+                <h3 class="chart-title">Bitácora Diaria de Simulación (Día 1 a Día <span id="table-horizon-label">40</span>)</h3>
+                <p class="data-label" style="margin-top: var(--space-xs);">Comparativo Estrategia A (Pasiva) vs. Estrategia B (Proactiva DSCT)</p>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="toggleDailyTable()" id="btn-toggle-table">Ocultar Tabla</button>
+            </div>
+            <div class="table-wrap" id="daily-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Día</th>
+                    <th>Inv. Pasiva (T)</th>
+                    <th>Inv. DSCT (T)</th>
+                    <th>Arribo Cont. (T)</th>
+                    <th>Ventas A (T)</th>
+                    <th>Ventas B (T)</th>
+                    <th>Lost A (T)</th>
+                    <th>Lost B (T)</th>
+                    <th>CSL A (%)</th>
+                    <th>CSL B (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="daily-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 2: SCEM CONTROL TOWER & PETER STYLES METAPHOR -->
+    <!-- ===================================================================== -->
+    <section id="panel-2" class="module-view" role="tabpanel" aria-labelledby="tab-btn-2">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Torre de Control SCEM &amp; Metáfora de Peter Styles</h2>
+          <p class="section-desc">
+            «El sistema SCEM debe actuar como un monitor de terapia intensiva en un hospital» (Peter Styles, en Martin Christopher). Sondas sensoriales en puntos críticos miden el avance <em>plan-vs-real</em> dentro de una banda de tolerancia de <strong>±10%</strong>.
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn" id="btn-audio-toggle" onclick="toggleAudioAlarm()">
+            Alarma Audible: Silenciada
+          </button>
+          <button type="button" class="btn btn-sage" onclick="pulseScemSimulation()">
+            Simular Pulso Telemetría
+          </button>
+          <button type="button" class="btn btn-danger" onclick="injectScemAnomaly()">
+            Inyectar Anomalía Crítica
+          </button>
+          <button type="button" class="btn" onclick="resetScemProbes()">
+            Normalizar Sondas
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-STAGE SCEM MATURITY (Figure 9.2 / 11.2 Martin Christopher) -->
+      <div class="scem-progression">
+        <article class="stage-card">
+          <span class="data-label">Nivel 1 · Visibilidad Estática</span>
+          <h3 class="chart-title">Reporte Reactivo Post-Evento</h3>
+          <ul>
+            <li>¿Dónde se encuentra la carga actualmente?</li>
+            <li>¿Qué salió mal después del retraso?</li>
+          </ul>
+        </article>
+        <article class="stage-card">
+          <span class="data-label">Nivel 2 · Visibilidad Dinámica</span>
+          <h3 class="chart-title">Seguimiento en Tiempo Real</h3>
+          <ul>
+            <li>Información operativa en vivo entre nodos</li>
+            <li>Capacidad de re-planificación manual</li>
+          </ul>
+        </article>
+        <article class="stage-card is-highlighted">
+          <span class="data-label">Nivel 3 · SCEM Inteligente</span>
+          <h3 class="chart-title">Agentes con Reglas de Decisión</h3>
+          <ul>
+            <li><strong>Anticipar · Analizar · Resolver · Colaborar</strong></li>
+            <li>Sondas con límites ±10% y acción preventiva</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="scem-grid">
+        <!-- PROBES INTERACTIVE MONITOR -->
+        <div class="probes-list" id="probes-list"></div>
+
+        <!-- LIVE ECG / CONTROL CHART & ALERT LOG -->
+        <div style="display: grid; gap: var(--space-lg);">
+          <div class="panel">
+            <div class="chart-title-row" style="margin-bottom: var(--space-sm);">
+              <div>
+                <p class="data-label">Monitor de Terapia Intensiva · Sonda Activa</p>
+                <h3 class="chart-title" id="scem-chart-title">Sonda 01 — Inventario en Bodega (Banda ±10%)</h3>
+              </div>
+              <span class="status-chip is-positive" id="scem-active-status">En Tolerancia</span>
+            </div>
+            <div class="chart-box-tall">
+              <canvas id="chart-scem-probe"></canvas>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-top: var(--space-md);">
+              <span class="data-label" id="scem-band-limits">LCL (−10%): 13,500 · Nominal: 15,000 · UCL (+10%): 16,500</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="syncScemToSimulator()">
+                Aplicar Alerta Temprana (Día 3) al Simulador TTR
+              </button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="chart-title-row" style="margin-bottom: var(--space-sm);">
+              <h3 class="chart-title">Bitácora de Alertas Tempranas SCEM</h3>
+              <span class="data-label" id="scem-alert-count">0 alertas activas</span>
+            </div>
+            <div class="alarm-log" id="scem-alarm-log"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 3: FINANCIAL IMPACT & RIPPLE EFFECT -->
+    <!-- ===================================================================== -->
+    <section id="panel-3" class="module-view" role="tabpanel" aria-labelledby="tab-btn-3">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Tablero de Impacto Financiero y Efecto Onda (Ripple Effect)</h2>
+          <p class="section-desc">
+            Cuantificación económica de la propagación disruptiva (Ivanov et al., 2014; Dolgui et al., 2018): cascada P&amp;L de contingencia y métricas dinámicas de recuperación de Han et al. (2020) y Sheffi (2005).
+          </p>
+        </div>
+      </div>
+
+      <!-- FINANCIAL SUMMARY STRIP -->
+      <div class="kpi-strip">
+        <article class="metric-card">
+          <p class="data-label">Facturación Bruta (DSCT)</p>
+          <div class="metric-value is-primary" id="pnl-rev-b">$3,300,000</div>
+          <div class="metric-delta" id="pnl-rev-a">Pasiva: $1,500,000 (+$1,800,000)</div>
+        </article>
+        <article class="metric-card">
+          <p class="data-label">Lost Sales Evitadas ($)</p>
+          <div class="metric-value is-warning" id="pnl-lost-b">$700,000</div>
+          <div class="metric-delta is-positive" id="pnl-lost-a">Pasiva: $2,500,000 (Ahorro $1,800,000)</div>
+        </article>
+        <article class="metric-card">
+          <p class="data-label">Sobrecosto Fletes Contingencia</p>
+          <div class="metric-value is-error" id="pnl-freight-b">−$144,000</div>
+          <div class="metric-delta" id="pnl-freight-tons">18,000 Ton × $8.00/Ton</div>
+        </article>
+        <article class="metric-card">
+          <p class="data-label">Margen Neto Final (DSCT)</p>
+          <div class="metric-value is-positive" id="pnl-margin-b">$846,000</div>
+          <div class="metric-delta is-positive" id="pnl-margin-rescue">Rescate Neto: +$396,000 vs. Pasiva</div>
+        </article>
+      </div>
+
+      <div class="pnl-grid">
+        <!-- WATERFALL P&L CHART -->
+        <div class="panel">
+          <div class="chart-title-row" style="margin-bottom: var(--space-sm);">
+            <div>
+              <h3 class="chart-title">Cascada P&amp;L de Contingencia (USD)</h3>
+              <p class="data-label" style="margin-top: var(--space-xs);">Puente desde Margen Pasivo (A) hacia Margen Proactivo DSCT (B)</p>
+            </div>
+            <span class="status-chip is-positive" id="waterfall-badge">+$396,000 USD</span>
+          </div>
+          <div class="chart-box-tall">
+            <canvas id="chart-waterfall"></canvas>
+          </div>
+        </div>
+
+        <!-- P&L COMPARISON TABLE + RECOVERY METRICS -->
+        <div style="display: grid; gap: var(--space-lg);">
+          <div class="panel">
+            <h3 class="chart-title" style="margin-bottom: var(--space-md);">Estado de Resultados Comparativo (Horizonte TTR)</h3>
+            <div class="table-wrap" style="max-height: none;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Concepto P&amp;L</th>
+                    <th>Estrategia A (Pasiva)</th>
+                    <th>Estrategia B (DSCT)</th>
+                    <th>Diferencia (B − A)</th>
+                  </tr>
+                </thead>
+                <tbody id="pnl-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="recovery-cards">
+            <article class="metric-card">
+              <div class="metric-header">
+                <h3 class="data-label">Profile Length (PL)</h3>
+                <div class="tooltip-wrap">
+                  <button type="button" class="tooltip-trigger" aria-label="Fórmula Profile Length" onclick="toggleTooltip(this)">?</button>
+                  <div class="tooltip-box" role="tooltip">
+                    <strong>Longitud del Perfil de Disrupción (PL)</strong>: tiempo total entre el inicio del evento disruptivo y la restauración al 100% del régimen operativo normal. Combina TTR más fase de estabilización y reposición de inventarios (Han et al., 2020).
+                  </div>
+                </div>
+              </div>
+              <div class="metric-value" id="rec-pl-val">55 días</div>
+              <div class="metric-delta" id="rec-pl-sub">40 d TTR + 15 d estabilización</div>
+            </article>
+
+            <article class="metric-card">
+              <div class="metric-header">
+                <h3 class="data-label">Recovery Rate (RR)</h3>
+                <div class="tooltip-wrap">
+                  <button type="button" class="tooltip-trigger" aria-label="Fórmula Recovery Rate" onclick="toggleTooltip(this)">?</button>
+                  <div class="tooltip-box" role="tooltip">
+                    <strong>Tasa de Recuperación Operativa (RR %/día)</strong>: pendiente de restablecimiento hacia el 100% de desempeño normal durante la ventana post-TTR. El DSCT sostiene un piso operativo del 60.0%, suavizando el retorno (2.67 %/día vs. 6.67 %/día de rebote abrupto).
+                  </div>
+                </div>
+              </div>
+              <div class="metric-value is-primary" id="rec-rr-val">2.67 %/día</div>
+              <div class="metric-delta is-positive" id="rec-rr-sub">Piso sostenido DSCT: 60.0%</div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIPPLE EFFECT 8-PHASE CURVE + EMPIRICAL BENCHMARK -->
+      <div class="panel">
+        <div class="section-head" style="margin-bottom: var(--space-md);">
+          <div>
+            <h3 class="chart-title">Curva Dinámica de Perfil de Disrupción (8 Fases de Sheffi · Día 0 a Día <span id="ripple-pl-label">55</span>)</h3>
+            <p class="data-label" style="margin-top: var(--space-xs);">Comparación Efecto Onda (baja frecuencia / alto impacto) vs. amortiguamiento por Gemelo Digital</p>
+          </div>
+          <span class="status-chip is-warning">Referencia Empírica Hendricks &amp; Singhal: −107% Ingreso Operativo · −33% a −40% Retorno Bursátil</span>
+        </div>
+        <div class="chart-box-tall">
+          <canvas id="chart-ripple"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 4: DSCT & FANCESA KILN RELIABILITY -->
+    <!-- ===================================================================== -->
+    <section id="panel-4" class="module-view" role="tabpanel" aria-labelledby="tab-btn-4">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Gemelo Digital de la Cadena (DSCT) y Confiabilidad de Hornos FANCESA</h2>
+          <p class="section-desc">
+            Basado en la investigación doctoral del <strong>Dr. José Luis Rosales Barrero (CEPI / USFX, FANCESA, Bolivia)</strong>: transformación de la estructura de costos cementera mediante simulación híbrida (AnyLogic, Vensim, R/Simmer, Python <em>scikit-learn</em>) y priorización de líneas energéticamente eficientes.
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-primary" id="btn-dsct-opt" onclick="toggleFancesaDsct()">
+            Modo DSCT Predictivo: Activo
+          </button>
+        </div>
+      </div>
+
+      <!-- FANCESA KILN INTERACTIVE CARDS -->
+      <div class="kilns-grid" id="kilns-grid"></div>
+
+      <div class="fancesa-split">
+        <div class="panel">
+          <div class="chart-title-row" style="margin-bottom: var(--space-sm);">
+            <div>
+              <h3 class="chart-title">Comparador de Pérdidas por Ineficiencia y Paradas ($ USD)</h3>
+              <p class="data-label" style="margin-top: var(--space-xs);">Línea Base FANCESA vs. Reducción Proyectada por DSCT Predictivo</p>
+            </div>
+            <span class="status-chip is-positive" id="fancesa-savings-chip">Exposición Base: $235,000 USD</span>
+          </div>
+          <div class="chart-box-tall">
+            <canvas id="chart-fancesa-kilns"></canvas>
+          </div>
+        </div>
+
+        <div class="panel" id="kiln-detail-panel">
+          <p class="data-label">Ficha Técnica de Línea Seleccionada</p>
+          <h3 class="section-title" id="kiln-detail-name" style="margin-top: var(--space-xs);">Horno W3 — FLS Danés (2,100 T/día)</h3>
+          <p id="kiln-detail-desc" style="color: var(--on-surface-variant); margin: var(--space-sm) 0 var(--space-md) 0;"></p>
+          <div class="well" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md);" id="kiln-detail-metrics"></div>
+          <div class="well" style="margin-top: var(--space-md);">
+            <p class="data-label">Ecosistema Tecnológico de Planta (Tesis Dr. Rosales Barrero)</p>
+            <p style="margin: var(--space-xs) 0 0 0; font-size: 0.875rem; color: var(--on-surface-variant);">
+              4 molinos de cemento (W1, W2, W3 y Kawasaki), 2 líneas automatizadas de ensacado Haver &amp; Boecker (2,400 y 2,000 bolsas/h), silos de 20 a 120 Tm y canteras con vida útil de 70 años.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-STEP CYBER-PHYSICAL TRANSFORMATION ROADMAP -->
+      <div class="panel">
+        <div class="section-head" style="margin-bottom: var(--space-md);">
+          <div>
+            <h3 class="chart-title">Hoja de Ruta de 7 Pasos de Transformación Ciberfísica</h3>
+            <p class="data-label" style="margin-top: var(--space-xs);">
+              Selecciona cada etapa para inspeccionar requisitos. El Paso 4 constituye el Punto de Control Crítico obligatorio previo a IA y Gemelos Digitales.
+            </p>
+          </div>
+          <span class="status-chip is-cyan" id="roadmap-maturity-chip">Madurez Ciberfísica: 57% (4/7 Pasos)</span>
+        </div>
+
+        <div class="roadmap-steps" id="roadmap-steps"></div>
+
+        <div class="roadmap-detail" style="margin-top: var(--space-lg);">
+          <div class="well" id="roadmap-detail-box">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap;">
+              <span class="data-label" id="rm-step-tag">Paso 4 · Punto de Control Crítico</span>
+              <button type="button" class="btn btn-sm btn-sage" id="rm-toggle-done" onclick="toggleRoadmapStepDone()">
+                Marcar como Validado
+              </button>
+            </div>
+            <h4 class="section-title" id="rm-step-title" style="margin-top: var(--space-sm);">Auditoría y Calidad de Datos</h4>
+            <p id="rm-step-desc" style="color: var(--on-surface-variant); margin: var(--space-sm) 0;"></p>
+            <div id="rm-gate-warning" class="status-banner is-warning" style="margin-top: var(--space-sm);"></div>
+          </div>
+
+          <div class="well">
+            <p class="data-label">Entregables y Herramientas del Paso</p>
+            <ul id="rm-step-tools" style="margin: var(--space-sm) 0 0 0; padding-left: 1.2rem; color: var(--on-surface); font-size: 0.875rem; display: grid; gap: var(--space-xs);"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCE ATTRIBUTION FOOTER -->
+    <footer class="source-footer">
+      <span>
+        Fuentes analíticas: Martin Christopher (<em>Logistics &amp; Supply Chain Management</em>, SCEM y Peter Styles); Ivanov &amp; Dolgui (2020, 2021) y Han et al. (2020) (<em>Ripple Effect, Profile Length &amp; TTR/TTS</em>); Sheffi (2005); Art Koch (<em>Exactitud de Inventarios</em>); Tesis Doctoral Dr. José Luis Rosales Barrero (CEPI / USFX, FANCESA).
+      </span>
+      <span style="font-family: var(--font-label);">SECCIÓN 13.8 · MODO AURORA CIBERFÍSICO</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       STATE & CONSTANTS
+       ========================================================================= */
+    const DEFAULT_PARAMS = {
+      demanda: 1000,
+      inventario: 15000,
+      ttr: 40,
+      diaActivacion: 10,
+      capContingencia: 600,
+      sobrecostoFlete: 8,
+      precioVenta: 100,
+      margenContrib: 30
+    };
+
+    const PROBES_META = [
+      {
+        id: `inv`,
+        code: `SONDA-01`,
+        name: `Nivel de Inventario en Silos / Bodega`,
+        unit: `Ton`,
+        nominal: 15000,
+        min: 6000,
+        max: 20000,
+        step: 250,
+        desc: `Monitoreo volumétrico en tiempo real de reserva de seguridad en silos.`
+      },
+      {
+        id: `descarga`,
+        code: `SONDA-02`,
+        name: `Velocidad de Descarga y Despacho`,
+        unit: `Ton/d`,
+        nominal: 1000,
+        min: 300,
+        max: 1400,
+        step: 25,
+        desc: `Flujo diario en líneas automatizadas de ensacado y carga a granel.`
+      },
+      {
+        id: `estabilidad`,
+        code: `SONDA-03`,
+        name: `Confiabilidad Operativa (Libre de Fallas)`,
+        unit: `%`,
+        nominal: 90,
+        min: 50,
+        max: 100,
+        step: 1,
+        desc: `Disponibilidad efectiva libre de fallas operativas críticas en molinos y hornos.`
+      },
+      {
+        id: `ciclo`,
+        code: `SONDA-04`,
+        name: `Tiempo de Ciclo Logístico (Plan-to-Actual)`,
+        unit: `h`,
+        nominal: 24,
+        min: 16,
+        max: 38,
+        step: 0.5,
+        desc: `Duración estándar de ciclo de reposición y tránsito primario.`
+      }
+    ];
+
+    const KILNS_DATA = [
+      {
+        id: `w1`,
+        name: `Horno W1 (Polysius)`,
+        capacity: 950,
+        lossBase: 125000,
+        lossDsct: 72000,
+        reliability: 84.5,
+        energyTier: `Consumo térmico elevado (Vía seca tradicional)`,
+        summary: `Línea más antigua de la planta con mayor exposición a paradas no programadas por estrés refractario y mecánico. Registra una pérdida base de $125k USD por ineficiencia y fallas.`,
+        roleDsct: `El Gemelo Digital aplica mantenimiento predictivo mediante redes neuronales (ANN) y transfiere picos de carga hacia el Horno W3 cuando los costos marginales superan el umbral.`
+      },
+      {
+        id: `w2`,
+        name: `Horno W2 (Kawasaki)`,
+        capacity: 1250,
+        lossBase: 85000,
+        lossDsct: 48000,
+        reliability: 89.2,
+        energyTier: `Eficiencia térmica intermedia con precalcinador`,
+        summary: `Línea intermedia con sensibilidad a variabilidad de crudo y desbalances en molienda. Presenta una pérdida base de $85k USD por desviaciones de ciclo y paradas correctivas.`,
+        roleDsct: `Sincronización dinámica con los molinos W1–W3 y Kawasaki mediante simulación de eventos discretos en R/Simmer y AnyLogic para suavizar transiciones.`
+      },
+      {
+        id: `w3`,
+        name: `Horno W3 (FLS Danés)`,
+        capacity: 2100,
+        lossBase: 25000,
+        lossDsct: 11000,
+        reliability: 96.8,
+        energyTier: `Alta eficiencia energética (FLSmidth 2,100 T/día)`,
+        summary: `Unidad insignia FLS danesa de 2,100 T/día de capacidad nominal. Exhibe la mayor estabilidad térmica y menor exposición a fallas ($25k USD base).`,
+        roleDsct: `Ancla de optimización en el DSCT de FANCESA: la tesis doctoral demuestra que priorizar líneas altamente eficientes reduce el costo unitario y blinda la resiliencia global.`
+      }
+    ];
+
+    const ROADMAP_STEPS = [
+      {
+        step: 1,
+        isGate: false,
+        title: `Mapeo de Red y Sondas SCEM`,
+        desc: `Definición de nodos críticos (canteras, hornos, molinos, silos, centros de distribución) y establecimiento de puntos de medición plan-vs-actual con tolerancias ±10%.`,
+        tools: [`Mapeo SCOR end-to-end`, `Identificación de proveedores cuello de botella (TTR/TTS)`, `Matriz de riesgos de disrupción y Ripple Effect`]
+      },
+      {
+        step: 2,
+        isGate: false,
+        title: `Sensorización IIoT en Planta`,
+        desc: `Captura continua de telemetría en hornos de clinkerización (temperatura, torque, rpm), molinos de cemento, niveles de silo y básculas de despacho.`,
+        tools: [`Sensores IIoT en hornos W1, W2, W3`, `Telemetría de líneas Haver & Boecker`, `Monitoreo de vibración y desgaste de motores`]
+      },
+      {
+        step: 3,
+        isGate: false,
+        title: `Conectividad SDN-IoT y ERP/MES`,
+        desc: `Integración de flujos de datos entre sistemas ERP, gestión de almacenes y transporte mediante arquitecturas desacopladas de red (SDN-IoT) y mensajería interoperable.`,
+        tools: [`Desacoplamiento plano de control/datos (SDN-IoT)`, `Integración XML/API entre socios de la cadena`, `Trazabilidad de flota en tiempo real`]
+      },
+      {
+        step: 4,
+        isGate: true,
+        title: `Auditoría y Calidad de Datos`,
+        desc: `PUNTO DE CONTROL CRÍTICO: Validación exhaustiva de integridad, sincronización temporal y exactitud de inventarios (≥98%). Como advierte Art Koch, sin exactitud de inventarios casi perfecta los modelos predictivos amplifican errores.`,
+        tools: [`Auditoría de exactitud de inventarios y conteos cíclicos`, `Limpieza de series atípicas y valores faltantes`, `Criterio Gate Go/No-Go antes de habilitar ML y DSCT`]
+      },
+      {
+        step: 5,
+        isGate: false,
+        title: `Analítica Predictiva y ML`,
+        desc: `Entrenamiento de modelos de aprendizaje automático y redes neuronales artificiales (ANN) para anticipar fallas en molinos, degradación térmica y variaciones de demanda.`,
+        tools: [`Python scikit-learn para predicción de fallas`, `Redes Neuronales Artificiales (ANN) en clinkerización`, `Pronóstico probabilístico de demanda y TTR`]
+      },
+      {
+        step: 6,
+        isGate: false,
+        title: `Simulación Híbrida In Silico`,
+        desc: `Construcción del laboratorio experimental in silico combinando dinámica de sistemas, simulación basada en agentes y eventos discretos siguiendo la metodología de Banks (2010).`,
+        tools: [`AnyLogic (simulación híbrida cadena y transporte)`, `Vensim (eficiencia energética y sostenibilidad macro)`, `R Studio + Simmer y Geopandas (optimización geoespacial)`]
+      },
+      {
+        step: 7,
+        isGate: false,
+        title: `Gemelo Digital Autónomo (DSCT)`,
+        desc: `Sincronización bidireccional entre activos físicos y el modelo virtual. Trasciende el monitoreo pasivo para actuar como mecanismo causal que optimiza costos y activa contingencias automáticas.`,
+        tools: [`Orquestación autónoma dual-sourcing y stock de seguridad`, `Re-asignación dinámica de carga hacia Horno W3 FLS`, `Tablero ejecutivo P&L y resiliencia continua`]
+      }
+    ];
+
+    let appState = {
+      activeTab: 1,
+      activePreset: `base`,
+      params: Object.assign({}, DEFAULT_PARAMS),
+      showDailyTable: true,
+      audioEnabled: false,
+      selectedProbeId: `inv`,
+      probeValues: { inv: 15000, descarga: 1000, estabilidad: 90, ciclo: 24 },
+      probeHistory: {
+        inv: [15100, 14950, 15050, 15200, 14880, 15000, 15120, 14920, 15030, 14980, 15060, 15000],
+        descarga: [1010, 995, 1020, 985, 1005, 990, 1015, 1000, 988, 1008, 996, 1000],
+        estabilidad: [91, 90, 89, 92, 90, 91, 88, 90, 91, 90, 89, 90],
+        ciclo: [23.8, 24.1, 24.0, 23.6, 24.4, 24.0, 23.9, 24.2, 24.0, 23.8, 24.1, 24.0]
+      },
+      scemLogs: [
+        { time: `08:00`, probe: `SISTEMA`, msg: `Monitor de terapia intensiva SCEM inicializado. Banda de tolerancia calibrada en ±10%.`, alarm: false }
+      ],
+      selectedKilnId: `w3`,
+      fancesaDsctOpt: true,
+      selectedRoadmapStep: 4,
+      roadmapDone: [1, 2, 3, 4]
+    };
+
+    const charts = {
+      inventory: null,
+      sales: null,
+      lost: null,
+      csl: null,
+      scem: null,
+      waterfall: null,
+      ripple: null,
+      kilns: null
+    };
+
+    let audioCtx = null;
+
+    /* =========================================================================
+       COLOR TOKEN HELPERS (NO HARDCODED COLORS OUTSIDE :root)
+       ========================================================================= */
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function colorWithAlpha(hexStr, alpha) {
+      const clean = hexStr.replace(`#`, ``).trim();
+      if (clean.length !== 6) return hexStr;
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function fmtNum(n, dec = 0) {
+      return Number(n).toLocaleString(`en-US`, {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function fmtUSD(n) {
+      const sign = n < 0 ? `−$` : `$`;
+      return `${sign}${fmtNum(Math.abs(Math.round(n)), 0)}`;
+    }
+
+    function fmtSignedUSD(n) {
+      const sign = n > 0 ? `+$` : (n < 0 ? `−$` : `$`);
+      return `${sign}${fmtNum(Math.abs(Math.round(n)), 0)}`;
+    }
+
+    /* =========================================================================
+       DISRUPTION SIMULATION ENGINE (TTR vs. TTS)
+       ========================================================================= */
+    function computeSimulation(p) {
+      const demanda = Math.max(1, Number(p.demanda) || 1000);
+      const inventario = Math.max(0, Number(p.inventario) || 0);
+      const ttr = Math.max(1, Math.round(Number(p.ttr) || 40));
+      const diaAct = Math.max(0, Math.round(Number(p.diaActivacion) || 0));
+      const capCont = Math.max(0, Number(p.capContingencia) || 0);
+      const fleteExtra = Math.max(0, Number(p.sobrecostoFlete) || 0);
+      const precio = Math.max(0, Number(p.precioVenta) || 100);
+      const margen = Math.max(0, Number(p.margenContrib) || 30);
+
+      const tts = inventario / demanda;
+      const isCollapse = tts < ttr;
+
+      let invA = inventario;
+      let invB = inventario;
+      let cumDem = 0;
+      let cumSalesA = 0;
+      let cumSalesB = 0;
+      let totalContB = 0;
+      let firstStockoutA = null;
+      let firstStockoutB = null;
+
+      const days = [];
+      for (let d = 1; d <= ttr; d++) {
+        /* Strategy A: Passive */
+        const salesA = Math.min(demanda, invA);
+        const lostA = demanda - salesA;
+        invA = invA - salesA;
+        if (lostA > 0 && firstStockoutA === null) firstStockoutA = d;
+
+        /* Strategy B: Proactive DSCT Dual-Sourcing (starts arriving after activation day: d > diaAct) */
+        const contFlow = d > diaAct ? capCont : 0;
+        const availB = invB + contFlow;
+        const salesB = Math.min(demanda, availB);
+        const lostB = demanda - salesB;
+        invB = availB - salesB;
+        if (lostB > 0 && firstStockoutB === null) firstStockoutB = d;
+
+        cumDem += demanda;
+        cumSalesA += salesA;
+        cumSalesB += salesB;
+        totalContB += contFlow;
+
+        days.push({
+          day: d,
+          invA: invA,
+          invB: invB,
+          contFlow: contFlow,
+          salesA: salesA,
+          salesB: salesB,
+          lostA: lostA,
+          lostB: lostB,
+          cslA: (cumSalesA / cumDem) * 100,
+          cslB: (cumSalesB / cumDem) * 100
+        });
+      }
+
+      const totalSalesA = cumSalesA;
+      const totalSalesB = cumSalesB;
+      const totalLostA = cumDem - cumSalesA;
+      const totalLostB = cumDem - cumSalesB;
+      const cslA = (totalSalesA / cumDem) * 100;
+      const cslB = (totalSalesB / cumDem) * 100;
+
+      const revPotential = cumDem * precio;
+      const revA = totalSalesA * precio;
+      const revB = totalSalesB * precio;
+      const lostDollarA = totalLostA * precio;
+      const lostDollarB = totalLostB * precio;
+
+      const grossMarginA = totalSalesA * margen;
+      const netMarginA = grossMarginA;
+      const grossMarginB = totalSalesB * margen;
+      const freightCostB = totalContB * fleteExtra;
+      const netMarginB = grossMarginB - freightCostB;
+      const rescuedBenefit = netMarginB - netMarginA;
+
+      const activeContDays = Math.max(0, ttr - diaAct);
+
+      /* Han et al. (2020) & Sheffi (2005) Recovery Metrics */
+      const uncoveredGap = Math.max(0, ttr - tts);
+      const stabilizationDays = uncoveredGap > 0 ? Math.round(uncoveredGap * 0.6) : 0;
+      const profileLength = uncoveredGap > 0 ? ttr + stabilizationDays : ttr;
+      const floorPctB = Math.min(100, (capCont / demanda) * 100);
+      const rrB = stabilizationDays > 0 ? (100 - floorPctB) / stabilizationDays : 100;
+      const rrA = stabilizationDays > 0 ? 100 / stabilizationDays : 100;
+
+      return {
+        demanda,
+        inventario,
+        ttr,
+        diaAct,
+        capCont,
+        fleteExtra,
+        precio,
+        margen,
+        tts,
+        isCollapse,
+        days,
+        firstStockoutA,
+        firstStockoutB,
+        activeContDays,
+        totalSalesA,
+        totalSalesB,
+        totalLostA,
+        totalLostB,
+        totalContB,
+        cslA,
+        cslB,
+        revPotential,
+        revA,
+        revB,
+        lostDollarA,
+        lostDollarB,
+        grossMarginA,
+        netMarginA,
+        grossMarginB,
+        freightCostB,
+        netMarginB,
+        rescuedBenefit,
+        stabilizationDays,
+        profileLength,
+        floorPctB,
+        rrA,
+        rrB
+      };
+    }
+
+    /* =========================================================================
+       UI SYNCHRONIZATION & PERSISTENCE
+       ========================================================================= */
+    function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        window.notebookAppApi.setAppState(appState).catch(function () {});
+      }
+    }
+
+    function syncControlInputs() {
+      const p = appState.params;
+      const map = [
+        [`demanda`, p.demanda],
+        [`inventario`, p.inventario],
+        [`ttr`, p.ttr],
+        [`activacion`, p.diaActivacion],
+        [`capacidad`, p.capContingencia],
+        [`flete`, p.sobrecostoFlete],
+        [`precio`, p.precioVenta],
+        [`margen`, p.margenContrib]
+      ];
+      map.forEach(function (pair) {
+        const r = document.getElementById(`range-${pair[0]}`);
+        const n = document.getElementById(`num-${pair[0]}`);
+        if (r) r.value = pair[1];
+        if (n) n.value = pair[1];
+      });
+    }
+
+    /* Dedicated Slider / Number Handlers (no snap-back bug) */
+    function updateParamAndRender(key, rawVal, min, max) {
+      let val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      val = Math.max(min, Math.min(max, val));
+      appState.params[key] = val;
+      appState.activePreset = `custom`;
+      updatePresetButtons();
+      renderSimulation();
+      persistState();
+    }
+
+    function onSliderDemanda(v) {
+      const el = document.getElementById(`num-demanda`);
+      if (el) el.value = v;
+      updateParamAndRender(`demanda`, v, 200, 3000);
+    }
+    function onNumberDemanda(v) {
+      const el = document.getElementById(`range-demanda`);
+      if (el) el.value = v;
+      updateParamAndRender(`demanda`, v, 200, 3000);
+    }
+
+    function onSliderInventario(v) {
+      const el = document.getElementById(`num-inventario`);
+      if (el) el.value = v;
+      updateParamAndRender(`inventario`, v, 0, 60000);
+    }
+    function onNumberInventario(v) {
+      const el = document.getElementById(`range-inventario`);
+      if (el) el.value = v;
+      updateParamAndRender(`inventario`, v, 0, 60000);
+    }
+
+    function onSliderTtr(v) {
+      const el = document.getElementById(`num-ttr`);
+      if (el) el.value = v;
+      updateParamAndRender(`ttr`, v, 5, 90);
+    }
+    function onNumberTtr(v) {
+      const el = document.getElementById(`range-ttr`);
+      if (el) el.value = v;
+      updateParamAndRender(`ttr`, v, 5, 90);
+    }
+
+    function onSliderActivacion(v) {
+      const el = document.getElementById(`num-activacion`);
+      if (el) el.value = v;
+      updateParamAndRender(`diaActivacion`, v, 0, 60);
+    }
+    function onNumberActivacion(v) {
+      const el = document.getElementById(`range-activacion`);
+      if (el) el.value = v;
+      updateParamAndRender(`diaActivacion`, v, 0, 60);
+    }
+
+    function onSliderCapacidad(v) {
+      const el = document.getElementById(`num-capacidad`);
+      if (el) el.value = v;
+      updateParamAndRender(`capContingencia`, v, 0, 2500);
+    }
+    function onNumberCapacidad(v) {
+      const el = document.getElementById(`range-capacidad`);
+      if (el) el.value = v;
+      updateParamAndRender(`capContingencia`, v, 0, 2500);
+    }
+
+    function onSliderFlete(v) {
+      const el = document.getElementById(`num-flete`);
+      if (el) el.value = v;
+      updateParamAndRender(`sobrecostoFlete`, v, 0, 40);
+    }
+    function onNumberFlete(v) {
+      const el = document.getElementById(`range-flete`);
+      if (el) el.value = v;
+      updateParamAndRender(`sobrecostoFlete`, v, 0, 40);
+    }
+
+    function onSliderPrecio(v) {
+      const el = document.getElementById(`num-precio`);
+      if (el) el.value = v;
+      updateParamAndRender(`precioVenta`, v, 30, 300);
+    }
+    function onNumberPrecio(v) {
+      const el = document.getElementById(`range-precio`);
+      if (el) el.value = v;
+      updateParamAndRender(`precioVenta`, v, 30, 300);
+    }
+
+    function onSliderMargen(v) {
+      const el = document.getElementById(`num-margen`);
+      if (el) el.value = v;
+      updateParamAndRender(`margenContrib`, v, 5, 150);
+    }
+    function onNumberMargen(v) {
+      const el = document.getElementById(`range-margen`);
+      if (el) el.value = v;
+      updateParamAndRender(`margenContrib`, v, 5, 150);
+    }
+
+    function updatePresetButtons() {
+      const ids = [`base`, `early`, `buffer`, `crisis`];
+      ids.forEach(function (id) {
+        const btn = document.getElementById(`preset-${id}`);
+        if (btn) btn.classList.toggle(`active`, appState.activePreset === id);
+      });
+    }
+
+    function applyPreset(name) {
+      if (name === `base`) {
+        appState.params = Object.assign({}, DEFAULT_PARAMS);
+      } else if (name === `early`) {
+        appState.params = Object.assign({}, DEFAULT_PARAMS, { diaActivacion: 3 });
+      } else if (name === `buffer`) {
+        appState.params = Object.assign({}, DEFAULT_PARAMS, { inventario: 45000 });
+      } else if (name === `crisis`) {
+        appState.params = Object.assign({}, DEFAULT_PARAMS, { ttr: 60, capContingencia: 500, diaActivacion: 12, sobrecostoFlete: 12 });
+      }
+      appState.activePreset = name;
+      syncControlInputs();
+      updatePresetButtons();
+      renderSimulation();
+      persistState();
+    }
+
+    /* =========================================================================
+       RENDER MODULE 1 & MODULE 3 (SIMULATION + P&L + RIPPLE)
+       ========================================================================= */
+    function renderSimulation() {
+      const sim = computeSimulation(appState.params);
+
+      /* Top KPI Strip */
+      const kpiTtsVal = document.getElementById(`kpi-tts-val`);
+      const kpiTtsChip = document.getElementById(`kpi-tts-chip`);
+      if (kpiTtsVal) kpiTtsVal.textContent = `${fmtNum(sim.tts, 1)} d / ${sim.ttr} d`;
+      if (kpiTtsChip) {
+        if (sim.isCollapse) {
+          kpiTtsChip.className = `status-chip is-error`;
+          kpiTtsChip.textContent = `COLAPSO: TTS < TTR (−${fmtNum(sim.ttr - sim.tts, 1)} d)`;
+        } else {
+          kpiTtsChip.className = `status-chip is-positive`;
+          kpiTtsChip.textContent = `CUBIERTO: TTS ≥ TTR (+${fmtNum(sim.tts - sim.ttr, 1)} d)`;
+        }
+      }
+
+      const kpiCslVal = document.getElementById(`kpi-csl-val`);
+      const kpiCslDelta = document.getElementById(`kpi-csl-delta`);
+      if (kpiCslVal) kpiCslVal.textContent = `${fmtNum(sim.cslB, 1)}%`;
+      if (kpiCslDelta) {
+        const diff = sim.cslB - sim.cslA;
+        kpiCslDelta.textContent = `${diff >= 0 ? `+` : ``}${fmtNum(diff, 1)} pp vs. Pasiva (${fmtNum(sim.cslA, 1)}%)`;
+        kpiCslDelta.className = diff >= 0 ? `metric-delta is-positive` : `metric-delta is-error`;
+      }
+
+      const kpiRescueVal = document.getElementById(`kpi-rescue-val`);
+      const kpiRescueSub = document.getElementById(`kpi-rescue-sub`);
+      if (kpiRescueVal) {
+        kpiRescueVal.textContent = fmtSignedUSD(sim.rescuedBenefit);
+        kpiRescueVal.className = sim.rescuedBenefit >= 0 ? `metric-value is-positive` : `metric-value is-error`;
+      }
+      if (kpiRescueSub) kpiRescueSub.textContent = `Margen Neto B: ${fmtUSD(sim.netMarginB)} USD`;
+
+      const kpiPlVal = document.getElementById(`kpi-pl-val`);
+      if (kpiPlVal) kpiPlVal.textContent = `${sim.profileLength} días`;
+
+      /* Diagnosis Banner in Module 1 */
+      const diagBanner = document.getElementById(`diagnosis-banner`);
+      const diagTitle = document.getElementById(`diagnosis-title`);
+      const diagDesc = document.getElementById(`diagnosis-desc`);
+      const milestonesEl = document.getElementById(`milestones-strip`);
+      const bannerRescue = document.getElementById(`banner-rescue-val`);
+      const bannerContDays = document.getElementById(`banner-cont-days`);
+
+      if (diagBanner) {
+        diagBanner.className = sim.isCollapse ? `diagnosis-banner is-collapse` : `diagnosis-banner is-resilient`;
+      }
+      if (diagTitle) {
+        diagTitle.textContent = sim.isCollapse
+          ? `Alarma de Colapso Operativo: TTS (${fmtNum(sim.tts, 1)} d) < TTR (${sim.ttr} d)`
+          : `Resiliencia Estructural Cubierta: TTS (${fmtNum(sim.tts, 1)} d) ≥ TTR (${sim.ttr} d)`;
+      }
+      if (diagDesc) {
+        diagDesc.textContent = sim.isCollapse
+          ? `El inventario de reserva cubre ${fmtNum(sim.tts, 1)} días y deja una brecha de ${fmtNum(sim.ttr - sim.tts, 1)} días. La activación de contingencia en Día ${sim.diaAct} inyecta ${fmtNum(sim.capCont)} Ton/día desde el Día ${sim.diaAct + 1}, evitando ${fmtNum(sim.totalLostA - sim.totalLostB)} Ton en ventas perdidas.`
+          : `Las reservas actuales absorben íntegramente el horizonte de disrupción (${sim.ttr} días) sin quiebre de stock en ninguna de las dos estrategias.`;
+      }
+      if (milestonesEl) {
+        const chips = [];
+        chips.push(`<span class="status-chip is-cyan">TTS: ${fmtNum(sim.tts, 1)} d</span>`);
+        chips.push(`<span class="status-chip is-warning">Activación DSCT: Día ${sim.diaAct} (Arribo Día ${sim.diaAct + 1})</span>`);
+        if (sim.firstStockoutA !== null) {
+          chips.push(`<span class="status-chip is-error">Quiebre Pasivo: Día ${sim.firstStockoutA}</span>`);
+        }
+        if (sim.firstStockoutB !== null) {
+          chips.push(`<span class="status-chip is-warning">Déficit Parcial DSCT: Día ${sim.firstStockoutB}</span>`);
+        } else {
+          chips.push(`<span class="status-chip is-positive">Cero Déficit DSCT</span>`);
+        }
+        milestonesEl.innerHTML = chips.join(``);
+      }
+      if (bannerRescue) {
+        bannerRescue.textContent = fmtSignedUSD(sim.rescuedBenefit);
+        bannerRescue.className = sim.rescuedBenefit >= 0 ? `metric-value is-positive` : `metric-value is-error`;
+      }
+      if (bannerContDays) {
+        bannerContDays.textContent = `${sim.activeContDays} días efectivos DSCT (${fmtNum(sim.totalContB)} Ton)`;
+      }
+
+      /* Daily Table */
+      const tblLabel = document.getElementById(`table-horizon-label`);
+      if (tblLabel) tblLabel.textContent = String(sim.ttr);
+      const tbody = document.getElementById(`daily-table-body`);
+      if (tbody) {
+        tbody.innerHTML = sim.days.map(function (row) {
+          return `<tr>
+            <td>Día ${row.day}</td>
+            <td>${fmtNum(row.invA)}</td>
+            <td>${fmtNum(row.invB)}</td>
+            <td class="${row.contFlow > 0 ? `td-cyan` : ``}">${fmtNum(row.contFlow)}</td>
+            <td>${fmtNum(row.salesA)}</td>
+            <td class="td-positive">${fmtNum(row.salesB)}</td>
+            <td class="${row.lostA > 0 ? `td-error` : ``}">${fmtNum(row.lostA)}</td>
+            <td class="${row.lostB > 0 ? `td-warning` : ``}">${fmtNum(row.lostB)}</td>
+            <td>${fmtNum(row.cslA, 1)}%</td>
+            <td class="td-positive">${fmtNum(row.cslB, 1)}%</td>
+          </tr>`;
+        }).join(``);
+      }
+
+      /* Render Module 1 Charts */
+      renderSimCharts(sim);
+
+      /* Update Module 3 P&L & Recovery */
+      renderModule3(sim);
+    }
+
+    function commonChartOptions(yTitle) {
+      const txtMuted = getToken(`--on-surface-variant`);
+      const gridColor = getToken(`--outline-variant`);
+      const labelFont = getToken(`--font-label`);
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: `index`, intersect: false },
+        plugins: {
+          legend: {
+            labels: {
+              color: getToken(`--on-surface`),
+              font: { family: labelFont, size: 11 },
+              boxWidth: 12
+            }
+          },
+          tooltip: {
+            backgroundColor: getToken(`--surface-container-high`),
+            titleColor: getToken(`--on-surface`),
+            bodyColor: getToken(`--on-surface`),
+            borderColor: getToken(`--outline`),
+            borderWidth: 1,
+            titleFont: { family: labelFont, size: 11 },
+            bodyFont: { family: labelFont, size: 11 }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: txtMuted, font: { family: labelFont, size: 10 }, maxTicksLimit: 10 },
+            grid: { color: colorWithAlpha(gridColor, 0.35) }
+          },
+          y: {
+            title: { display: true, text: yTitle, color: txtMuted, font: { family: labelFont, size: 10 } },
+            ticks: { color: txtMuted, font: { family: labelFont, size: 10 } },
+            grid: { color: gridColor }
+          }
+        }
+      };
+    }
+
+    function renderSimCharts(sim) {
+      if (typeof Chart === `undefined`) return;
+      const labels = sim.days.map(function (d) { return `D${d.day}`; });
+      const c1 = getToken(`--data-1`);
+      const c2 = getToken(`--data-2`);
+      const c3 = getToken(`--data-3`);
+      const c4 = getToken(`--data-4`);
+      const cCtx = getToken(`--data-context`);
+
+      /* 1. Inventory Chart */
+      const ctxInv = document.getElementById(`chart-inventory`);
+      if (ctxInv) {
+        if (charts.inventory) charts.inventory.destroy();
+        charts.inventory = new Chart(ctxInv, {
+          type: `line`,
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: `Estrategia B: Proactiva DSCT`,
+                data: sim.days.map(function (d) { return d.invB; }),
+                borderColor: c1,
+                backgroundColor: colorWithAlpha(c1, 0.14),
+                borderWidth: 2,
+                fill: true,
+                tension: 0.2,
+                pointRadius: 0
+              },
+              {
+                label: `Estrategia A: Pasiva`,
+                data: sim.days.map(function (d) { return d.invA; }),
+                borderColor: c4,
+                borderWidth: 2,
+                borderDash: [5, 4],
+                fill: false,
+                tension: 0.2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: commonChartOptions(`Toneladas`)
+        });
+      }
+
+      /* 2. Daily Effective Sales */
+      const ctxSales = document.getElementById(`chart-sales`);
+      if (ctxSales) {
+        if (charts.sales) charts.sales.destroy();
+        charts.sales = new Chart(ctxSales, {
+          type: `line`,
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: `Demanda Objetivo`,
+                data: sim.days.map(function () { return sim.demanda; }),
+                borderColor: cCtx,
+                borderWidth: 1.5,
+                borderDash: [3, 3],
+                pointRadius: 0
+              },
+              {
+                label: `Ventas B: Proactiva DSCT`,
+                data: sim.days.map(function (d) { return d.salesB; }),
+                borderColor: c2,
+                backgroundColor: colorWithAlpha(c2, 0.12),
+                borderWidth: 2,
+                fill: true,
+                stepped: false,
+                tension: 0.1,
+                pointRadius: 0
+              },
+              {
+                label: `Ventas A: Pasiva`,
+                data: sim.days.map(function (d) { return d.salesA; }),
+                borderColor: c4,
+                borderWidth: 2,
+                fill: false,
+                tension: 0.1,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: commonChartOptions(`Ton/día`)
+        });
+      }
+
+      /* 3. Lost Sales */
+      const ctxLost = document.getElementById(`chart-lost`);
+      if (ctxLost) {
+        if (charts.lost) charts.lost.destroy();
+        charts.lost = new Chart(ctxLost, {
+          type: `bar`,
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: `Lost Sales A (Pasiva)`,
+                data: sim.days.map(function (d) { return d.lostA; }),
+                backgroundColor: colorWithAlpha(c4, 0.55),
+                borderColor: c4,
+                borderWidth: 1,
+                borderRadius: 3
+              },
+              {
+                label: `Lost Sales B (DSCT)`,
+                data: sim.days.map(function (d) { return d.lostB; }),
+                backgroundColor: colorWithAlpha(c3, 0.8),
+                borderColor: c3,
+                borderWidth: 1,
+                borderRadius: 3
+              }
+            ]
+          },
+          options: commonChartOptions(`Ton perdidas/día`)
+        });
+      }
+
+      /* 4. Cumulative CSL % */
+      const ctxCsl = document.getElementById(`chart-csl`);
+      if (ctxCsl) {
+        if (charts.csl) charts.csl.destroy();
+        const opts = commonChartOptions(`CSL (%)`);
+        opts.scales.y.min = 0;
+        opts.scales.y.max = 105;
+        charts.csl = new Chart(ctxCsl, {
+          type: `line`,
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: `CSL % — Estrategia B (DSCT)`,
+                data: sim.days.map(function (d) { return Number(d.cslB.toFixed(2)); }),
+                borderColor: c1,
+                backgroundColor: colorWithAlpha(c1, 0.12),
+                borderWidth: 2,
+                fill: true,
+                tension: 0.25,
+                pointRadius: 0
+              },
+              {
+                label: `CSL % — Estrategia A (Pasiva)`,
+                data: sim.days.map(function (d) { return Number(d.cslA.toFixed(2)); }),
+                borderColor: c4,
+                borderWidth: 2,
+                borderDash: [5, 4],
+                fill: false,
+                tension: 0.25,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: opts
+        });
+      }
+    }
+
+    function renderModule3(sim) {
+      const revBEl = document.getElementById(`pnl-rev-b`);
+      const revAEl = document.getElementById(`pnl-rev-a`);
+      const lostBEl = document.getElementById(`pnl-lost-b`);
+      const lostAEl = document.getElementById(`pnl-lost-a`);
+      const frBEl = document.getElementById(`pnl-freight-b`);
+      const frTonsEl = document.getElementById(`pnl-freight-tons`);
+      const mBEl = document.getElementById(`pnl-margin-b`);
+      const mRescueEl = document.getElementById(`pnl-margin-rescue`);
+      const wfBadge = document.getElementById(`waterfall-badge`);
+
+      if (revBEl) revBEl.textContent = fmtUSD(sim.revB);
+      if (revAEl) revAEl.textContent = `Pasiva: ${fmtUSD(sim.revA)} (${fmtSignedUSD(sim.revB - sim.revA)})`;
+      if (lostBEl) lostBEl.textContent = fmtUSD(sim.lostDollarB);
+      if (lostAEl) lostAEl.textContent = `Pasiva: ${fmtUSD(sim.lostDollarA)} (Ahorro ${fmtUSD(sim.lostDollarA - sim.lostDollarB)})`;
+      if (frBEl) frBEl.textContent = fmtUSD(-sim.freightCostB);
+      if (frTonsEl) frTonsEl.textContent = `${fmtNum(sim.totalContB)} Ton × ${fmtUSD(sim.fleteExtra)}/Ton`;
+      if (mBEl) mBEl.textContent = fmtUSD(sim.netMarginB);
+      if (mRescueEl) mRescueEl.textContent = `Rescate Neto: ${fmtSignedUSD(sim.rescuedBenefit)} vs. Pasiva`;
+      if (wfBadge) {
+        wfBadge.textContent = `${fmtSignedUSD(sim.rescuedBenefit)} USD`;
+        wfBadge.className = sim.rescuedBenefit >= 0 ? `status-chip is-positive` : `status-chip is-error`;
+      }
+
+      /* P&L Comparison Table */
+      const pnlTbody = document.getElementById(`pnl-table-body`);
+      if (pnlTbody) {
+        const rows = [
+          {
+            label: `Volumen Despachado (Ton)`,
+            a: fmtNum(sim.totalSalesA),
+            b: fmtNum(sim.totalSalesB),
+            d: `+${fmtNum(sim.totalSalesB - sim.totalSalesA)}`,
+            cls: `td-positive`
+          },
+          {
+            label: `Facturación Bruta ($ USD)`,
+            a: fmtUSD(sim.revA),
+            b: fmtUSD(sim.revB),
+            d: fmtSignedUSD(sim.revB - sim.revA),
+            cls: `td-cyan`
+          },
+          {
+            label: `Ventas Perdidas — Lost Sales ($ USD)`,
+            a: fmtUSD(-sim.lostDollarA),
+            b: fmtUSD(-sim.lostDollarB),
+            d: fmtSignedUSD(sim.lostDollarA - sim.lostDollarB),
+            cls: `td-positive`
+          },
+          {
+            label: `Margen Bruto de Contribución ($ USD)`,
+            a: fmtUSD(sim.grossMarginA),
+            b: fmtUSD(sim.grossMarginB),
+            d: fmtSignedUSD(sim.grossMarginB - sim.grossMarginA),
+            cls: `td-positive`
+          },
+          {
+            label: `Sobrecosto Fletes Contingencia ($ USD)`,
+            a: `$0`,
+            b: fmtUSD(-sim.freightCostB),
+            d: fmtUSD(-sim.freightCostB),
+            cls: `td-error`
+          },
+          {
+            label: `Margen Neto Final ($ USD)`,
+            a: fmtUSD(sim.netMarginA),
+            b: fmtUSD(sim.netMarginB),
+            d: fmtSignedUSD(sim.rescuedBenefit),
+            cls: sim.rescuedBenefit >= 0 ? `td-positive` : `td-error`
+          }
+        ];
+        pnlTbody.innerHTML = rows.map(function (r) {
+          return `<tr>
+            <td><strong>${r.label}</strong></td>
+            <td>${r.a}</td>
+            <td>${r.b}</td>
+            <td class="${r.cls}"><strong>${r.d}</strong></td>
+          </tr>`;
+        }).join(``);
+      }
+
+      /* Recovery Metrics */
+      const plVal = document.getElementById(`rec-pl-val`);
+      const plSub = document.getElementById(`rec-pl-sub`);
+      const rrVal = document.getElementById(`rec-rr-val`);
+      const rrSub = document.getElementById(`rec-rr-sub`);
+      const rippleLbl = document.getElementById(`ripple-pl-label`);
+      if (plVal) plVal.textContent = `${sim.profileLength} días`;
+      if (plSub) plSub.textContent = `${sim.ttr} d TTR + ${sim.stabilizationDays} d estabilización`;
+      if (rrVal) rrVal.textContent = sim.stabilizationDays > 0 ? `${fmtNum(sim.rrB, 2)} %/día` : `100% Estable`;
+      if (rrSub) rrSub.textContent = `Piso DSCT: ${fmtNum(sim.floorPctB, 1)}% (vs. Pasiva ${fmtNum(sim.rrA, 2)} %/día desde 0%)`;
+      if (rippleLbl) rippleLbl.textContent = String(sim.profileLength);
+
+      renderModule3Charts(sim);
+    }
+
+    function renderModule3Charts(sim) {
+      if (typeof Chart === `undefined`) return;
+      const c1 = getToken(`--data-1`);
+      const c2 = getToken(`--data-2`);
+      const c4 = getToken(`--data-4`);
+      const cCtx = getToken(`--data-context`);
+
+      /* Waterfall Chart */
+      const ctxWf = document.getElementById(`chart-waterfall`);
+      if (ctxWf) {
+        if (charts.waterfall) charts.waterfall.destroy();
+        const baseA = sim.netMarginA;
+        const rescuedGross = sim.grossMarginB - sim.grossMarginA;
+        const freight = sim.freightCostB;
+        const finalB = sim.netMarginB;
+
+        const barData = [
+          [0, baseA],
+          [baseA, baseA + rescuedGross],
+          [finalB, baseA + rescuedGross],
+          [0, finalB]
+        ];
+        const barColors = [
+          colorWithAlpha(cCtx, 0.85),
+          colorWithAlpha(c2, 0.85),
+          colorWithAlpha(c4, 0.85),
+          colorWithAlpha(c1, 0.9)
+        ];
+
+        const opts = commonChartOptions(`USD ($)`);
+        opts.plugins.legend = { display: false };
+        opts.plugins.tooltip = {
+          backgroundColor: getToken(`--surface-container-high`),
+          titleColor: getToken(`--on-surface`),
+          bodyColor: getToken(`--on-surface`),
+          borderColor: getToken(`--outline`),
+          borderWidth: 1,
+          callbacks: {
+            label: function (ctx) {
+              const idx = ctx.dataIndex;
+              if (idx === 0) return `Margen Estrategia A (Pasiva): ${fmtUSD(baseA)}`;
+              if (idx === 1) return `Margen Rescatado Dual-Sourcing: ${fmtSignedUSD(rescuedGross)}`;
+              if (idx === 2) return `Sobrecosto Flete Contingencia: ${fmtUSD(-freight)}`;
+              return `Margen Neto Final DSCT (B): ${fmtUSD(finalB)} (Neto: ${fmtSignedUSD(sim.rescuedBenefit)})`;
+            }
+          }
+        };
+
+        charts.waterfall = new Chart(ctxWf, {
+          type: `bar`,
+          data: {
+            labels: [
+              `Margen Pasivo (A)`,
+              `+ Margen Rescatado`,
+              `− Sobrecosto Fletes`,
+              `Margen Neto DSCT (B)`
+            ],
+            datasets: [{
+              label: `Cascada P&L`,
+              data: barData,
+              backgroundColor: barColors,
+              borderColor: [cCtx, c2, c4, c1],
+              borderWidth: 1.5,
+              borderRadius: 4,
+              borderSkipped: false
+            }]
+          },
+          options: opts
+        });
+      }
+
+      /* Ripple Effect 8-Phase Curve (Day 0 to PL) */
+      const ctxRipple = document.getElementById(`chart-ripple`);
+      if (ctxRipple) {
+        if (charts.ripple) charts.ripple.destroy();
+        const totalHorizon = Math.max(sim.ttr + 5, sim.profileLength);
+        const rLabels = [`D0`];
+        const rPasiva = [100];
+        const rDsct = [100];
+
+        for (let d = 1; d <= totalHorizon; d++) {
+          rLabels.push(`D${d}`);
+          if (d <= sim.ttr) {
+            const row = sim.days[d - 1];
+            rPasiva.push(Number(((row.salesA / sim.demanda) * 100).toFixed(1)));
+            rDsct.push(Number(((row.salesB / sim.demanda) * 100).toFixed(1)));
+          } else {
+            const prog = sim.stabilizationDays > 0 ? Math.min(1, (d - sim.ttr) / sim.stabilizationDays) : 1;
+            const lastRow = sim.days[sim.days.length - 1];
+            const endA = (lastRow.salesA / sim.demanda) * 100;
+            const endB = (lastRow.salesB / sim.demanda) * 100;
+            rPasiva.push(Number((endA + (100 - endA) * prog).toFixed(1)));
+            rDsct.push(Number((endB + (100 - endB) * prog).toFixed(1)));
+          }
+        }
+
+        const optsR = commonChartOptions(`Nivel Operativo (% Demanda)`);
+        optsR.scales.y.min = 0;
+        optsR.scales.y.max = 108;
+
+        charts.ripple = new Chart(ctxRipple, {
+          type: `line`,
+          data: {
+            labels: rLabels,
+            datasets: [
+              {
+                label: `Perfil Proactivo DSCT (Estrategia B)`,
+                data: rDsct,
+                borderColor: c1,
+                backgroundColor: colorWithAlpha(c1, 0.14),
+                borderWidth: 2.2,
+                fill: true,
+                tension: 0.25,
+                pointRadius: 0
+              },
+              {
+                label: `Perfil Pasivo (Estrategia A — Colapso)`,
+                data: rPasiva,
+                borderColor: c4,
+                backgroundColor: colorWithAlpha(c4, 0.08),
+                borderWidth: 2,
+                borderDash: [5, 4],
+                fill: true,
+                tension: 0.25,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: optsR
+        });
+      }
+    }
+
+    /* =========================================================================
+       MODULE 2: SCEM INTENSIVE CARE MONITOR (PETER STYLES)
+       ========================================================================= */
+    function isProbeInBand(meta, val) {
+      const lcl = meta.nominal * 0.9;
+      const ucl = meta.nominal * 1.1;
+      return {
+        inBand: val >= lcl && val <= ucl,
+        lcl: lcl,
+        ucl: ucl,
+        devPct: ((val - meta.nominal) / meta.nominal) * 100
+      };
+    }
+
+    function playScemAlarmTone() {
+      if (!appState.audioEnabled) return;
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        if (!audioCtx) audioCtx = new AudioCtor();
+        if (audioCtx.state === `suspended`) audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(660, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.33);
+      } catch (e) {}
+    }
+
+    function toggleAudioAlarm() {
+      appState.audioEnabled = !appState.audioEnabled;
+      const btn = document.getElementById(`btn-audio-toggle`);
+      if (btn) {
+        btn.textContent = appState.audioEnabled ? `Alarma Audible: Activa` : `Alarma Audible: Silenciada`;
+        btn.classList.toggle(`btn-primary`, appState.audioEnabled);
+      }
+      if (appState.audioEnabled) playScemAlarmTone();
+      persistState();
+    }
+
+    function selectScemProbe(id) {
+      appState.selectedProbeId = id;
+      renderModule2();
+      persistState();
+    }
+
+    function onProbeSlider(id, rawVal) {
+      const val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      const meta = PROBES_META.find(function (m) { return m.id === id; });
+      if (!meta) return;
+      appState.probeValues[id] = val;
+      const hist = appState.probeHistory[id];
+      hist.push(val);
+      if (hist.length > 20) hist.shift();
+
+      const status = isProbeInBand(meta, val);
+      if (!status.inBand) {
+        const nowStr = new Date().toLocaleTimeString(`es-BO`, { hour: `2-digit`, minute: `2-digit`, second: `2-digit` });
+        appState.scemLogs.unshift({
+          time: nowStr,
+          probe: meta.code,
+          msg: `DESVIACIÓN ${status.devPct >= 0 ? `+` : ``}${fmtNum(status.devPct, 1)}% (${fmtNum(val, 1)} ${meta.unit}) fuera de banda ±10%. Agente inteligente recomienda activar contingencia.`,
+          alarm: true
+        });
+        if (appState.scemLogs.length > 12) appState.scemLogs.pop();
+        playScemAlarmTone();
+      }
+      appState.selectedProbeId = id;
+      renderModule2();
+      persistState();
+    }
+
+    function pulseScemSimulation() {
+      let triggered = false;
+      PROBES_META.forEach(function (meta) {
+        const curr = appState.probeValues[meta.id];
+        const jitter = (Math.random() - 0.5) * 0.06 * meta.nominal;
+        const nextVal = Math.max(meta.min, Math.min(meta.max, Number((curr + jitter).toFixed(1))));
+        appState.probeValues[meta.id] = nextVal;
+        const hist = appState.probeHistory[meta.id];
+        hist.push(nextVal);
+        if (hist.length > 20) hist.shift();
+        if (!isProbeInBand(meta, nextVal).inBand) triggered = true;
+      });
+      if (triggered) playScemAlarmTone();
+      renderModule2();
+      persistState();
+    }
+
+    function injectScemAnomaly() {
+      const anomalies = { inv: 11200, descarga: 640, estabilidad: 72, ciclo: 31.5 };
+      const nowStr = new Date().toLocaleTimeString(`es-BO`, { hour: `2-digit`, minute: `2-digit`, second: `2-digit` });
+      PROBES_META.forEach(function (meta) {
+        const val = anomalies[meta.id];
+        appState.probeValues[meta.id] = val;
+        const hist = appState.probeHistory[meta.id];
+        hist.push(val);
+        if (hist.length > 20) hist.shift();
+        const st = isProbeInBand(meta, val);
+        appState.scemLogs.unshift({
+          time: nowStr,
+          probe: meta.code,
+          msg: `ALARMA CRÍTICA (${fmtNum(st.devPct, 1)}%): ${meta.name} en ${fmtNum(val, 1)} ${meta.unit}. Protocolo SCEM activado.`,
+          alarm: true
+        });
+      });
+      if (appState.scemLogs.length > 12) appState.scemLogs = appState.scemLogs.slice(0, 12);
+      playScemAlarmTone();
+      showBanner(`Alarma SCEM disparada en 4 sondas fuera de tolerancia ±10%. Se recomienda activar contingencia temprana.`, `is-error`);
+      renderModule2();
+      persistState();
+    }
+
+    function resetScemProbes(silent) {
+      PROBES_META.forEach(function (meta) {
+        appState.probeValues[meta.id] = meta.nominal;
+        appState.probeHistory[meta.id].push(meta.nominal);
+        if (appState.probeHistory[meta.id].length > 20) appState.probeHistory[meta.id].shift();
+      });
+      const nowStr = new Date().toLocaleTimeString(`es-BO`, { hour: `2-digit`, minute: `2-digit`, second: `2-digit` });
+      appState.scemLogs.unshift({
+        time: nowStr,
+        probe: `SISTEMA`,
+        msg: `Sondas restablecidas a parámetros nominales dentro de tolerancia ±10%.`,
+        alarm: false
+      });
+      if (appState.scemLogs.length > 12) appState.scemLogs.pop();
+      if (!silent) {
+        showBanner(`Todas las sondas SCEM han sido normalizadas dentro de banda ±10%.`, `is-positive`);
+      }
+      renderModule2();
+      persistState();
+    }
+
+    function syncScemToSimulator() {
+      appState.params.diaActivacion = 3;
+      appState.activePreset = `early`;
+      syncControlInputs();
+      updatePresetButtons();
+      renderSimulation();
+      switchTab(1);
+      showBanner(`Alerta SCEM aplicada: Activación de Dual-Sourcing adelantada al Día 3 en el Simulador TTR vs. TTS.`, `is-positive`);
+      persistState();
+    }
+
+    function renderModule2() {
+      const container = document.getElementById(`probes-list`);
+      let alarmCount = 0;
+
+      if (container) {
+        container.innerHTML = PROBES_META.map(function (meta) {
+          const val = appState.probeValues[meta.id];
+          const st = isProbeInBand(meta, val);
+          if (!st.inBand) alarmCount++;
+          const isSel = appState.selectedProbeId === meta.id;
+
+          const span = meta.max - meta.min;
+          const safeLeft = Math.max(0, ((st.lcl - meta.min) / span) * 100);
+          const safeRight = Math.min(100, ((st.ucl - meta.min) / span) * 100);
+          const safeWidth = Math.max(4, safeRight - safeLeft);
+          const markerPos = Math.max(2, Math.min(98, ((val - meta.min) / span) * 100));
+
+          return `<article class="probe-card ${isSel ? `is-selected` : ``} ${!st.inBand ? `is-alarm` : ``}" onclick="selectScemProbe('${meta.id}')">
+            <div class="probe-top">
+              <div>
+                <span class="data-label">${meta.code} · Nominal ${fmtNum(meta.nominal, 1)} ${meta.unit}</span>
+                <h3 class="chart-title">${meta.name}</h3>
+              </div>
+              <span class="status-chip ${st.inBand ? `is-positive` : `is-error`}">
+                ${st.inBand ? `En Banda` : `ALARMA ${st.devPct >= 0 ? `+` : ``}${fmtNum(st.devPct, 1)}%`}
+              </span>
+            </div>
+            <p style="margin: 0; font-size: 0.8125rem; color: var(--on-surface-variant);">${meta.desc}</p>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);">
+              <span style="font-family: var(--font-headline); font-size: 1.35rem; font-weight: 600; color: ${st.inBand ? `var(--on-surface)` : `var(--error)`};">
+                ${fmtNum(val, 1)} <span class="data-label">${meta.unit}</span>
+              </span>
+              <span class="data-label">Banda ±10%: ${fmtNum(st.lcl, 1)} – ${fmtNum(st.ucl, 1)}</span>
+            </div>
+            <div class="band-bar" aria-hidden="true">
+              <div class="band-safe-zone" style="left: ${safeLeft}%; width: ${safeWidth}%;"></div>
+              <div class="band-marker" style="left: ${markerPos}%;"></div>
+            </div>
+            <div onclick="event.stopPropagation()">
+              <input type="range" min="${meta.min}" max="${meta.max}" step="${meta.step}" value="${val}"
+                aria-label="Ajustar lectura de ${meta.name}"
+                oninput="onProbeSlider('${meta.id}', this.value)">
+            </div>
+          </article>`;
+        }).join(``);
+      }
+
+      /* Update top KPI SCEM summary */
+      const topChip = document.getElementById(`kpi-scem-chip`);
+      if (topChip) {
+        if (alarmCount === 0) {
+          topChip.className = `status-chip is-positive`;
+          topChip.textContent = `SCEM: 4/4 Sondas en Banda ±10%`;
+        } else {
+          topChip.className = `status-chip is-error`;
+          topChip.textContent = `ALERTA SCEM: ${alarmCount} Sonda(s) fuera ±10%`;
+        }
+      }
+
+      const audioBtn = document.getElementById(`btn-audio-toggle`);
+      if (audioBtn) {
+        audioBtn.textContent = appState.audioEnabled ? `Alarma Audible: Activa` : `Alarma Audible: Silenciada`;
+        audioBtn.classList.toggle(`btn-primary`, appState.audioEnabled);
+      }
+
+      /* Active Probe Chart */
+      const activeMeta = PROBES_META.find(function (m) { return m.id === appState.selectedProbeId; }) || PROBES_META[0];
+      const activeVal = appState.probeValues[activeMeta.id];
+      const activeSt = isProbeInBand(activeMeta, activeVal);
+      const chartTitle = document.getElementById(`scem-chart-title`);
+      const activeBadge = document.getElementById(`scem-active-status`);
+      const bandLimits = document.getElementById(`scem-band-limits`);
+
+      if (chartTitle) chartTitle.textContent = `${activeMeta.code} — ${activeMeta.name}`;
+      if (activeBadge) {
+        activeBadge.className = activeSt.inBand ? `status-chip is-positive` : `status-chip is-error`;
+        activeBadge.textContent = activeSt.inBand ? `En Tolerancia` : `Fuera de Banda (${fmtNum(activeSt.devPct, 1)}%)`;
+      }
+      if (bandLimits) {
+        bandLimits.textContent = `LCL (−10%): ${fmtNum(activeSt.lcl, 1)} · Nominal: ${fmtNum(activeMeta.nominal, 1)} · UCL (+10%): ${fmtNum(activeSt.ucl, 1)} ${activeMeta.unit}`;
+      }
+
+      if (typeof Chart !== `undefined`) {
+        const ctxScem = document.getElementById(`chart-scem-probe`);
+        if (ctxScem) {
+          if (charts.scem) charts.scem.destroy();
+          const hist = appState.probeHistory[activeMeta.id];
+          const tLabels = hist.map(function (_, i) { return `T-${hist.length - 1 - i}`; });
+          tLabels[tLabels.length - 1] = `Actual`;
+
+          const c1 = getToken(`--data-1`);
+          const c2 = getToken(`--data-2`);
+          const c4 = getToken(`--data-4`);
+          const cCtx = getToken(`--data-context`);
+
+          charts.scem = new Chart(ctxScem, {
+            type: `line`,
+            data: {
+              labels: tLabels,
+              datasets: [
+                {
+                  label: `Lectura Sonda (${activeMeta.unit})`,
+                  data: hist,
+                  borderColor: activeSt.inBand ? c1 : c4,
+                  backgroundColor: colorWithAlpha(activeSt.inBand ? c1 : c4, 0.14),
+                  borderWidth: 2.5,
+                  fill: true,
+                  tension: 0.25,
+                  pointRadius: 3
+                },
+                {
+                  label: `UCL (+10%)`,
+                  data: hist.map(function () { return activeSt.ucl; }),
+                  borderColor: c2,
+                  borderWidth: 1.5,
+                  borderDash: [6, 4],
+                  pointRadius: 0
+                },
+                {
+                  label: `Plan Nominal`,
+                  data: hist.map(function () { return activeMeta.nominal; }),
+                  borderColor: cCtx,
+                  borderWidth: 1.2,
+                  borderDash: [2, 3],
+                  pointRadius: 0
+                },
+                {
+                  label: `LCL (−10%)`,
+                  data: hist.map(function () { return activeSt.lcl; }),
+                  borderColor: c4,
+                  borderWidth: 1.5,
+                  borderDash: [6, 4],
+                  pointRadius: 0
+                }
+              ]
+            },
+            options: commonChartOptions(activeMeta.unit)
+          });
+        }
+      }
+
+      /* Alarm Log */
+      const logEl = document.getElementById(`scem-alarm-log`);
+      const countEl = document.getElementById(`scem-alert-count`);
+      if (countEl) countEl.textContent = `${alarmCount} sondas en alarma actual`;
+      if (logEl) {
+        logEl.innerHTML = appState.scemLogs.map(function (entry) {
+          return `<div class="log-entry ${entry.alarm ? `is-alarm` : ``}">
+            <span class="data-label" style="color: ${entry.alarm ? `var(--error)` : `var(--primary)`};">${entry.time} · ${entry.probe}</span>
+            <span>${entry.msg}</span>
+          </div>`;
+        }).join(``);
+      }
+    }
+
+    /* =========================================================================
+       MODULE 4: FANCESA KILNS & 7-STEP CYBER-PHYSICAL ROADMAP
+       ========================================================================= */
+    function selectKiln(id) {
+      appState.selectedKilnId = id;
+      renderModule4();
+      persistState();
+    }
+
+    function toggleFancesaDsct() {
+      appState.fancesaDsctOpt = !appState.fancesaDsctOpt;
+      renderModule4();
+      persistState();
+    }
+
+    function selectRoadmapStep(stepNum) {
+      appState.selectedRoadmapStep = stepNum;
+      renderModule4();
+      persistState();
+    }
+
+    function toggleRoadmapStepDone() {
+      const s = appState.selectedRoadmapStep;
+      const idx = appState.roadmapDone.indexOf(s);
+      if (idx === -1) {
+        appState.roadmapDone.push(s);
+      } else {
+        appState.roadmapDone.splice(idx, 1);
+      }
+      renderModule4();
+      persistState();
+    }
+
+    function renderModule4() {
+      const btnOpt = document.getElementById(`btn-dsct-opt`);
+      if (btnOpt) {
+        btnOpt.textContent = appState.fancesaDsctOpt
+          ? `Modo DSCT Predictivo: Activo`
+          : `Modo DSCT Predictivo: Inactivo (Base)`;
+        btnOpt.classList.toggle(`btn-primary`, appState.fancesaDsctOpt);
+      }
+
+      /* Kiln Cards */
+      const kilnsGrid = document.getElementById(`kilns-grid`);
+      if (kilnsGrid) {
+        kilnsGrid.innerHTML = KILNS_DATA.map(function (k) {
+          const isSel = appState.selectedKilnId === k.id;
+          const activeLoss = appState.fancesaDsctOpt ? k.lossDsct : k.lossBase;
+          const isW3 = k.id === `w3`;
+          return `<button type="button" class="kiln-card ${isSel ? `active` : ``} ${isW3 ? `is-optimal` : ``}" onclick="selectKiln('${k.id}')">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); width: 100%;">
+              <span class="data-label">${fmtNum(k.capacity)} T/día · Confiabilidad ${fmtNum(k.reliability, 1)}%</span>
+              ${isW3 ? `<span class="status-chip is-positive">Óptima DSCT</span>` : `<span class="status-chip is-warning">Alta Exposición</span>`}
+            </div>
+            <h3 class="section-title" style="font-size: 1.15rem;">${k.name}</h3>
+            <div class="metric-value ${isW3 ? `is-positive` : `is-error`}" style="font-size: 1.6rem;">
+              ${fmtUSD(activeLoss)} <span class="data-label">Pérdida ${appState.fancesaDsctOpt ? `DSCT` : `Base`}</span>
+            </div>
+            <p style="margin: 0; font-size: 0.8125rem; color: var(--on-surface-variant);">
+              Base tesis: ${fmtUSD(k.lossBase)} · ${k.energyTier}
+            </p>
+          </button>`;
+        }).join(``);
+      }
+
+      /* Kiln Detail Panel */
+      const activeKiln = KILNS_DATA.find(function (k) { return k.id === appState.selectedKilnId; }) || KILNS_DATA[2];
+      const kdName = document.getElementById(`kiln-detail-name`);
+      const kdDesc = document.getElementById(`kiln-detail-desc`);
+      const kdMetrics = document.getElementById(`kiln-detail-metrics`);
+      if (kdName) kdName.textContent = activeKiln.name;
+      if (kdDesc) kdDesc.textContent = `${activeKiln.summary} ${activeKiln.roleDsct}`;
+      if (kdMetrics) {
+        const saved = activeKiln.lossBase - activeKiln.lossDsct;
+        kdMetrics.innerHTML = `
+          <div>
+            <p class="data-label">Capacidad Nominal</p>
+            <div class="metric-value" style="font-size: 1.25rem;">${fmtNum(activeKiln.capacity)} T/día</div>
+          </div>
+          <div>
+            <p class="data-label">Pérdida Base (Sin DSCT)</p>
+            <div class="metric-value is-error" style="font-size: 1.25rem;">${fmtUSD(activeKiln.lossBase)}</div>
+          </div>
+          <div>
+            <p class="data-label">Proyección con DSCT</p>
+            <div class="metric-value is-positive" style="font-size: 1.25rem;">${fmtUSD(activeKiln.lossDsct)}</div>
+          </div>
+          <div>
+            <p class="data-label">Ahorro Potencial Línea</p>
+            <div class="metric-value is-primary" style="font-size: 1.25rem;">+${fmtUSD(saved)}</div>
+          </div>`;
+      }
+
+      const totalBase = KILNS_DATA.reduce(function (a, b) { return a + b.lossBase; }, 0);
+      const totalDsct = KILNS_DATA.reduce(function (a, b) { return a + b.lossDsct; }, 0);
+      const chipF = document.getElementById(`fancesa-savings-chip`);
+      if (chipF) {
+        chipF.textContent = appState.fancesaDsctOpt
+          ? `Exposición DSCT: ${fmtUSD(totalDsct)} (Ahorro +${fmtUSD(totalBase - totalDsct)})`
+          : `Exposición Base: ${fmtUSD(totalBase)} USD`;
+        chipF.className = appState.fancesaDsctOpt ? `status-chip is-positive` : `status-chip is-warning`;
+      }
+
+      /* Kilns Comparison Chart */
+      if (typeof Chart !== `undefined`) {
+        const ctxKilns = document.getElementById(`chart-fancesa-kilns`);
+        if (ctxKilns) {
+          if (charts.kilns) charts.kilns.destroy();
+          const c1 = getToken(`--data-1`);
+          const c4 = getToken(`--data-4`);
+          const datasets = [
+            {
+              label: `Pérdida Línea Base ($ USD)`,
+              data: KILNS_DATA.map(function (k) { return k.lossBase; }),
+              backgroundColor: colorWithAlpha(c4, 0.78),
+              borderColor: c4,
+              borderWidth: 1.5,
+              borderRadius: 4
+            }
+          ];
+          if (appState.fancesaDsctOpt) {
+            datasets.push({
+              label: `Pérdida Proyectada con DSCT ($ USD)`,
+              data: KILNS_DATA.map(function (k) { return k.lossDsct; }),
+              backgroundColor: colorWithAlpha(c1, 0.82),
+              borderColor: c1,
+              borderWidth: 1.5,
+              borderRadius: 4
+            });
+          }
+          charts.kilns = new Chart(ctxKilns, {
+            type: `bar`,
+            data: {
+              labels: KILNS_DATA.map(function (k) { return k.name; }),
+              datasets: datasets
+            },
+            options: commonChartOptions(`Pérdida Anual ($ USD)`)
+          });
+        }
+      }
+
+      /* 7-Step Roadmap */
+      const gatePassed = appState.roadmapDone.indexOf(4) !== -1;
+      const stepsEl = document.getElementById(`roadmap-steps`);
+      if (stepsEl) {
+        stepsEl.innerHTML = ROADMAP_STEPS.map(function (st) {
+          const isDone = appState.roadmapDone.indexOf(st.step) !== -1;
+          const isAct = appState.selectedRoadmapStep === st.step;
+          const isLocked = st.step > 4 && !gatePassed;
+          return `<button type="button" class="step-node ${isAct ? `active` : ``} ${st.isGate ? `is-gate` : ``} ${isLocked ? `is-locked` : ``}" onclick="selectRoadmapStep(${st.step})">
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+              <span class="step-num">${st.isGate ? `GATE 04` : `PASO 0${st.step}`}</span>
+              <span class="data-label" style="color: ${isDone ? `var(--tertiary)` : (isLocked ? `var(--error)` : `var(--on-surface-variant)`)};">
+                ${isDone ? `OK` : (isLocked ? `BLOQ` : `PEND`)}
+              </span>
+            </div>
+            <span class="step-title">${st.title}</span>
+          </button>`;
+        }).join(``);
+      }
+
+      const matChip = document.getElementById(`roadmap-maturity-chip`);
+      if (matChip) {
+        const validCount = appState.roadmapDone.filter(function (s) { return gatePassed || s <= 4; }).length;
+        const pct = Math.round((validCount / 7) * 100);
+        matChip.textContent = `Madurez Ciberfísica: ${pct}% (${validCount}/7 Pasos)`;
+        matChip.className = gatePassed ? `status-chip is-positive` : `status-chip is-warning`;
+      }
+
+      const selStep = ROADMAP_STEPS.find(function (s) { return s.step === appState.selectedRoadmapStep; }) || ROADMAP_STEPS[3];
+      const isSelDone = appState.roadmapDone.indexOf(selStep.step) !== -1;
+
+      const rmTag = document.getElementById(`rm-step-tag`);
+      const rmTitle = document.getElementById(`rm-step-title`);
+      const rmDesc = document.getElementById(`rm-step-desc`);
+      const rmTools = document.getElementById(`rm-step-tools`);
+      const rmBtn = document.getElementById(`rm-toggle-done`);
+      const rmWarn = document.getElementById(`rm-gate-warning`);
+
+      if (rmTag) rmTag.textContent = selStep.isGate ? `Paso 4 · Punto de Control Crítico Obligatorio` : `Paso ${selStep.step} de 7 · Arquitectura DSCT`;
+      if (rmTitle) rmTitle.textContent = selStep.title;
+      if (rmDesc) rmDesc.textContent = selStep.desc;
+      if (rmTools) {
+        rmTools.innerHTML = selStep.tools.map(function (t) { return `<li>${t}</li>`; }).join(``);
+      }
+      if (rmBtn) {
+        rmBtn.textContent = isSelDone ? `Validado (Click para revertir)` : `Marcar como Validado`;
+        rmBtn.className = isSelDone ? `btn btn-sm btn-primary` : `btn btn-sm btn-sage`;
+      }
+      if (rmWarn) {
+        if (!gatePassed && selStep.step >= 4) {
+          rmWarn.className = `status-banner visible is-warning`;
+          rmWarn.textContent = selStep.step === 4
+            ? `Advertencia de Gobernanza: Valida este Punto de Control de Calidad de Datos para desbloquear confiablemente los Pasos 5, 6 y 7 (IA y Gemelo Digital).`
+            : `Bloqueo Arquitectónico: El Paso 4 (Auditoría y Calidad de Datos) aún no está validado. Desplegar IA/DSCT sobre datos imprecisos genera decisiones erróneas.`;
+        } else {
+          rmWarn.className = `status-banner`;
+          rmWarn.textContent = ``;
+        }
+      }
+    }
+
+    /* =========================================================================
+       TABS, TOOLTIPS, EXPORTS & RESET
+       ========================================================================= */
+    function switchTab(num) {
+      appState.activeTab = num;
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`tab-btn-${i}`);
+        const panel = document.getElementById(`panel-${i}`);
+        const isTarget = i === num;
+        if (btn) btn.setAttribute(`aria-selected`, isTarget ? `true` : `false`);
+        if (panel) panel.classList.toggle(`active`, isTarget);
+      }
+      /* Re-render charts inside the newly visible panel so Chart.js measures active container bounds */
+      requestAnimationFrame(function () {
+        if (num === 1) renderSimCharts(computeSimulation(appState.params));
+        if (num === 2) renderModule2();
+        if (num === 3) renderModule3Charts(computeSimulation(appState.params));
+        if (num === 4) renderModule4();
+        Object.keys(charts).forEach(function (k) {
+          if (charts[k]) charts[k].resize();
+        });
+      });
+      persistState();
+    }
+
+    function toggleDailyTable() {
+      appState.showDailyTable = !appState.showDailyTable;
+      const wrap = document.getElementById(`daily-table-wrap`);
+      const btn = document.getElementById(`btn-toggle-table`);
+      if (wrap) wrap.style.display = appState.showDailyTable ? `block` : `none`;
+      if (btn) btn.textContent = appState.showDailyTable ? `Ocultar Tabla` : `Mostrar Tabla`;
+      persistState();
+    }
+
+    function toggleTooltip(btn) {
+      const wrap = btn.closest(`.tooltip-wrap`);
+      if (!wrap) return;
+      const wasOpen = wrap.classList.contains(`open`);
+      document.querySelectorAll(`.tooltip-wrap.open`).forEach(function (w) { w.classList.remove(`open`); });
+      if (!wasOpen) wrap.classList.add(`open`);
+    }
+
+    function showBanner(msg, typeClass) {
+      const b = document.getElementById(`status-banner`);
+      const t = document.getElementById(`status-banner-text`);
+      if (!b || !t) return;
+      t.textContent = msg;
+      b.className = `status-banner visible ${typeClass || `is-positive`}`;
+    }
+
+    function dismissBanner() {
+      const b = document.getElementById(`status-banner`);
+      if (b) b.className = `status-banner`;
+    }
+
+    function handleResetAll(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar Restablecer`;
+        btn.classList.add(`btn-danger`);
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Restablecer`;
+            btn.classList.remove(`btn-danger`);
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Restablecer`;
+      btn.classList.remove(`btn-danger`);
+
+      appState.params = Object.assign({}, DEFAULT_PARAMS);
+      appState.activePreset = `base`;
+      appState.fancesaDsctOpt = true;
+      appState.roadmapDone = [1, 2, 3, 4];
+      resetScemProbes(true);
+      syncControlInputs();
+      updatePresetButtons();
+      renderSimulation();
+      renderModule4();
+      persistState();
+      showBanner(`Todos los parámetros y módulos han sido restablecidos a los valores de referencia de la Sección 13.8.`, `is-positive`);
+    }
+
+    function triggerDownload(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: contentType,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+      } else {
+        const blob = new Blob([content], { type: contentType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function exportCSV() {
+      const sim = computeSimulation(appState.params);
+      const lines = [
+        `Seccion 13.8 - Simulacion Resiliencia SCEM y Gemelo Digital DSCT`,
+        `TTS_dias,${sim.tts.toFixed(2)},TTR_dias,${sim.ttr},ProfileLength_dias,${sim.profileLength},RecoveryRate_DSCT_pct_dia,${sim.rrB.toFixed(2)}`,
+        `MargenNeto_Pasiva_USD,${sim.netMarginA.toFixed(2)},MargenNeto_DSCT_USD,${sim.netMarginB.toFixed(2)},BeneficioRescatado_USD,${sim.rescuedBenefit.toFixed(2)}`,
+        ``,
+        `Dia,Inv_Pasiva_Ton,Inv_DSCT_Ton,Arribo_Cont_Ton,Ventas_A_Ton,Ventas_B_Ton,LostSales_A_Ton,LostSales_B_Ton,CSL_A_pct,CSL_B_pct`
+      ];
+      sim.days.forEach(function (r) {
+        lines.push(`${r.day},${r.invA},${r.invB},${r.contFlow},${r.salesA},${r.salesB},${r.lostA},${r.lostB},${r.cslA.toFixed(2)},${r.cslB.toFixed(2)}`);
+      });
+      triggerDownload(lines.join(`\n`), `text/csv`, `seccion_13_8_simulacion_scem_dsct.csv`);
+      showBanner(`Archivo CSV exportado: seccion_13_8_simulacion_scem_dsct.csv`, `is-positive`);
+    }
+
+    function exportSummaryTXT() {
+      const sim = computeSimulation(appState.params);
+      const report = [
+        `REPORTE EJECUTIVO — SECCIÓN 13.8: RESILIENCIA, GEMELOS DIGITALES Y SCEM`,
+        `========================================================================`,
+        `1. DIAGNÓSTICO TEMPORAL (TTR vs. TTS)`,
+        `   - Demanda diaria: ${fmtNum(sim.demanda)} Ton/día`,
+        `   - Inventario inicial: ${fmtNum(sim.inventario)} Ton`,
+        `   - Time-to-Survive (TTS): ${fmtNum(sim.tts, 1)} días`,
+        `   - Time-to-Recovery (TTR): ${sim.ttr} días`,
+        `   - Diagnóstico: ${sim.isCollapse ? `COLAPSO (TTS < TTR)` : `RESILIENCIA CUBIERTA (TTS >= TTR)`}`,
+        `   - Activación Dual-Sourcing: Día ${sim.diaAct} (${fmtNum(sim.capCont)} Ton/día)`,
+        ``,
+        `2. IMPACTO FINANCIERO Y EFECTO ONDA (P&L)`,
+        `   - Facturación Bruta DSCT: ${fmtUSD(sim.revB)} (Pasiva: ${fmtUSD(sim.revA)})`,
+        `   - Lost Sales ($) DSCT: ${fmtUSD(sim.lostDollarB)} (Pasiva: ${fmtUSD(sim.lostDollarA)})`,
+        `   - Sobrecosto Fletes Contingencia: ${fmtUSD(-sim.freightCostB)}`,
+        `   - Margen Neto Final DSCT: ${fmtUSD(sim.netMarginB)} (Pasiva: ${fmtUSD(sim.netMarginA)})`,
+        `   - Beneficio Financiero Rescatado por DSCT: ${fmtSignedUSD(sim.rescuedBenefit)} USD`,
+        `   - Nivel de Servicio (CSL): ${fmtNum(sim.cslB, 1)}% DSCT vs. ${fmtNum(sim.cslA, 1)}% Pasiva`,
+        `   - Profile Length (PL): ${sim.profileLength} días | Recovery Rate (RR): ${fmtNum(sim.rrB, 2)} %/día`,
+        ``,
+        `3. CONFIABILIDAD HORNOS FANCESA (Tesis Dr. J. L. Rosales Barrero)`,
+        `   - Horno W1 (Polysius): Pérdida base $125,000 USD`,
+        `   - Horno W2 (Kawasaki): Pérdida base $85,000 USD`,
+        `   - Horno W3 (FLS Danés 2,100 T/día): Pérdida base $25,000 USD`
+      ].join(`\n`);
+      triggerDownload(report, `text/plain`, `reporte_resiliencia_13_8.txt`);
+      showBanner(`Reporte ejecutivo TXT exportado: reporte_resiliencia_13_8.txt`, `is-positive`);
+    }
+
+    /* Close open tooltips on outside click */
+    document.addEventListener(`click`, function (ev) {
+      if (!ev.target.closest(`.tooltip-wrap`)) {
+        document.querySelectorAll(`.tooltip-wrap.open`).forEach(function (w) { w.classList.remove(`open`); });
+      }
+    });
+
+    /* Keyboard arrow navigation on module tabs */
+    const tablistEl = document.querySelector(`[role="tablist"]`);
+    if (tablistEl) {
+      tablistEl.addEventListener(`keydown`, function (ev) {
+        if (ev.key !== `ArrowLeft` && ev.key !== `ArrowRight`) return;
+        ev.preventDefault();
+        const curr = appState.activeTab || 1;
+        const next = ev.key === `ArrowRight` ? (curr % 4) + 1 : ((curr + 2) % 4) + 1;
+        switchTab(next);
+        const nextBtn = document.getElementById(`tab-btn-${next}`);
+        if (nextBtn) nextBtn.focus();
+      });
+    }
+
+    /* =========================================================================
+       INITIALIZATION & STATE RESTORE
+       ========================================================================= */
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.params) appState.params = Object.assign({}, DEFAULT_PARAMS, saved.params);
+            if (saved.activeTab) appState.activeTab = saved.activeTab;
+            if (saved.activePreset) appState.activePreset = saved.activePreset;
+            if (typeof saved.showDailyTable === `boolean`) appState.showDailyTable = saved.showDailyTable;
+            if (typeof saved.audioEnabled === `boolean`) appState.audioEnabled = saved.audioEnabled;
+            if (saved.selectedProbeId) appState.selectedProbeId = saved.selectedProbeId;
+            if (saved.probeValues) appState.probeValues = Object.assign({}, appState.probeValues, saved.probeValues);
+            if (saved.probeHistory) appState.probeHistory = Object.assign({}, appState.probeHistory, saved.probeHistory);
+            if (Array.isArray(saved.scemLogs)) appState.scemLogs = saved.scemLogs;
+            if (saved.selectedKilnId) appState.selectedKilnId = saved.selectedKilnId;
+            if (typeof saved.fancesaDsctOpt === `boolean`) appState.fancesaDsctOpt = saved.fancesaDsctOpt;
+            if (saved.selectedRoadmapStep) appState.selectedRoadmapStep = saved.selectedRoadmapStep;
+            if (Array.isArray(saved.roadmapDone)) appState.roadmapDone = saved.roadmapDone;
+          }
+        }
+      } catch (e) {}
+
+      syncControlInputs();
+      updatePresetButtons();
+      const wrap = document.getElementById(`daily-table-wrap`);
+      const btnT = document.getElementById(`btn-toggle-table`);
+      if (wrap) wrap.style.display = appState.showDailyTable ? `block` : `none`;
+      if (btnT) btnT.textContent = appState.showDailyTable ? `Ocultar Tabla` : `Mostrar Tabla`;
+
+      renderSimulation();
+      renderModule2();
+      renderModule4();
+      switchTab(appState.activeTab || 1);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

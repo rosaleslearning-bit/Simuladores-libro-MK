@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Sección 13.7: Simulador de Logística Inversa, Sostenibilidad y Cadena Circular — FANCESA</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-positive: 3px solid var(--tertiary);
+      --indicator-warning: 3px solid var(--warning);
+      --indicator-error: 3px solid var(--error);
+
+      /* Shared Semantic & Focus Tokens */
+      --positive: #198038;
+      --warning: #7d5a00;
+      --focus: #0f62fe;
+
+      /* Derived Interaction Tokens */
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --secondary-hover: color-mix(in srgb, var(--primary), var(--background) 90%);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label-mono {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      margin: 0;
+    }
+    .headline-display {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+    .headline-display strong, .section-title strong {
+      font-weight: 600;
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface);
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .lede {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      margin: 0;
+    }
+    .helper-text {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+    .mono-val {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header & Toolbar */
+    .site-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .header-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 400;
+      font-family: var(--font-body);
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-sm);
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons (Carbon square, 40px when sharing toolbar, left-aligned label) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover { background-color: var(--primary-hover); }
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover { background-color: var(--secondary-hover); }
+    .btn-ghost {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover { background-color: var(--surface-container-high); }
+    .btn-ghost.is-selected {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Inline status notification */
+    .status-strip {
+      background: var(--surface-container);
+      border-left: var(--indicator);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .status-strip.is-positive { border-left: var(--indicator-positive); }
+    .status-strip.is-warning { border-left: var(--indicator-warning); }
+    .status-strip.is-error { border-left: var(--indicator-error); }
+
+    /* Jump navigation tabs */
+    .module-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border-bottom: var(--rule);
+    }
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .nav-tab:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .nav-tab.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Hero KPI Tiles (Lead with the Result) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+    .key-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .key-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0;
+    }
+    .delta-positive { color: var(--tertiary); font-weight: 600; font-size: 0.8125rem; }
+    .delta-warning { color: var(--warning); font-weight: 600; font-size: 0.8125rem; }
+    .delta-error { color: var(--error); font-weight: 600; font-size: 0.8125rem; }
+    .delta-neutral { color: var(--on-surface-variant); font-size: 0.8125rem; }
+
+    /* Module Sections & Asymmetric Grids */
+    .module-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .workbench-grid.equal-split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .panel-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Controls: Dual Slider + Number Inputs */
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .control-group:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .control-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .control-unit {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .dual-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 118px;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    input[type="number"], select {
+      width: 100%;
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: 0;
+    }
+
+    /* Gauge / Meter for 580 kg CO2/Ton */
+    .gauge-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .gauge-track {
+      position: relative;
+      height: 20px;
+      background: var(--surface-container-high);
+      width: 100%;
+    }
+    .gauge-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .gauge-fill.is-pass { background: var(--tertiary); }
+    .gauge-fill.is-warn { background: var(--warning); }
+    .gauge-fill.is-fail { background: var(--error); }
+    .gauge-threshold {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: var(--on-surface);
+    }
+    .gauge-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Tables (Carbon: zebra gray10, gray20 header, right-aligned mono nums) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table thead th.num,
+    table.carbon-table tbody td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    table.carbon-table tbody tr {
+      border-bottom: var(--rule);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      color: var(--on-surface);
+    }
+    table.carbon-table tbody tr.row-total {
+      background: var(--primary-container);
+      font-weight: 600;
+      border-top: var(--indicator);
+    }
+
+    /* Chart Containers */
+    .chart-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 250px;
+      height: 260px;
+    }
+    .chart-box.tall {
+      min-height: 300px;
+      height: 310px;
+    }
+
+    /* Equation Box */
+    .equation-block {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      border-left: var(--indicator);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* SVG CLSC Schematic */
+    .schematic-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .schematic-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-box-neutral { fill: var(--surface-container); stroke: var(--outline); stroke-width: 1; }
+    .svg-box-error { fill: var(--surface-container); stroke: var(--error); stroke-width: 1.5; }
+    .svg-box-primary { fill: var(--primary-container); stroke: var(--primary); stroke-width: 1.5; }
+    .svg-txt-muted { fill: var(--on-surface-variant); font-family: var(--font-label); font-size: 10px; }
+    .svg-txt-title { fill: var(--on-surface); font-family: var(--font-body); font-size: 13px; font-weight: 600; }
+    .svg-txt-mono { fill: var(--on-surface); font-family: var(--font-label); font-size: 11px; }
+    .svg-txt-mono-bold { fill: var(--on-surface); font-family: var(--font-label); font-size: 13px; font-weight: 600; }
+    .svg-txt-primary { fill: var(--primary); font-family: var(--font-label); font-size: 11px; }
+    .svg-txt-error { fill: var(--error); font-family: var(--font-label); font-size: 10px; }
+    .svg-txt-pos { fill: var(--tertiary); font-family: var(--font-label); font-size: 11px; }
+    .svg-txt-pos-bold { fill: var(--tertiary); font-family: var(--font-label); font-size: 11px; font-weight: 600; }
+    .svg-txt-pos-sm { fill: var(--tertiary); font-family: var(--font-label); font-size: 10px; }
+    .svg-line-primary { stroke: var(--primary); stroke-width: 2; }
+    .svg-fill-primary { fill: var(--primary); }
+    .svg-line-error { stroke: var(--error); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .svg-fill-error { fill: var(--error); }
+    .svg-path-pos { fill: none; stroke: var(--tertiary); stroke-width: 2.5; }
+    .svg-fill-pos { fill: var(--tertiary); }
+
+    /* 6R Hierarchy Matrix */
+    .sixr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .sixr-btn {
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      min-height: 88px;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .sixr-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .sixr-btn.is-active {
+      background: var(--primary-container);
+      border-bottom: var(--indicator);
+    }
+    .sixr-detail {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--indicator);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Compact card grid for 4 sub-KPIs inside modules */
+    .sub-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .sub-kpi {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--rule);
+    }
+    .sub-kpi-val {
+      font-family: var(--font-label);
+      font-size: 1.25rem;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface);
+    }
+
+    /* Sources Footer */
+    .sources-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .sources-list {
+      margin: 0;
+      padding-left: var(--space-lg);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      display: grid;
+      gap: var(--space-xs);
+      max-width: 85ch;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .workbench-grid,
+      .workbench-grid.equal-split {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .dual-input-row {
+        grid-template-columns: minmax(0, 1fr) 96px;
+        gap: var(--space-sm);
+      }
+      .btn {
+        width: 100%;
+      }
+      .btn-group {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- HEADER & SCENARIO CONTROLS -->
+    <header class="site-header">
+      <div class="header-meta-row">
+        <p class="label-mono">SECCIÓN 13.7 · GEMELO DIGITAL ESG &amp; GREEN SCM · PLANTA CENTRAL CAL ORCK'O</p>
+        <span class="tag">Caso aplicado: FANCESA (Sucre, Bolivia)</span>
+      </div>
+      <div>
+        <h1 class="headline-display">Simulador de <strong>Logística Inversa, Sostenibilidad y Cadena Circular</strong></h1>
+        <p class="lede">Modelo estequiométrico, termodinámico y financiero para la gestión de huella de carbono (Scopes 1–3), circuitos cerrados de embalaje (CLSC), coprocesamiento CDR en horno rotatorio FLS y gobernanza 6R.</p>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="btn-group" role="group" aria-label="Escenarios predefinidos">
+          <button type="button" class="btn btn-ghost" id="preset-linear" onclick="applyPreset('linear')">
+            <span>Línea Base Lineal</span>
+          </button>
+          <button type="button" class="btn btn-ghost is-selected" id="preset-actual" onclick="applyPreset('actual')">
+            <span>Escenario Cal Orck'o Actual</span>
+          </button>
+          <button type="button" class="btn btn-ghost" id="preset-circular" onclick="applyPreset('circular')">
+            <span>Meta Circular 13.7 (2030)</span>
+          </button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="Acciones y exportación">
+          <button type="button" class="btn btn-secondary" onclick="saveCurrentScenarioSnapshot()">
+            <i data-lucide="bookmark-plus" aria-hidden="true"></i>
+            <span>Capturar Escenario</span>
+          </button>
+          <button type="button" class="btn btn-primary" onclick="exportScenarioCSV()">
+            <i data-lucide="download" aria-hidden="true"></i>
+            <span>Exportar CSV</span>
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="exportExecutiveReportTXT()">
+            <i data-lucide="file-text" aria-hidden="true"></i>
+            <span>Exportar Informe</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-strip" role="status" aria-live="polite">
+        <i data-lucide="info" aria-hidden="true"></i>
+        <span id="status-text">Simulador inicializado en escenario de referencia Cal Orck'o. Ajuste cualquier parámetro para recalcular en tiempo real.</span>
+      </div>
+
+      <nav class="module-nav" aria-label="Navegación por módulos">
+        <button type="button" class="nav-tab is-active" onclick="jumpToModule('mod-1', this)">1. Huella Estequiométrica (Scopes 1–3)</button>
+        <button type="button" class="nav-tab" onclick="jumpToModule('mod-2', this)">2. Logística Inversa &amp; CLSC</button>
+        <button type="button" class="nav-tab" onclick="jumpToModule('mod-3', this)">3. Horno FLS &amp; Coprocesamiento CDR</button>
+        <button type="button" class="nav-tab" onclick="jumpToModule('mod-4', this)">4. Gobernanza ESG &amp; Jerarquía 6R</button>
+      </nav>
+    </header>
+
+    <!-- EXECUTIVE HEADLINE KPIs (LEAD WITH THE RESULT) -->
+    <section aria-label="Indicadores ejecutivos en tiempo real">
+      <div class="kpi-grid">
+        <div class="key-tile is-primary">
+          <p class="label-mono">Intensidad Circular Neta</p>
+          <p class="key-value" id="hero-intensity">563.8 kg/t</p>
+          <p id="hero-intensity-delta" class="delta-positive">Cumple meta &lt; 580 kg CO₂/Ton</p>
+        </div>
+        <div class="key-tile">
+          <p class="label-mono">Impacto Neto Anual en EBIT</p>
+          <p class="key-value" id="hero-ebit">+$4,158,360</p>
+          <p id="hero-ebit-sub" class="delta-positive">CLSC + CDR neto tras penalización térmica</p>
+        </div>
+        <div class="key-tile">
+          <p class="label-mono">Eficiencia Neta CLSC (NRE)</p>
+          <p class="key-value" id="hero-nre">51.0%</p>
+          <p id="hero-nre-sub" class="delta-neutral">214,686 pallets recuperados/año</p>
+        </div>
+        <div class="key-tile">
+          <p class="label-mono">Sustitución Térmica (TSR)</p>
+          <p class="key-value" id="hero-tsr">18.0%</p>
+          <p id="hero-tsr-sub" class="delta-neutral">22,428 t CDR · 10.95 Mm³ gas ahorrado</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 1: CARBON FOOTPRINT -->
+    <section id="mod-1" class="module-section" aria-labelledby="mod-1-title">
+      <div class="section-head">
+        <div>
+          <p class="label-mono">MÓDULO 01 · BALANCE DE MASAS Y EMISIONES</p>
+          <h2 id="mod-1-title" class="section-title">Calculadora Estequiométrica de <strong>Huella de Carbono (Scopes 1, 2 y 3)</strong></h2>
+        </div>
+        <span class="label-mono">META CORPORATIVA: &lt; 580 kg CO₂/TON CEMENTO</span>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- Left Inputs -->
+        <div class="panel-stack">
+          <div class="layer">
+            <p class="subhead">Parámetros de Producción y Transporte</p>
+            <p class="helper-text">Calibración estequiométrica de planta y logística primaria.</p>
+
+            <div class="panel-stack" style="margin-top: var(--space-md);">
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-prod">Producción Anual de Cemento</label>
+                  <span class="control-unit">Ton/año</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-prod" min="200000" max="1500000" step="10000" value="850000" oninput="syncFromSlider('prod', this.value)" aria-label="Control deslizante de producción anual de cemento">
+                  <input type="number" id="num-prod" min="200000" max="1500000" step="10000" value="850000" oninput="syncFromNumber('prod', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-clinker">Factor de Clinkerización</label>
+                  <span class="control-unit">% Clínker</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-clinker" min="55" max="95" step="0.5" value="72" oninput="syncFromSlider('clinker', this.value)" aria-label="Control deslizante de factor de clinkerización">
+                  <input type="number" id="num-clinker" min="55" max="95" step="0.5" value="72" oninput="syncFromNumber('clinker', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-gas">Consumo Base de Gas Natural</label>
+                  <span class="control-unit">m³/t Clínker</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-gas" min="75" max="135" step="1" value="98" oninput="syncFromSlider('gas', this.value)" aria-label="Control deslizante de consumo de gas natural">
+                  <input type="number" id="num-gas" min="75" max="135" step="1" value="98" oninput="syncFromNumber('gas', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-elec">Consumo Eléctrico de Planta</label>
+                  <span class="control-unit">kWh/t Cemento</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-elec" min="60" max="140" step="1" value="95" oninput="syncFromSlider('elec', this.value)" aria-label="Control deslizante de consumo eléctrico">
+                  <input type="number" id="num-elec" min="60" max="140" step="1" value="95" oninput="syncFromNumber('elec', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-dist">Distancia Promedio de Flete Carretero</label>
+                  <span class="control-unit">km</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-dist" min="50" max="800" step="10" value="320" oninput="syncFromSlider('dist', this.value)" aria-label="Control deslizante de distancia de flete">
+                  <input type="number" id="num-dist" min="50" max="800" step="10" value="320" oninput="syncFromNumber('dist', this.value)">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="equation-block">
+            <p class="label-mono">FACTORES ESTEQUIOMÉTRICOS DE REFERENCIA</p>
+            <div>Scope 1 Calcinación (CaCO₃ ➔ CaO + CO₂): <strong>0.530 tCO₂ / t clínker</strong></div>
+            <div>Scope 1 Combustión Gas Natural: <strong>1.90 kg CO₂ / m³</strong></div>
+            <div>Scope 2 Red Eléctrica SEN: <strong>0.420 kg CO₂ / kWh</strong></div>
+            <div>Scope 3 Flete Diésel Pesado: <strong>0.085 kg CO₂ / t·km</strong></div>
+          </div>
+        </div>
+
+        <!-- Right Outputs -->
+        <div class="panel-stack">
+          <div class="gauge-box">
+            <div class="control-label-row">
+              <div>
+                <p class="label-mono">MEDIDOR DE INTENSIDAD DE PLANTA (OPERACIÓN CIRCULAR VS. UMBRAL)</p>
+                <p class="key-value" id="m1-intensity-circular">563.8 kg CO₂/Ton</p>
+              </div>
+              <div style="text-align: right;">
+                <p class="label-mono">INTENSIDAD BRUTA SIN CIRCULARIDAD</p>
+                <p class="mono-val" id="m1-intensity-base" style="font-size: 1.125rem; margin: var(--space-xs) 0 0 0;">582.8 kg CO₂/Ton</p>
+              </div>
+            </div>
+
+            <div class="gauge-track" aria-label="Medidor de intensidad respecto a 580 kg CO2 por tonelada">
+              <div id="m1-gauge-fill" class="gauge-fill is-pass" style="width: 44%;"></div>
+              <!-- Threshold 580 on scale 300..900 => (580-300)/600 = 46.67% -->
+              <div class="gauge-threshold" style="left: 46.67%;" title="Meta Corporativa: 580 kg CO₂/Ton"></div>
+            </div>
+            <div class="gauge-scale">
+              <span>300 kg/t</span>
+              <span>450 kg/t</span>
+              <span><strong>580 kg/t (Meta)</strong></span>
+              <span>750 kg/t</span>
+              <span>900 kg/t</span>
+            </div>
+
+            <div id="m1-status-strip" class="status-strip is-positive">
+              <i data-lucide="check-circle-2" aria-hidden="true"></i>
+              <span id="m1-status-msg">Por debajo del umbral corporativo de 580 kg CO₂/Ton (-16.2 kg/t de margen).</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Alcance / Fuente de Emisión</th>
+                  <th class="num">Volumen Base</th>
+                  <th class="num">Emisiones (tCO₂/año)</th>
+                  <th class="num">Participación</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Scope 1 · Descarbonatación CaCO₃</td>
+                  <td class="num" id="m1-clinker-vol">612,000 t clínker</td>
+                  <td class="num" id="m1-s1-calc">324,360</td>
+                  <td class="num" id="m1-s1-calc-pct">65.5%</td>
+                </tr>
+                <tr>
+                  <td>Scope 1 · Combustión Gas Natural (Bruto)</td>
+                  <td class="num" id="m1-gas-vol">59,976,000 m³</td>
+                  <td class="num" id="m1-s1-gas">113,954</td>
+                  <td class="num" id="m1-s1-gas-pct">23.0%</td>
+                </tr>
+                <tr>
+                  <td>Scope 2 · Electricidad Red SEN</td>
+                  <td class="num" id="m1-elec-vol">80,750 MWh</td>
+                  <td class="num" id="m1-s2">33,915</td>
+                  <td class="num" id="m1-s2-pct">6.8%</td>
+                </tr>
+                <tr>
+                  <td>Scope 3 · Flete Carretero Pesado</td>
+                  <td class="num" id="m1-tkm-vol">272.0 Mt·km</td>
+                  <td class="num" id="m1-s3">23,120</td>
+                  <td class="num" id="m1-s3-pct">4.7%</td>
+                </tr>
+                <tr class="row-total">
+                  <td>Total Bruto Estequiométrico (Módulo 1)</td>
+                  <td class="num" id="m1-prod-vol">850,000 t cemento</td>
+                  <td class="num" id="m1-total-co2">495,349</td>
+                  <td class="num">100.0%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chart-card">
+            <div class="control-label-row">
+              <p class="subhead">Distribución Estequiométrica por Alcance</p>
+              <span class="label-mono">tCO₂ / AÑO</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-scopes" aria-label="Gráfico de emisiones por Scope 1, 2 y 3"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: CLSC & REVERSE LOGISTICS -->
+    <section id="mod-2" class="module-section" aria-labelledby="mod-2-title">
+      <div class="section-head">
+        <div>
+          <p class="label-mono">MÓDULO 02 · CIRCUITOS CERRADOS (BUFFINGTON / ROGERS &amp; TIBBEN-LEMBKE)</p>
+          <h2 id="mod-2-title" class="section-title">Simulador de <strong>Logística Inversa y Circuitos Cerrados (CLSC — Pallets)</strong></h2>
+        </div>
+        <span class="label-mono">MODELO DE RECUPERACIÓN DE ACTIVOS DE EMBALAJE</span>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- Left Inputs -->
+        <div class="panel-stack">
+          <div class="layer">
+            <p class="subhead">Configuración de Despacho y Retorno</p>
+            <p class="helper-text">Bolsas estándar de 50 kg (20 bolsas/Ton) sobre plataforma paletizada.</p>
+
+            <div class="panel-stack" style="margin-top: var(--space-md);">
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-rr">Tasa de Retorno (Return Rate — RR)</label>
+                  <span class="control-unit">% Retorno</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-rr" min="0" max="100" step="1" value="68" oninput="syncFromSlider('rr', this.value)" aria-label="Control deslizante de tasa de retorno RR">
+                  <input type="number" id="num-rr" min="0" max="100" step="1" value="68" oninput="syncFromNumber('rr', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-palpct">Porcentaje de Despacho Paletizado</label>
+                  <span class="control-unit">% Producción</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-palpct" min="10" max="100" step="1" value="65" oninput="syncFromSlider('palpct', this.value)" aria-label="Control deslizante de porcentaje paletizado">
+                  <input type="number" id="num-palpct" min="10" max="100" step="1" value="65" oninput="syncFromNumber('palpct', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-carga">Factor de Carga (Bolsas / Pallet)</label>
+                  <span class="control-unit">bolsas 50 kg</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-carga" min="20" max="48" step="1" value="35" oninput="syncFromSlider('carga', this.value)" aria-label="Control deslizante de bolsas por pallet">
+                  <input type="number" id="num-carga" min="20" max="48" step="1" value="35" oninput="syncFromNumber('carga', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-pnew">Costo de Pallet Nuevo</label>
+                  <span class="control-unit">USD / unidad</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-pnew" min="10" max="30" step="0.5" value="18" oninput="syncFromSlider('pnew', this.value)" aria-label="Control deslizante de costo pallet nuevo">
+                  <input type="number" id="num-pnew" min="10" max="30" step="0.5" value="18" oninput="syncFromNumber('pnew', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-pret">Costo de Retorno y Reparación</label>
+                  <span class="control-unit">USD / unidad</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-pret" min="2" max="12" step="0.25" value="4.5" oninput="syncFromSlider('pret', this.value)" aria-label="Control deslizante de costo retorno y reparación">
+                  <input type="number" id="num-pret" min="2" max="12" step="0.25" value="4.5" oninput="syncFromNumber('pret', this.value)">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="m2-economics-alert" class="status-strip is-positive">
+            <i data-lucide="refresh-cw" aria-hidden="true"></i>
+            <span id="m2-alert-text">Cada pallet retornado libera $13.50 de margen neto (75.0% de eficiencia unitaria).</span>
+          </div>
+        </div>
+
+        <!-- Right Outputs -->
+        <div class="panel-stack">
+          <div class="sub-kpi-grid">
+            <div class="sub-kpi">
+              <p class="label-mono">Valor Bruto Evitado</p>
+              <p class="sub-kpi-val" id="m2-gross-avoided">$3,864,343</p>
+              <p class="helper-text" id="m2-recovered-count">214,686 pallets recuperados</p>
+            </div>
+            <div class="sub-kpi">
+              <p class="label-mono">Costo Operativo Inverso</p>
+              <p class="sub-kpi-val" id="m2-rev-cost">$966,086</p>
+              <p class="helper-text">Flete retorno + inspección + reparación</p>
+            </div>
+            <div class="sub-kpi" style="border-top: var(--indicator);">
+              <p class="label-mono">Ahorro Neto Anual (EBIT)</p>
+              <p class="sub-kpi-val" id="m2-net-ebit" style="color: var(--tertiary);">$2,898,257</p>
+              <p class="helper-text" id="m2-new-needed">101,028 pallets nuevos comprados</p>
+            </div>
+            <div class="sub-kpi">
+              <p class="label-mono">Eficiencia Neta (NRE %)</p>
+              <p class="sub-kpi-val" id="m2-nre">51.0%</p>
+              <p class="helper-text" id="m2-linear-cost">vs. $5,682,857 costo lineal</p>
+            </div>
+          </div>
+
+          <!-- Interactive CLSC Flow Schematic -->
+          <div class="schematic-card">
+            <div class="control-label-row">
+              <p class="subhead">Flujo de Circuito Cerrado (Forward &amp; Reverse Loop)</p>
+              <span class="label-mono" id="m2-demand-label">DEMANDA TOTAL: 315,714 PALLETS/AÑO</span>
+            </div>
+            <svg class="schematic-svg" viewBox="0 0 760 215" role="img" aria-label="Esquema dinámico de logística inversa y circuito cerrado de pallets">
+              <!-- Forward Path -->
+              <rect class="svg-box-neutral" x="16" y="24" width="170" height="62"/>
+              <text class="svg-txt-muted" x="28" y="45">ORIGEN · CAL ORCK'O</text>
+              <text class="svg-txt-title" x="28" y="64">Despacho Paletizado</text>
+              <text class="svg-txt-primary" id="svg-total-pallets" x="28" y="79">315,714 pallets/año</text>
+
+              <line class="svg-line-primary" x1="186" y1="55" x2="285" y2="55"/>
+              <polygon class="svg-fill-primary" points="285,50 295,55 285,60"/>
+              <text class="svg-txt-muted" x="200" y="46">FORWARD SCM</text>
+
+              <rect class="svg-box-neutral" x="295" y="24" width="175" height="62"/>
+              <text class="svg-txt-muted" x="307" y="45">MERCADO &amp; AGENCIAS</text>
+              <text class="svg-txt-title" x="307" y="64">Punto de Consumo</text>
+              <text class="svg-txt-mono" id="svg-ton-pal" x="307" y="79">552,500 t/año</text>
+
+              <!-- Linear Leak (1 - RR) -->
+              <line class="svg-line-error" x1="470" y1="55" x2="565" y2="55"/>
+              <polygon class="svg-fill-error" points="565,50 575,55 565,60"/>
+              <text class="svg-txt-error" x="480" y="46">PÉRDIDA LINEAL</text>
+
+              <rect class="svg-box-error" x="575" y="24" width="169" height="62"/>
+              <text class="svg-txt-error" x="587" y="45">REPOSICIÓN NUEVA</text>
+              <text class="svg-txt-mono-bold" id="svg-new-pallets" x="587" y="64">101,028 pallets</text>
+              <text class="svg-txt-muted" id="svg-new-cost" x="587" y="79">Costo: $1,818,514</text>
+
+              <!-- Reverse Loop -->
+              <path class="svg-path-pos" d="M 382 86 L 382 155 L 295 155"/>
+              <polygon class="svg-fill-pos" points="295,150 285,155 295,160"/>
+              <text class="svg-txt-pos-bold" id="svg-rr-label" x="394" y="128">RETORNO RR = 68%</text>
+
+              <rect class="svg-box-primary" x="115" y="124" width="170" height="62"/>
+              <text class="svg-txt-muted" x="127" y="145">CENTRO REACONDICIONADO</text>
+              <text class="svg-txt-mono-bold" id="svg-ret-pallets" x="127" y="164">214,686 pallets</text>
+              <text class="svg-txt-pos" id="svg-ret-net" x="127" y="179">EBIT: +$2,898,257</text>
+
+              <path class="svg-path-pos" d="M 115 155 L 65 155 L 65 96"/>
+              <polygon class="svg-fill-pos" points="60,96 65,86 70,96"/>
+              <text class="svg-txt-pos-sm" x="14" y="203">REINTEGRACIÓN A CIRCUITO CERRADO (CLSC)</text>
+            </svg>
+          </div>
+
+          <div class="chart-card">
+            <div class="control-label-row">
+              <p class="subhead">Curva de Sensibilidad CLSC (RR 0% – 100%)</p>
+              <span class="label-mono">AHORRO NETO EBIT (USD) VS. NRE (%)</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-clsc" aria-label="Gráfico de sensibilidad de tasa de retorno CLSC"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: THERMAL CDR & EQUATION 22 -->
+    <section id="mod-3" class="module-section" aria-labelledby="mod-3-title">
+      <div class="section-head">
+        <div>
+          <p class="label-mono">MÓDULO 03 · ECUACIÓN CANÓNICA 22 (ROSALES BARRERO)</p>
+          <h2 id="mod-3-title" class="section-title">Simulador Térmico de <strong>Coprocesamiento CDR y Horno FLS</strong></h2>
+        </div>
+        <span class="label-mono">UMBRAL DE ESTABILIDAD TÉRMICA DEL HORNO: 85% CAPACIDAD</span>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- Left Inputs -->
+        <div class="panel-stack">
+          <div class="layer">
+            <p class="subhead">Régimen Operativo del Horno Rotatorio FLS</p>
+            <p class="helper-text">Acople térmico entre utilización de planta, penalización por baja carga y sustitución con CDR.</p>
+
+            <div class="panel-stack" style="margin-top: var(--space-md);">
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-kiln">Utilización de Capacidad del Horno FLS</label>
+                  <span class="control-unit">% Capacidad</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-kiln" min="50" max="100" step="1" value="82" oninput="syncFromSlider('kiln', this.value)" aria-label="Control deslizante de utilización de capacidad del horno">
+                  <input type="number" id="num-kiln" min="50" max="100" step="1" value="82" oninput="syncFromNumber('kiln', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-tsr">Tasa de Sustitución Térmica (TSR) con CDR</label>
+                  <span class="control-unit">% Energía</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-tsr" min="0" max="30" step="0.5" value="18" oninput="syncFromSlider('tsr', this.value)" aria-label="Control deslizante de tasa de sustitución térmica TSR">
+                  <input type="number" id="num-tsr" min="0" max="30" step="0.5" value="18" oninput="syncFromNumber('tsr', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-gasprice">Tarifa Industrial de Gas Natural</label>
+                  <span class="control-unit">USD / m³</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-gasprice" min="0.08" max="0.35" step="0.01" value="0.18" oninput="syncFromSlider('gasprice', this.value)" aria-label="Control deslizante de tarifa de gas natural">
+                  <input type="number" id="num-gasprice" min="0.08" max="0.35" step="0.01" value="0.18" oninput="syncFromNumber('gasprice', this.value)">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="num-cdrprice">Costo de Preparación y Dosificación CDR</label>
+                  <span class="control-unit">USD / Ton CDR</span>
+                </div>
+                <div class="dual-input-row">
+                  <input type="range" id="rng-cdrprice" min="10" max="60" step="1" value="26" oninput="syncFromSlider('cdrprice', this.value)" aria-label="Control deslizante de costo de CDR">
+                  <input type="number" id="num-cdrprice" min="10" max="60" step="1" value="26" oninput="syncFromNumber('cdrprice', this.value)">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="equation-block">
+            <p class="label-mono">ECUACIÓN CANÓNICA 22 · PENALIZACIÓN POR BAJA CARGA</p>
+            <div>Si Carga &lt; 85% ➔ Penalización = (0.85 − %Carga_Actual) × 400 kcal/kg clínker</div>
+            <div id="m3-eq-eval" style="font-weight: 600;">Evaluación actual (82%): (0.85 − 0.82) × 400 = +12.0 kcal/kg</div>
+            <div id="m3-eq-total">Consumo térmico específico efectivo: 854.8 kcal/kg clínker (Base 842.8 + 12.0)</div>
+          </div>
+
+          <div id="m3-thermal-strip" class="status-strip is-warning">
+            <i data-lucide="alert-triangle" aria-hidden="true"></i>
+            <span id="m3-thermal-msg">Operación por debajo de 85%: pérdidas térmicas fijas por convección/radiación activas.</span>
+          </div>
+        </div>
+
+        <!-- Right Outputs -->
+        <div class="panel-stack">
+          <div class="sub-kpi-grid">
+            <div class="sub-kpi">
+              <p class="label-mono">Gas Natural Ahorrado</p>
+              <p class="sub-kpi-val" id="m3-gas-saved">10,949,904 m³</p>
+              <p class="helper-text" id="m3-gas-penalty-note">Penalización baja carga: 853,953 m³</p>
+            </div>
+            <div class="sub-kpi">
+              <p class="label-mono">CDR Coprocesado</p>
+              <p class="sub-kpi-val" id="m3-cdr-tons">22,421 Ton</p>
+              <p class="helper-text">PCI CDR: 4,200 kcal/kg · Gas: 8,600 kcal/m³</p>
+            </div>
+            <div class="sub-kpi">
+              <p class="label-mono">CO₂ Directo Evitado (CDR)</p>
+              <p class="sub-kpi-val" id="m3-co2-avoided" style="color: var(--tertiary);">14,563 tCO₂</p>
+              <p class="helper-text">Fracción biogénica/neutra CDR: 70%</p>
+            </div>
+            <div class="sub-kpi" style="border-top: var(--indicator);">
+              <p class="label-mono">Ahorro Neto Horno (EBIT)</p>
+              <p class="sub-kpi-val" id="m3-net-ebit" style="color: var(--tertiary);">+$1,234,321</p>
+              <p class="helper-text" id="m3-cdr-vs-pen">CDR +$1.39M / Penaliz. -$0.15M</p>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="control-label-row">
+              <p class="subhead">Curva de Eficiencia Térmica vs. Capacidad del Horno FLS</p>
+              <span class="label-mono">KCAL / KG CLÍNKER (FIG. 105 ROSALES BARRERO)</span>
+            </div>
+            <div class="chart-box tall">
+              <canvas id="chart-thermal" aria-label="Curva de eficiencia térmica versus capacidad del horno"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 4: EXECUTIVE ESG GOVERNANCE & 6R -->
+    <section id="mod-4" class="module-section" aria-labelledby="mod-4-title">
+      <div class="section-head">
+        <div>
+          <p class="label-mono">MÓDULO 04 · GOBERNANZA ESG, CASCADA DE VALOR Y JERARQUÍA 6R</p>
+          <h2 id="mod-4-title" class="section-title">Tablero Ejecutivo: <strong>Línea Base Lineal vs. Operación Circular 13.7</strong></h2>
+        </div>
+        <span class="label-mono">SÍNTESIS TBL (PEOPLE · PLANET · PROFIT)</span>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Indicador Estratégico de Desempeño (KPI / KRI)</th>
+              <th class="num">Línea Base Lineal</th>
+              <th class="num">Operación Circular 13.7</th>
+              <th class="num">Variación Neta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Emisiones Totales de Carbono (Scopes 1 + 2 + 3)</td>
+              <td class="num" id="cmp-co2-lin">496,972 tCO₂</td>
+              <td class="num" id="cmp-co2-cir">479,189 tCO₂</td>
+              <td class="num" id="cmp-co2-diff">-17,783 tCO₂ (-3.6%)</td>
+            </tr>
+            <tr>
+              <td>Intensidad Específica de Planta (Meta &lt; 580 kg CO₂/t)</td>
+              <td class="num" id="cmp-int-lin">584.7 kg/t</td>
+              <td class="num" id="cmp-int-cir">563.8 kg/t</td>
+              <td class="num" id="cmp-int-diff">-20.9 kg/t</td>
+            </tr>
+            <tr>
+              <td>Consumo de Gas Natural en Horno FLS</td>
+              <td class="num" id="cmp-gas-lin">60.83 Mm³</td>
+              <td class="num" id="cmp-gas-cir">49.88 Mm³</td>
+              <td class="num" id="cmp-gas-diff">-10.95 Mm³ (-18.0%)</td>
+            </tr>
+            <tr>
+              <td>Pallets Vírgenes Adquiridos (Tala / Insumo Nuevo)</td>
+              <td class="num" id="cmp-pal-lin">315,714 u.</td>
+              <td class="num" id="cmp-pal-cir">101,028 u.</td>
+              <td class="num" id="cmp-pal-diff">-214,686 u. (-68.0%)</td>
+            </tr>
+            <tr>
+              <td>Costo Combinado Energía Térmica + Embalaje Paletizado</td>
+              <td class="num" id="cmp-cost-lin">$16,632,248</td>
+              <td class="num" id="cmp-cost-cir">$12,345,958</td>
+              <td class="num" id="cmp-cost-diff">-$4,286,290</td>
+            </tr>
+            <tr class="row-total">
+              <td>Contribución Neta Circular al EBIT (tras penalización térmica)</td>
+              <td class="num">$0</td>
+              <td class="num" id="cmp-ebit-cir">+$4,132,578</td>
+              <td class="num" id="cmp-ebit-pct">Mejora directa flujo de caja</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Waterfall Charts -->
+      <div class="workbench-grid equal-split">
+        <div class="chart-card">
+          <div class="control-label-row">
+            <p class="subhead">Cascada de Descarbonización (tCO₂/año)</p>
+            <span class="label-mono">LINEAL ➔ CIRCULAR 13.7</span>
+          </div>
+          <div class="chart-box tall">
+            <canvas id="chart-wf-co2" aria-label="Gráfico de cascada de reducción de CO2"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="control-label-row">
+            <p class="subhead">Cascada de Impacto Financiero al EBIT (USD/año)</p>
+            <span class="label-mono">CLSC + CDR − PENALIZACIÓN</span>
+          </div>
+          <div class="chart-box tall">
+            <canvas id="chart-wf-ebit" aria-label="Gráfico de cascada de impacto financiero en EBIT"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6R Hierarchy -->
+      <div class="panel-stack">
+        <div class="control-label-row">
+          <div>
+            <p class="subhead">Jerarquía 6R de Economía Circular &amp; Priorización AHP</p>
+            <p class="helper-text">Seleccione una palanca 6R para inspeccionar su articulación con los KPIs críticos de FANCESA y los referentes teóricos.</p>
+          </div>
+        </div>
+
+        <div class="sixr-grid" role="tablist" aria-label="Jerarquía 6R">
+          <button type="button" class="sixr-btn is-active" onclick="select6R(0, this)">
+            <span class="label-mono">R1 · REPENSAR</span>
+            <strong>Clinkerización &amp; Diseño</strong>
+            <span class="helper-text" id="r-badge-0">72.0% clínker</span>
+          </button>
+          <button type="button" class="sixr-btn" onclick="select6R(1, this)">
+            <span class="label-mono">R2 · REDISEÑAR</span>
+            <strong>Estabilidad Horno FLS</strong>
+            <span class="helper-text" id="r-badge-1">Carga 82%</span>
+          </button>
+          <button type="button" class="sixr-btn" onclick="select6R(2, this)">
+            <span class="label-mono">R3 · REDUCIR</span>
+            <strong>Eficiencia Energética</strong>
+            <span class="helper-text" id="r-badge-2">95 kWh/t · 98 m³/t</span>
+          </button>
+          <button type="button" class="sixr-btn" onclick="select6R(3, this)">
+            <span class="label-mono">R4 · REUTILIZAR</span>
+            <strong>Circuito Cerrado CLSC</strong>
+            <span class="helper-text" id="r-badge-3">RR 68% · NRE 51.0%</span>
+          </button>
+          <button type="button" class="sixr-btn" onclick="select6R(4, this)">
+            <span class="label-mono">R5 · REPARAR</span>
+            <strong>Reacondicionamiento</strong>
+            <span class="helper-text" id="r-badge-4">$4.50 vs $18.00</span>
+          </button>
+          <button type="button" class="sixr-btn" onclick="select6R(5, this)">
+            <span class="label-mono">R6 · VALORIZAR</span>
+            <strong>Coprocesamiento CDR</strong>
+            <span class="helper-text" id="r-badge-5">TSR 18.0%</span>
+          </button>
+        </div>
+
+        <div id="sixr-detail" class="sixr-detail">
+          <p class="label-mono" id="sixr-meta">PALANCA R1 · REPENSAR (CEMENTO CON ADICIONES PUZOLÁNICAS IP30/IP40)</p>
+          <p id="sixr-desc" style="margin: 0;">La reducción del factor clínker/cemento mediante adiciones minerales (puzolanas y caliza) ataca directamente el 65% de las emisiones totales provenientes de la descarbonatación estequiométrica (CaCO₃ ➔ CaO + CO₂). Conecta con el KPI3 (Costo de Adquisición, peso AHP 0.232) y KPI12 (Emisiones CO₂/t).</p>
+          <p class="helper-text" id="sixr-theory" style="margin: 0;">Referentes: Dr. J. L. Rosales Barrero (Cap. 3.9.10) · Martin Christopher (Cap. 13: Eco-eficiencia en diseño de producto).</p>
+        </div>
+      </div>
+
+      <!-- Saved Scenarios Comparison (Persisted via notebookAppApi) -->
+      <div class="panel-stack">
+        <div class="control-label-row">
+          <div>
+            <p class="subhead">Bitácora Comparativa de Escenarios Capturados</p>
+            <p class="helper-text">Guarde configuraciones para contrastar sensibilidad en intensidad de CO₂ y EBIT entre corridas del Gemelo Digital.</p>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btn-clear-scenarios" onclick="clearScenarios(this)">Limpiar Bitácora</button>
+        </div>
+        <div id="scenarios-empty" class="status-strip">
+          <i data-lucide="layers" aria-hidden="true"></i>
+          <span>No hay escenarios capturados aún. Ajuste los controles y pulse "Capturar Escenario" para registrar una corrida comparativa.</span>
+        </div>
+        <div id="scenarios-table-wrap" class="table-wrap" style="display: none;">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>Escenario Capturado</th>
+                <th class="num">% Clínker</th>
+                <th class="num">Carga FLS</th>
+                <th class="num">TSR %</th>
+                <th class="num">RR %</th>
+                <th class="num">Intensidad (kg/t)</th>
+                <th class="num">EBIT Circular (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="scenarios-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCES FOOTER -->
+    <footer class="sources-footer">
+      <p class="label-mono">FUNDAMENTO TEÓRICO, ECUACIONES Y FUENTES DE REFERENCIA</p>
+      <ul class="sources-list">
+        <li><strong>Rosales Barrero, J. L.</strong> — <em>Simulación de la Cadena de Suministros de Cemento Basado en Gemelos Digitales</em> (Tesis Doctoral, CEPI / Universidad Mayor Real y Pontificia de San Francisco Xavier de Chuquisaca, Sucre, Bolivia). Caso aplicado: Fábrica Nacional de Cemento S.A. (FANCESA), Planta Central Cal Orck'o; Ecuación Canónica 22 de penalización térmica por baja carga (&lt; 85%) y priorización AHP/ISM de KPIs cementeros.</li>
+        <li><strong>Christopher, M.</strong> — <em>Logistics &amp; Supply Chain Management</em> (Cap. 13: Creating a Sustainable Supply Chain: huella de carbono, diseño eco-eficiente y resiliencia verde).</li>
+        <li><strong>Herriott, S. R.</strong> — <em>Metrics for Sustainable Business</em> (métricas Triple Bottom Line, intensidad de carbono y valoración financiera de la sostenibilidad).</li>
+        <li><strong>Buffington, W. S.</strong> &amp; <strong>Rogers, D. S. / Tibben-Lembke, R. S.</strong> — <em>Reverse Logistics and Returns Management / Closed-Loop Supply Chains (CLSC)</em> (circuitos cerrados de pallets y recuperación neta de valor NRE).</li>
+      </ul>
+    </footer>
+
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       STATE & REFERENCE DEFAULTS
+       ========================================================================= */
+    const PRESETS = {
+      linear: {
+        name: `Línea Base Lineal`,
+        prod: 850000,
+        clinker: 78,
+        gas: 102,
+        elec: 102,
+        dist: 320,
+        rr: 0,
+        palpct: 65,
+        carga: 35,
+        pnew: 18,
+        pret: 4.5,
+        kiln: 78,
+        tsr: 0,
+        gasprice: 0.18,
+        cdrprice: 26
+      },
+      actual: {
+        name: `Escenario Cal Orck'o Actual`,
+        prod: 850000,
+        clinker: 72,
+        gas: 98,
+        elec: 95,
+        dist: 320,
+        rr: 68,
+        palpct: 65,
+        carga: 35,
+        pnew: 18,
+        pret: 4.5,
+        kiln: 82,
+        tsr: 18,
+        gasprice: 0.18,
+        cdrprice: 26
+      },
+      circular: {
+        name: `Meta Circular 13.7 (2030)`,
+        prod: 950000,
+        clinker: 65,
+        gas: 92,
+        elec: 86,
+        dist: 280,
+        rr: 85,
+        palpct: 80,
+        carga: 40,
+        pnew: 18,
+        pret: 4.5,
+        kiln: 92,
+        tsr: 26,
+        gasprice: 0.18,
+        cdrprice: 24
+      }
+    };
+
+    const SIX_R_DATA = [
+      {
+        meta: `PALANCA R1 · REPENSAR (CEMENTO CON ADICIONES PUZOLÁNICAS IP30/IP40)`,
+        desc: `La reducción del factor clínker/cemento mediante adiciones minerales (puzolanas, escorias y caliza) ataca directamente el origen principal de emisiones por descarbonatación estequiométrica (CaCO₃ ➔ CaO + CO₂). Impacta los KPI3 (Costo de Adquisición, peso AHP 0.232) y KPI12 (Emisiones CO₂/t).`,
+        theory: `Referentes: Dr. J. L. Rosales Barrero (Cap. 3.9.10) · Martin Christopher (Cap. 13: Eco-eficiencia en diseño de producto).`
+      },
+      {
+        meta: `PALANCA R2 · REDISEÑAR (ESTABILIDAD OPERATIVA DEL HORNO FLS ≥ 85%)`,
+        desc: `Reprogramar campañas de molienda e inventarios de clínker para evitar operar el horno rotatorio por debajo del 85% de capacidad. Elimina las pérdidas térmicas fijas por radiación y convección modeladas en la Ecuación 22 de Rosales Barrero, protegiendo el KPI4 (Downtime) y KPI5 (Energía/t clínker).`,
+        theory: `Referentes: Dr. J. L. Rosales Barrero (Ecuación Canónica 22, Fig. 105) · Teoría de Restricciones (TOC).`
+      },
+      {
+        meta: `PALANCA R3 · REDUCIR (EFICIENCIA ELÉCTRICA DE MOLIENDA Y LOGÍSTICA)`,
+        desc: `Optimización de molienda de crudo y cemento (separadores de alta eficiencia, control PID) junto con consolidación de rutas de despacho para abatir emisiones Scope 2 (red SEN) y Scope 3 (t·km diésel).`,
+        theory: `Referentes: Scott R. Herriott (Intensidad energética y métricas TBL) · Rosales Barrero (Escenario Experimental 3).`
+      },
+      {
+        meta: `PALANCA R4 · REUTILIZAR (CIRCUITO CERRADO DE PALLETS CLSC)`,
+        desc: `Estructuración de logística inversa desde distribuidores y constructoras hacia Cal Orck'o para reintroducir pallets intactos al ciclo de despacho, reduciendo la compra de activos vírgenes y el costo unitario de embalaje.`,
+        theory: `Referentes: William S. Buffington (Cap. 6: Closed-Loop Supply Chains) · Rogers & Tibben-Lembke.`
+      },
+      {
+        meta: `PALANCA R5 · REPARAR / REMANUFACTURAR (CENTRO DE REACONDICIONAMIENTO)`,
+        desc: `Inspección, clasificación y reparación de pallets averiados a un costo marginal ($4.50/u frente a $18.00/u nuevo), maximizando la Eficiencia Neta de Recuperación de Valor (NRE %) sin comprometer la integridad de la carga paletizada.`,
+        theory: `Referentes: William S. Buffington (Value Recovery & Resource Optimization) · Martin Christopher (Cap. 13).`
+      },
+      {
+        meta: `PALANCA R6 · RECICLAR / VALORIZAR (COPROCESAMIENTO DE CDR EN HORNO)`,
+        desc: `Sustitución de gas natural fósil mediante Combustibles Derivados de Residuos (biomasa residual, neumáticos fuera de uso, residuos industriales clasificados) a más de 1,450 °C en horno rotatorio sin generación de cenizas residuales.`,
+        theory: `Referentes: Dr. J. L. Rosales Barrero (TSR y Controlador PID en hornos) · Economía Circular Industrial.`
+      }
+    ];
+
+    let appState = {
+      activePreset: `actual`,
+      params: Object.assign({}, PRESETS.actual),
+      selected6R: 0,
+      savedScenarios: []
+    };
+
+    let charts = {
+      scopes: null,
+      clsc: null,
+      thermal: null,
+      wfCo2: null,
+      wfEbit: null
+    };
+
+    /* =========================================================================
+       UTILITIES & TOKEN ACCESS
+       ========================================================================= */
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtNum(val, decimals) {
+      const d = typeof decimals === 'number' ? decimals : 0;
+      return Number(val).toLocaleString('en-US', {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    }
+
+    function fmtUSD(val) {
+      const abs = Math.abs(val);
+      const sign = val < 0 ? '-' : '';
+      return sign + `$` + fmtNum(abs, 0);
+    }
+
+    function fmtSignedUSD(val) {
+      const abs = Math.abs(val);
+      const sign = val < 0 ? '-' : '+';
+      return sign + `$` + fmtNum(abs, 0);
+    }
+
+    function setText(id, txt) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    }
+
+    function showStatus(msg, tone) {
+      const strip = document.getElementById('status-banner');
+      const txt = document.getElementById('status-text');
+      if (!strip || !txt) return;
+      strip.classList.remove('is-positive', 'is-warning', 'is-error');
+      if (tone === 'positive') strip.classList.add('is-positive');
+      else if (tone === 'warning') strip.classList.add('is-warning');
+      else if (tone === 'error') strip.classList.add('is-error');
+      txt.textContent = msg;
+    }
+
+    /* =========================================================================
+       CORE SIMULATION MODEL (STOICHIOMETRIC + CLSC + THERMAL EQ. 22)
+       ========================================================================= */
+    function computeModel(p) {
+      /* Physical constants */
+      const F_CALC = 0.530;         // tCO2 / t clinker (CaCO3 -> CaO + CO2)
+      const F_GAS = 0.00190;        // tCO2 / m3 (1.90 kg CO2/m3)
+      const F_SEN = 0.00042;        // tCO2 / kWh (0.420 kg CO2/kWh Red SEN)
+      const F_FREIGHT = 0.000085;   // tCO2 / t-km (0.085 kg CO2/t-km)
+      const F_PALLET_LCA = 0.015;   // tCO2 / pallet nuevo evitado (15 kg CO2)
+      const PCI_GAS = 8600;         // kcal / m3 gas natural
+      const PCI_CDR = 4200000;      // kcal / t CDR (4,200 kcal/kg)
+      const CDR_NEUTRALITY = 0.70;  // 70% fraccion biogenica / neutra del CDR
+
+      /* Module 1: Stoichiometric Footprint */
+      const clinkerTon = p.prod * (p.clinker / 100);
+      const s1Calc = clinkerTon * F_CALC;
+      const gasBaseM3 = clinkerTon * p.gas;
+      const s1GasBase = gasBaseM3 * F_GAS;
+      const elecMWh = (p.prod * p.elec) / 1000;
+      const s2Total = (p.prod * p.elec) * F_SEN;
+      const tkm = p.prod * p.dist;
+      const s3Total = tkm * F_FREIGHT;
+
+      const totalBaseCO2 = s1Calc + s1GasBase + s2Total + s3Total;
+      const intensityBase = (totalBaseCO2 * 1000) / p.prod;
+
+      /* Module 2: CLSC Pallets */
+      const tonPal = p.prod * (p.palpct / 100);
+      const bolsas = tonPal * 20; // 20 bolsas de 50 kg por tonelada
+      const palletsDemand = bolsas / p.carga;
+      const palletsRecovered = palletsDemand * (p.rr / 100);
+      const palletsNew = palletsDemand - palletsRecovered;
+
+      const costLinearPal = palletsDemand * p.pnew;
+      const grossAvoided = palletsRecovered * p.pnew;
+      const revOpCost = palletsRecovered * p.pret;
+      const netEbitCLSC = grossAvoided - revOpCost;
+      const nrePct = costLinearPal > 0 ? (netEbitCLSC / costLinearPal) * 100 : 0;
+      const co2AvoidedPallets = palletsRecovered * F_PALLET_LCA;
+
+      /* Module 3: Thermal Kiln & Eq. 22 (Rosales Barrero) */
+      const kcalBase = (p.gas * PCI_GAS) / 1000; // kcal / kg clinker
+      const kilnFrac = p.kiln / 100;
+      const penaltyKcal = kilnFrac < 0.85 ? (0.85 - kilnFrac) * 400 : 0;
+      const effectiveKcal = kcalBase + penaltyKcal;
+
+      const gasPenaltyM3 = (clinkerTon * penaltyKcal * 1000) / PCI_GAS;
+      const co2Penalty = gasPenaltyM3 * F_GAS;
+      const costPenaltyUSD = gasPenaltyM3 * p.gasprice;
+
+      const energySubstitutedKcal = clinkerTon * effectiveKcal * 1000 * (p.tsr / 100);
+      const gasSavedM3 = energySubstitutedKcal / PCI_GAS;
+      const cdrTons = energySubstitutedKcal / PCI_CDR;
+      const co2AvoidedCDR = gasSavedM3 * F_GAS * CDR_NEUTRALITY;
+
+      const grossGasSavedUSD = gasSavedM3 * p.gasprice;
+      const cdrTotalCostUSD = cdrTons * p.cdrprice;
+      const netEbitCDR = grossGasSavedUSD - cdrTotalCostUSD;
+      const netEbitKiln = netEbitCDR - costPenaltyUSD;
+
+      /* Module 4: Linear vs Circular 13.7 Comparison */
+      const co2Linear = totalBaseCO2 + co2Penalty;
+      const intensityLinear = (co2Linear * 1000) / p.prod;
+      const gasLinearM3 = gasBaseM3 + gasPenaltyM3;
+
+      const co2Circular = Math.max(0, co2Linear - co2AvoidedCDR - co2AvoidedPallets);
+      const intensityCircular = (co2Circular * 1000) / p.prod;
+      const gasCircularM3 = Math.max(0, gasLinearM3 - gasSavedM3);
+
+      const costLinearCombined = (gasLinearM3 * p.gasprice) + costLinearPal;
+      const costCircularCombined = (gasCircularM3 * p.gasprice) + cdrTotalCostUSD + (palletsNew * p.pnew) + revOpCost;
+      const netTotalEBIT = netEbitCLSC + netEbitKiln;
+
+      return {
+        clinkerTon, s1Calc, gasBaseM3, s1GasBase, elecMWh, s2Total, tkm, s3Total,
+        totalBaseCO2, intensityBase,
+        tonPal, palletsDemand, palletsRecovered, palletsNew,
+        costLinearPal, grossAvoided, revOpCost, netEbitCLSC, nrePct, co2AvoidedPallets,
+        kcalBase, penaltyKcal, effectiveKcal,
+        gasPenaltyM3, co2Penalty, costPenaltyUSD,
+        gasSavedM3, cdrTons, co2AvoidedCDR, grossGasSavedUSD, cdrTotalCostUSD, netEbitCDR, netEbitKiln,
+        co2Linear, intensityLinear, gasLinearM3,
+        co2Circular, intensityCircular, gasCircularM3,
+        costLinearCombined, costCircularCombined, netTotalEBIT
+      };
+    }
+
+    /* =========================================================================
+       DEDICATED INPUT HANDLERS (NO SLIDER SNAP-BACK)
+       ========================================================================= */
+    function syncFromSlider(key, rawVal) {
+      const numEl = document.getElementById('num-' + key);
+      const val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      if (numEl) numEl.value = val;
+      appState.params[key] = val;
+      clearPresetSelection();
+      updateAll();
+      persistState();
+    }
+
+    function syncFromNumber(key, rawVal) {
+      const rngEl = document.getElementById('rng-' + key);
+      const numEl = document.getElementById('num-' + key);
+      let val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      if (numEl) {
+        const min = parseFloat(numEl.min);
+        const max = parseFloat(numEl.max);
+        if (!isNaN(min) && val < min) val = min;
+        if (!isNaN(max) && val > max) val = max;
+      }
+      if (rngEl) rngEl.value = val;
+      appState.params[key] = val;
+      clearPresetSelection();
+      updateAll();
+      persistState();
+    }
+
+    function clearPresetSelection() {
+      appState.activePreset = `custom`;
+      ['linear', 'actual', 'circular'].forEach(function (id) {
+        const btn = document.getElementById('preset-' + id);
+        if (btn) btn.classList.remove('is-selected');
+      });
+    }
+
+    function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      appState.activePreset = presetKey;
+      appState.params = Object.assign({}, preset);
+      delete appState.params.name;
+
+      Object.keys(appState.params).forEach(function (k) {
+        const r = document.getElementById('rng-' + k);
+        const n = document.getElementById('num-' + k);
+        if (r) r.value = appState.params[k];
+        if (n) n.value = appState.params[k];
+      });
+
+      ['linear', 'actual', 'circular'].forEach(function (id) {
+        const btn = document.getElementById('preset-' + id);
+        if (btn) {
+          if (id === presetKey) btn.classList.add('is-selected');
+          else btn.classList.remove('is-selected');
+        }
+      });
+
+      updateAll();
+      persistState();
+      showStatus(`Escenario cargado: ${preset.name}.`, 'positive');
+    }
+
+    function applyParamsToInputs(params) {
+      Object.keys(params).forEach(function (k) {
+        const r = document.getElementById('rng-' + k);
+        const n = document.getElementById('num-' + k);
+        if (r) r.value = params[k];
+        if (n) n.value = params[k];
+      });
+    }
+
+    /* =========================================================================
+       NAVIGATION & 6R MATRIX
+       ========================================================================= */
+    function jumpToModule(modId, btnEl) {
+      const target = document.getElementById(modId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      document.querySelectorAll('.nav-tab').forEach(function (t) {
+        t.classList.remove('is-active');
+      });
+      if (btnEl) btnEl.classList.add('is-active');
+    }
+
+    function select6R(idx, btnEl) {
+      const data = SIX_R_DATA[idx];
+      if (!data) return;
+      appState.selected6R = idx;
+      document.querySelectorAll('.sixr-btn').forEach(function (b) {
+        b.classList.remove('is-active');
+      });
+      if (btnEl) btnEl.classList.add('is-active');
+      setText('sixr-meta', data.meta);
+      setText('sixr-desc', data.desc);
+      setText('sixr-theory', data.theory);
+      persistState();
+    }
+
+    /* =========================================================================
+       DOM & CHARTS RENDERING
+       ========================================================================= */
+    function updateAll() {
+      const p = appState.params;
+      const m = computeModel(p);
+
+      /* Hero KPIs */
+      setText('hero-intensity', fmtNum(m.intensityCircular, 1) + ` kg/t`);
+      const heroDeltaEl = document.getElementById('hero-intensity-delta');
+      if (heroDeltaEl) {
+        const margin = 580 - m.intensityCircular;
+        if (m.intensityCircular < 580) {
+          heroDeltaEl.className = 'delta-positive';
+          heroDeltaEl.textContent = `Cumple meta < 580 (-${fmtNum(margin, 1)} kg/t)`;
+        } else if (m.intensityCircular <= 630) {
+          heroDeltaEl.className = 'delta-warning';
+          heroDeltaEl.textContent = `Sobre meta (+${fmtNum(-margin, 1)} kg/t vs. 580)`;
+        } else {
+          heroDeltaEl.className = 'delta-error';
+          heroDeltaEl.textContent = `Alerta crítica (+${fmtNum(-margin, 1)} kg/t vs. 580)`;
+        }
+      }
+
+      setText('hero-ebit', fmtSignedUSD(m.netTotalEBIT));
+      const heroEbitSub = document.getElementById('hero-ebit-sub');
+      if (heroEbitSub) {
+        heroEbitSub.className = m.netTotalEBIT >= 0 ? 'delta-positive' : 'delta-error';
+        heroEbitSub.textContent = `CLSC ${fmtSignedUSD(m.netEbitCLSC)} · Horno ${fmtSignedUSD(m.netEbitKiln)}`;
+      }
+      setText('hero-nre', fmtNum(m.nrePct, 1) + `%`);
+      setText('hero-nre-sub', `${fmtNum(m.palletsRecovered, 0)} pallets recuperados/año`);
+      setText('hero-tsr', fmtNum(p.tsr, 1) + `%`);
+      setText('hero-tsr-sub', `${fmtNum(m.cdrTons, 0)} t CDR · ${fmtNum(m.gasSavedM3 / 1e6, 2)} Mm³ gas`);
+
+      /* Module 1 */
+      setText('m1-intensity-circular', fmtNum(m.intensityCircular, 1) + ` kg CO₂/Ton`);
+      setText('m1-intensity-base', fmtNum(m.intensityBase, 1) + ` kg CO₂/Ton`);
+
+      const gaugeFill = document.getElementById('m1-gauge-fill');
+      const m1Strip = document.getElementById('m1-status-strip');
+      const m1Msg = document.getElementById('m1-status-msg');
+      if (gaugeFill) {
+        const pct = Math.max(2, Math.min(100, ((m.intensityCircular - 300) / 600) * 100));
+        gaugeFill.style.width = pct.toFixed(1) + `%`;
+        gaugeFill.classList.remove('is-pass', 'is-warn', 'is-fail');
+        if (m.intensityCircular < 580) gaugeFill.classList.add('is-pass');
+        else if (m.intensityCircular <= 630) gaugeFill.classList.add('is-warn');
+        else gaugeFill.classList.add('is-fail');
+      }
+      if (m1Strip && m1Msg) {
+        m1Strip.classList.remove('is-positive', 'is-warning', 'is-error');
+        const diff = 580 - m.intensityCircular;
+        if (m.intensityCircular < 580) {
+          m1Strip.classList.add('is-positive');
+          m1Msg.textContent = `Cumplimiento corporativo: ${fmtNum(m.intensityCircular, 1)} kg CO₂/t está ${fmtNum(diff, 1)} kg/t por debajo del umbral meta (< 580 kg CO₂/Ton).`;
+        } else if (m.intensityCircular <= 630) {
+          m1Strip.classList.add('is-warning');
+          m1Msg.textContent = `Atención: ${fmtNum(m.intensityCircular, 1)} kg CO₂/t supera la meta en +${fmtNum(-diff, 1)} kg/t. Reduzca % clínker o aumente TSR %.`;
+        } else {
+          m1Strip.classList.add('is-error');
+          m1Msg.textContent = `Fuera de meta ESG: ${fmtNum(m.intensityCircular, 1)} kg CO₂/t excede el umbral en +${fmtNum(-diff, 1)} kg/t.`;
+        }
+      }
+
+      setText('m1-clinker-vol', `${fmtNum(m.clinkerTon, 0)} t clínker`);
+      setText('m1-s1-calc', fmtNum(m.s1Calc, 0));
+      setText('m1-s1-calc-pct', fmtNum((m.s1Calc / m.totalBaseCO2) * 100, 1) + `%`);
+
+      setText('m1-gas-vol', `${fmtNum(m.gasBaseM3, 0)} m³`);
+      setText('m1-s1-gas', fmtNum(m.s1GasBase, 0));
+      setText('m1-s1-gas-pct', fmtNum((m.s1GasBase / m.totalBaseCO2) * 100, 1) + `%`);
+
+      setText('m1-elec-vol', `${fmtNum(m.elecMWh, 0)} MWh`);
+      setText('m1-s2', fmtNum(m.s2Total, 0));
+      setText('m1-s2-pct', fmtNum((m.s2Total / m.totalBaseCO2) * 100, 1) + `%`);
+
+      setText('m1-tkm-vol', `${fmtNum(m.tkm / 1e6, 1)} Mt·km`);
+      setText('m1-s3', fmtNum(m.s3Total, 0));
+      setText('m1-s3-pct', fmtNum((m.s3Total / m.totalBaseCO2) * 100, 1) + `%`);
+
+      setText('m1-prod-vol', `${fmtNum(p.prod, 0)} t cemento`);
+      setText('m1-total-co2', fmtNum(m.totalBaseCO2, 0));
+
+      /* Module 2 */
+      setText('m2-gross-avoided', fmtUSD(m.grossAvoided));
+      setText('m2-recovered-count', `${fmtNum(m.palletsRecovered, 0)} pallets recuperados`);
+      setText('m2-rev-cost', fmtUSD(m.revOpCost));
+      setText('m2-net-ebit', fmtSignedUSD(m.netEbitCLSC));
+      setText('m2-new-needed', `${fmtNum(m.palletsNew, 0)} pallets nuevos comprados`);
+      setText('m2-nre', fmtNum(m.nrePct, 1) + `%`);
+      setText('m2-linear-cost', `vs. ${fmtUSD(m.costLinearPal)} costo lineal`);
+      setText('m2-demand-label', `DEMANDA TOTAL: ${fmtNum(m.palletsDemand, 0)} PALLETS/AÑO`);
+
+      const m2Alert = document.getElementById('m2-economics-alert');
+      const m2AlertTxt = document.getElementById('m2-alert-text');
+      const m2NetEl = document.getElementById('m2-net-ebit');
+      if (m2Alert && m2AlertTxt) {
+        const unitGain = p.pnew - p.pret;
+        const unitPct = (unitGain / p.pnew) * 100;
+        m2Alert.classList.remove('is-positive', 'is-warning', 'is-error');
+        if (unitGain > 0) {
+          m2Alert.classList.add('is-positive');
+          m2AlertTxt.textContent = `Cada pallet retornado libera $${unitGain.toFixed(2)} de margen neto (${unitPct.toFixed(1)}% de eficiencia unitaria).`;
+          if (m2NetEl) m2NetEl.style.color = getToken('--tertiary');
+        } else {
+          m2Alert.classList.add('is-error');
+          m2AlertTxt.textContent = `Retorno antieconómico: el costo de reparación ($${p.pret.toFixed(2)}) iguala o supera al pallet nuevo ($${p.pnew.toFixed(2)}).`;
+          if (m2NetEl) m2NetEl.style.color = getToken('--error');
+        }
+      }
+
+      /* SVG Schematic live texts */
+      setText('svg-total-pallets', `${fmtNum(m.palletsDemand, 0)} pallets/año`);
+      setText('svg-ton-pal', `${fmtNum(m.tonPal, 0)} t/año`);
+      setText('svg-new-pallets', `${fmtNum(m.palletsNew, 0)} pallets`);
+      setText('svg-new-cost', `Costo: ${fmtUSD(m.palletsNew * p.pnew)}`);
+      setText('svg-rr-label', `RETORNO RR = ${fmtNum(p.rr, 0)}%`);
+      setText('svg-ret-pallets', `${fmtNum(m.palletsRecovered, 0)} pallets`);
+      setText('svg-ret-net', `EBIT: ${fmtSignedUSD(m.netEbitCLSC)}`);
+
+      /* Module 3 */
+      setText('m3-eq-eval', `Evaluación actual (${p.kiln}%): ${p.kiln < 85 ? `(0.85 − ${(p.kiln / 100).toFixed(2)}) × 400 = +${fmtNum(m.penaltyKcal, 1)} kcal/kg` : `Carga ≥ 85% ➔ Penalización = 0.0 kcal/kg (Zona Óptima)`}`);
+      setText('m3-eq-total', `Consumo térmico específico efectivo: ${fmtNum(m.effectiveKcal, 1)} kcal/kg clínker (Base ${fmtNum(m.kcalBase, 1)} + ${fmtNum(m.penaltyKcal, 1)})`);
+
+      const m3Strip = document.getElementById('m3-thermal-strip');
+      const m3Msg = document.getElementById('m3-thermal-msg');
+      if (m3Strip && m3Msg) {
+        m3Strip.classList.remove('is-positive', 'is-warning', 'is-error');
+        if (p.kiln >= 85) {
+          m3Strip.classList.add('is-positive');
+          m3Msg.textContent = `Horno FLS en régimen estable (≥ 85%): sin penalización térmica por radiación ni convección.`;
+        } else if (p.kiln >= 70) {
+          m3Strip.classList.add('is-warning');
+          m3Msg.textContent = `Operación subóptima (< 85%): penalización activa de +${fmtNum(m.penaltyKcal, 1)} kcal/kg (${fmtUSD(m.costPenaltyUSD)}/año adicionales en gas).`;
+        } else {
+          m3Strip.classList.add('is-error');
+          m3Msg.textContent = `Baja carga severa (${p.kiln}%): penalización crítica de +${fmtNum(m.penaltyKcal, 1)} kcal/kg y +${fmtNum(m.co2Penalty, 0)} tCO₂/año.`;
+        }
+      }
+
+      setText('m3-gas-saved', `${fmtNum(m.gasSavedM3, 0)} m³`);
+      setText('m3-gas-penalty-note', p.kiln < 85 ? `Penalización baja carga: ${fmtNum(m.gasPenaltyM3, 0)} m³` : `Sin penalización por baja carga`);
+      setText('m3-cdr-tons', `${fmtNum(m.cdrTons, 0)} Ton`);
+      setText('m3-co2-avoided', `${fmtNum(m.co2AvoidedCDR, 0)} tCO₂`);
+      const m3NetEl = document.getElementById('m3-net-ebit');
+      if (m3NetEl) {
+        m3NetEl.textContent = fmtSignedUSD(m.netEbitKiln);
+        m3NetEl.style.color = m.netEbitKiln >= 0 ? getToken('--tertiary') : getToken('--error');
+      }
+      setText('m3-cdr-vs-pen', `CDR ${fmtSignedUSD(m.netEbitCDR)} / Penaliz. -${fmtUSD(m.costPenaltyUSD)}`);
+
+      /* Module 4 Comparison Table */
+      const co2Diff = m.co2Circular - m.co2Linear;
+      const co2DiffPct = m.co2Linear > 0 ? (co2Diff / m.co2Linear) * 100 : 0;
+      setText('cmp-co2-lin', `${fmtNum(m.co2Linear, 0)} tCO₂`);
+      setText('cmp-co2-cir', `${fmtNum(m.co2Circular, 0)} tCO₂`);
+      setText('cmp-co2-diff', `${fmtNum(co2Diff, 0)} tCO₂ (${fmtNum(co2DiffPct, 1)}%)`);
+
+      const intDiff = m.intensityCircular - m.intensityLinear;
+      setText('cmp-int-lin', `${fmtNum(m.intensityLinear, 1)} kg/t`);
+      setText('cmp-int-cir', `${fmtNum(m.intensityCircular, 1)} kg/t`);
+      setText('cmp-int-diff', `${fmtNum(intDiff, 1)} kg/t`);
+
+      const gasDiff = m.gasCircularM3 - m.gasLinearM3;
+      const gasDiffPct = m.gasLinearM3 > 0 ? (gasDiff / m.gasLinearM3) * 100 : 0;
+      setText('cmp-gas-lin', `${fmtNum(m.gasLinearM3 / 1e6, 2)} Mm³`);
+      setText('cmp-gas-cir', `${fmtNum(m.gasCircularM3 / 1e6, 2)} Mm³`);
+      setText('cmp-gas-diff', `${fmtNum(gasDiff / 1e6, 2)} Mm³ (${fmtNum(gasDiffPct, 1)}%)`);
+
+      const palDiff = m.palletsNew - m.palletsDemand;
+      const palDiffPct = m.palletsDemand > 0 ? (palDiff / m.palletsDemand) * 100 : 0;
+      setText('cmp-pal-lin', `${fmtNum(m.palletsDemand, 0)} u.`);
+      setText('cmp-pal-cir', `${fmtNum(m.palletsNew, 0)} u.`);
+      setText('cmp-pal-diff', `${fmtNum(palDiff, 0)} u. (${fmtNum(palDiffPct, 1)}%)`);
+
+      const costDiff = m.costCircularCombined - m.costLinearCombined;
+      setText('cmp-cost-lin', fmtUSD(m.costLinearCombined));
+      setText('cmp-cost-cir', fmtUSD(m.costCircularCombined));
+      setText('cmp-cost-diff', fmtSignedUSD(costDiff));
+
+      setText('cmp-ebit-cir', fmtSignedUSD(m.netTotalEBIT));
+      setText('cmp-ebit-pct', m.netTotalEBIT >= 0 ? `Creación neta de valor circular` : `Sobrecosto neto por ineficiencia térmica`);
+
+      /* Update 6R live badges */
+      setText('r-badge-0', `${fmtNum(p.clinker, 1)}% clínker`);
+      setText('r-badge-1', `Carga ${fmtNum(p.kiln, 0)}%`);
+      setText('r-badge-2', `${fmtNum(p.elec, 0)} kWh/t · ${fmtNum(p.gas, 0)} m³/t`);
+      setText('r-badge-3', `RR ${fmtNum(p.rr, 0)}% · NRE ${fmtNum(m.nrePct, 1)}%`);
+      setText('r-badge-4', `$${p.pret.toFixed(2)} vs $${p.pnew.toFixed(2)}`);
+      setText('r-badge-5', `TSR ${fmtNum(p.tsr, 1)}%`);
+
+      /* Update Charts */
+      updateCharts(p, m);
+    }
+
+    function updateCharts(p, m) {
+      if (typeof Chart === 'undefined') return;
+
+      const cBlue = getToken('--data-1');
+      const cPurple = getToken('--data-2');
+      const cTeal = getToken('--data-3');
+      const cMagenta = getToken('--data-4');
+      const cGreen = getToken('--tertiary');
+      const cRed = getToken('--error');
+      const cGray = getToken('--data-context');
+      const cGrid = getToken('--outline-variant');
+      const cInk = getToken('--on-surface');
+      const cMuted = getToken('--on-surface-variant');
+      const monoFont = `'IBM Plex Mono', monospace`;
+
+      const baseScales = {
+        x: {
+          grid: { display: false },
+          ticks: { color: cMuted, font: { family: monoFont, size: 11 } },
+          border: { color: cInk }
+        },
+        y: {
+          grid: { color: cGrid },
+          ticks: { color: cMuted, font: { family: monoFont, size: 11 } },
+          border: { display: false }
+        }
+      };
+
+      /* 1. Scopes Chart */
+      const elScopes = document.getElementById('chart-scopes');
+      if (elScopes) {
+        const labels = [`Scope 1 Calcinación`, `Scope 1 Gas Natural`, `Scope 2 Red SEN`, `Scope 3 Flete`];
+        const values = [Math.round(m.s1Calc), Math.round(m.s1GasBase), Math.round(m.s2Total), Math.round(m.s3Total)];
+        if (!charts.scopes) {
+          charts.scopes = new Chart(elScopes, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: `Emisiones (tCO₂/año)`,
+                data: values,
+                backgroundColor: [cBlue, cPurple, cTeal, cMagenta],
+                borderRadius: 0
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: {
+                  grid: { color: cGrid },
+                  ticks: { color: cMuted, font: { family: monoFont, size: 11 } },
+                  border: { color: cInk }
+                },
+                y: {
+                  grid: { display: false },
+                  ticks: { color: cInk, font: { family: monoFont, size: 11 } },
+                  border: { display: false }
+                }
+              }
+            }
+          });
+        } else {
+          charts.scopes.data.datasets[0].data = values;
+          charts.scopes.update('none');
+        }
+      }
+
+      /* 2. CLSC Sensitivity Chart (RR 0% to 100%) */
+      const elClsc = document.getElementById('chart-clsc');
+      if (elClsc) {
+        const rrPoints = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+        const ebitSeries = rrPoints.map(function (r) {
+          const rec = m.palletsDemand * (r / 100);
+          return Math.round(rec * (p.pnew - p.pret));
+        });
+        const currIdx = Math.round(p.rr / 10);
+        const pointRadii = rrPoints.map(function (_, i) { return i === currIdx ? 6 : 2.5; });
+        const pointColors = rrPoints.map(function (_, i) { return i === currIdx ? cGreen : cBlue; });
+
+        if (!charts.clsc) {
+          charts.clsc = new Chart(elClsc, {
+            type: 'line',
+            data: {
+              labels: rrPoints.map(function (r) { return r + `%`; }),
+              datasets: [{
+                label: `Ahorro Neto EBIT (USD/año)`,
+                data: ebitSeries,
+                borderColor: cBlue,
+                borderWidth: 2,
+                pointRadius: pointRadii,
+                pointBackgroundColor: pointColors,
+                tension: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: { legend: { display: false } },
+              scales: baseScales
+            }
+          });
+        } else {
+          charts.clsc.data.datasets[0].data = ebitSeries;
+          charts.clsc.data.datasets[0].pointRadius = pointRadii;
+          charts.clsc.data.datasets[0].pointBackgroundColor = pointColors;
+          charts.clsc.update('none');
+        }
+      }
+
+      /* 3. Thermal Efficiency vs Capacity Curve (Fig. 105) */
+      const elThermal = document.getElementById('chart-thermal');
+      if (elThermal) {
+        const capPoints = [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+        const curveData = capPoints.map(function (c) {
+          const pen = c < 85 ? (0.85 - c / 100) * 400 : 0;
+          return Number((m.kcalBase + pen).toFixed(1));
+        });
+        const optLine = capPoints.map(function () { return Number(m.kcalBase.toFixed(1)); });
+        const activePoint = capPoints.map(function (c) {
+          return Math.abs(c - p.kiln) <= 2.5 ? Number(m.effectiveKcal.toFixed(1)) : null;
+        });
+
+        if (!charts.thermal) {
+          charts.thermal = new Chart(elThermal, {
+            type: 'line',
+            data: {
+              labels: capPoints.map(function (c) { return c + `%`; }),
+              datasets: [
+                {
+                  label: `Consumo Específico Real (kcal/kg)`,
+                  data: curveData,
+                  borderColor: cRed,
+                  borderWidth: 2,
+                  pointRadius: 2.5,
+                  pointBackgroundColor: cRed,
+                  tension: 0
+                },
+                {
+                  label: `Línea Base Óptima (≥ 85%)`,
+                  data: optLine,
+                  borderColor: cGray,
+                  borderWidth: 1.5,
+                  borderDash: [5, 4],
+                  pointRadius: 0,
+                  tension: 0
+                },
+                {
+                  label: `Punto Operativo Actual`,
+                  data: activePoint,
+                  borderColor: cBlue,
+                  backgroundColor: cBlue,
+                  pointRadius: 7,
+                  showLine: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: {
+                legend: {
+                  position: 'top',
+                  align: 'start',
+                  labels: { boxWidth: 12, font: { family: monoFont, size: 11 }, color: cInk }
+                }
+              },
+              scales: baseScales
+            }
+          });
+        } else {
+          charts.thermal.data.datasets[0].data = curveData;
+          charts.thermal.data.datasets[1].data = optLine;
+          charts.thermal.data.datasets[2].data = activePoint;
+          charts.thermal.update('none');
+        }
+      }
+
+      /* 4. Waterfall CO2 (Floating Bars) */
+      const elWfCo2 = document.getElementById('chart-wf-co2');
+      if (elWfCo2) {
+        const s0 = Math.round(m.co2Linear);
+        const s1 = Math.round(s0 - m.co2AvoidedCDR);
+        const s2 = Math.round(s1 - m.co2AvoidedPallets);
+        const sFinal = Math.max(0, s2);
+        const wfData = [
+          [0, s0],
+          [s1, s0],
+          [s2, s1],
+          [0, sFinal]
+        ];
+        const wfColors = [cGray, cGreen, cTeal, cBlue];
+        const wfLabels = [`Lineal Base`, `-CDR (TSR)`, `-CLSC Pallets`, `Circular 13.7`];
+
+        if (!charts.wfCo2) {
+          charts.wfCo2 = new Chart(elWfCo2, {
+            type: 'bar',
+            data: {
+              labels: wfLabels,
+              datasets: [{
+                label: `tCO₂ / año`,
+                data: wfData,
+                backgroundColor: wfColors,
+                borderRadius: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: { legend: { display: false } },
+              scales: baseScales
+            }
+          });
+        } else {
+          charts.wfCo2.data.datasets[0].data = wfData;
+          charts.wfCo2.update('none');
+        }
+      }
+
+      /* 5. Waterfall EBIT (Floating Bars) */
+      const elWfEbit = document.getElementById('chart-wf-ebit');
+      if (elWfEbit) {
+        const a1 = Math.round(m.grossAvoided);
+        const a2 = Math.round(a1 - m.revOpCost);
+        const a3 = Math.round(a2 + m.grossGasSavedUSD);
+        const a4 = Math.round(a3 - m.cdrTotalCostUSD);
+        const a5 = Math.round(a4 - m.costPenaltyUSD);
+        const wfEbitData = [
+          [0, a1],
+          [a2, a1],
+          [a2, a3],
+          [a4, a3],
+          [a5, a4],
+          [0, a5]
+        ];
+        const wfEbitColors = [cGreen, cRed, cGreen, cRed, cRed, a5 >= 0 ? cBlue : cRed];
+        const wfEbitLabels = [`+Valor CLSC`, `-Costo Ret.`, `+Ahorro Gas`, `-Costo CDR`, `-Penaliz. <85%`, `EBIT Neto`];
+
+        if (!charts.wfEbit) {
+          charts.wfEbit = new Chart(elWfEbit, {
+            type: 'bar',
+            data: {
+              labels: wfEbitLabels,
+              datasets: [{
+                label: `USD / año`,
+                data: wfEbitData,
+                backgroundColor: wfEbitColors,
+                borderRadius: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: { legend: { display: false } },
+              scales: baseScales
+            }
+          });
+        } else {
+          charts.wfEbit.data.datasets[0].data = wfEbitData;
+          charts.wfEbit.data.datasets[0].backgroundColor = wfEbitColors;
+          charts.wfEbit.update('none');
+        }
+      }
+    }
+
+    /* =========================================================================
+       SCENARIO SNAPSHOTS & EXPORT (NO ALERT/CONFIRM/LOCALSTORAGE)
+       ========================================================================= */
+    function saveCurrentScenarioSnapshot() {
+      const m = computeModel(appState.params);
+      const count = appState.savedScenarios.length + 1;
+      const label = appState.activePreset !== 'custom' && PRESETS[appState.activePreset]
+        ? `${PRESETS[appState.activePreset].name} (#${count})`
+        : `Corrida Personalizada #${count}`;
+
+      appState.savedScenarios.push({
+        label: label,
+        clinker: appState.params.clinker,
+        kiln: appState.params.kiln,
+        tsr: appState.params.tsr,
+        rr: appState.params.rr,
+        intensity: Number(m.intensityCircular.toFixed(1)),
+        ebit: Math.round(m.netTotalEBIT)
+      });
+
+      renderSavedScenarios();
+      persistState();
+      showStatus(`Escenario "${label}" guardado en la bitácora comparativa.`, 'positive');
+    }
+
+    function clearScenarios(btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirmar limpieza`;
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = `Limpiar Bitácora`;
+          }
+        }, 4000);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.textContent = `Limpiar Bitácora`;
+      }
+      appState.savedScenarios = [];
+      renderSavedScenarios();
+      persistState();
+      showStatus(`Bitácora de escenarios limpiada.`, 'neutral');
+    }
+
+    function renderSavedScenarios() {
+      const emptyEl = document.getElementById('scenarios-empty');
+      const wrapEl = document.getElementById('scenarios-table-wrap');
+      const tbody = document.getElementById('scenarios-tbody');
+      if (!emptyEl || !wrapEl || !tbody) return;
+
+      if (appState.savedScenarios.length === 0) {
+        emptyEl.style.display = 'flex';
+        wrapEl.style.display = 'none';
+        tbody.innerHTML = ``;
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      wrapEl.style.display = 'block';
+      tbody.innerHTML = appState.savedScenarios.map(function (s) {
+        return `<tr>
+          <td>${s.label}</td>
+          <td class="num">${fmtNum(s.clinker, 1)}%</td>
+          <td class="num">${fmtNum(s.kiln, 0)}%</td>
+          <td class="num">${fmtNum(s.tsr, 1)}%</td>
+          <td class="num">${fmtNum(s.rr, 0)}%</td>
+          <td class="num">${fmtNum(s.intensity, 1)}</td>
+          <td class="num">${fmtSignedUSD(s.ebit)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function downloadFile(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: contentType,
+          encoding: 'UTF-8',
+          filename: filename
+        });
+        return;
+      }
+      const blob = new Blob([content], { type: contentType + ';charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportScenarioCSV() {
+      const p = appState.params;
+      const m = computeModel(p);
+      const rows = [
+        [`Seccion`, `Indicador`, `Valor`, `Unidad`],
+        [`Parametros`, `Produccion Anual Cemento`, p.prod, `Ton/ano`],
+        [`Parametros`, `Factor de Clinkerizacion`, p.clinker, `%`],
+        [`Parametros`, `Consumo Base Gas Natural`, p.gas, `m3/t clinker`],
+        [`Parametros`, `Consumo Electrico`, p.elec, `kWh/t cemento`],
+        [`Parametros`, `Distancia Flete Carretero`, p.dist, `km`],
+        [`Parametros`, `Tasa Retorno CLSC (RR)`, p.rr, `%`],
+        [`Parametros`, `Utilizacion Horno FLS`, p.kiln, `%`],
+        [`Parametros`, `Sustitucion Termica CDR (TSR)`, p.tsr, `%`],
+        [`Modulo 1`, `Scope 1 Calcinacion CaCO3`, m.s1Calc.toFixed(1), `tCO2/ano`],
+        [`Modulo 1`, `Scope 1 Combustion Gas Natural`, m.s1GasBase.toFixed(1), `tCO2/ano`],
+        [`Modulo 1`, `Scope 2 Electricidad SEN`, m.s2Total.toFixed(1), `tCO2/ano`],
+        [`Modulo 1`, `Scope 3 Flete Carretero`, m.s3Total.toFixed(1), `tCO2/ano`],
+        [`Modulo 1`, `Intensidad Bruta Base`, m.intensityBase.toFixed(2), `kg CO2/Ton`],
+        [`Modulo 2`, `Demanda Total Pallets`, Math.round(m.palletsDemand), `pallets/ano`],
+        [`Modulo 2`, `Pallets Recuperados`, Math.round(m.palletsRecovered), `pallets/ano`],
+        [`Modulo 2`, `Valor Bruto Evitado CLSC`, m.grossAvoided.toFixed(2), `USD/ano`],
+        [`Modulo 2`, `Costo Operativo Logistica Inversa`, m.revOpCost.toFixed(2), `USD/ano`],
+        [`Modulo 2`, `Ahorro Neto CLSC (EBIT)`, m.netEbitCLSC.toFixed(2), `USD/ano`],
+        [`Modulo 2`, `Eficiencia Neta de Recuperacion (NRE)`, m.nrePct.toFixed(2), `%`],
+        [`Modulo 3`, `Penalizacion Termica Baja Carga (Ec. 22)`, m.penaltyKcal.toFixed(2), `kcal/kg clinker`],
+        [`Modulo 3`, `Gas Natural Ahorrado por CDR`, Math.round(m.gasSavedM3), `m3/ano`],
+        [`Modulo 3`, `CDR Coprocesado`, Math.round(m.cdrTons), `Ton/ano`],
+        [`Modulo 3`, `CO2 Directo Evitado por CDR`, m.co2AvoidedCDR.toFixed(1), `tCO2/ano`],
+        [`Modulo 3`, `Ahorro Neto Horno (EBIT)`, m.netEbitKiln.toFixed(2), `USD/ano`],
+        [`Modulo 4`, `Emisiones Linea Base Lineal`, m.co2Linear.toFixed(1), `tCO2/ano`],
+        [`Modulo 4`, `Emisiones Operacion Circular 13.7`, m.co2Circular.toFixed(1), `tCO2/ano`],
+        [`Modulo 4`, `Intensidad Operacion Circular 13.7`, m.intensityCircular.toFixed(2), `kg CO2/Ton`],
+        [`Modulo 4`, `Contribucion Neta Total al EBIT`, m.netTotalEBIT.toFixed(2), `USD/ano`]
+      ];
+      const csv = rows.map(function (r) { return r.join(`,`); }).join(`\n`);
+      downloadFile(csv, `text/csv`, `escenario_13_7_fancesa.csv`);
+      showStatus(`Archivo CSV exportado: escenario_13_7_fancesa.csv`, 'positive');
+    }
+
+    function exportExecutiveReportTXT() {
+      const p = appState.params;
+      const m = computeModel(p);
+      const lines = [
+        `INFORME EJECUTIVO — SECCIÓN 13.7: LOGÍSTICA INVERSA, SOSTENIBILIDAD Y CADENA CIRCULAR`,
+        `Caso de estudio: FANCESA — Planta Central Cal Orck'o (Sucre, Bolivia)`,
+        `Referente principal: Tesis Doctoral Dr. José Luis Rosales Barrero (CEPI / USFX)`,
+        `------------------------------------------------------------------------------------`,
+        `1. HUELLA ESTEQUIOMÉTRICA Y METAS DE DESCARBONIZACIÓN`,
+        `   - Producción Cemento: ${fmtNum(p.prod, 0)} t/año (Clínker: ${p.clinker}%)`,
+        `   - Intensidad Línea Base Lineal: ${fmtNum(m.intensityLinear, 1)} kg CO2/Ton`,
+        `   - Intensidad Operación Circular 13.7: ${fmtNum(m.intensityCircular, 1)} kg CO2/Ton (Meta < 580 kg/t)`,
+        `   - Emisiones Evitadas Totales: ${fmtNum(m.co2Linear - m.co2Circular, 0)} tCO2/año`,
+        ``,
+        `2. LOGÍSTICA INVERSA Y CIRCUITOS CERRADOS (CLSC - PALLETS)`,
+        `   - Tasa de Retorno (RR): ${p.rr}% | Paletizado: ${p.palpct}% | Carga: ${p.carga} bolsas/pallet`,
+        `   - Pallets Recuperados: ${fmtNum(m.palletsRecovered, 0)} / ${fmtNum(m.palletsDemand, 0)}`,
+        `   - Valor Bruto Evitado: ${fmtUSD(m.grossAvoided)} | Costo Operativo Inverso: ${fmtUSD(m.revOpCost)}`,
+        `   - Ahorro Neto EBIT (CLSC): ${fmtSignedUSD(m.netEbitCLSC)} | NRE: ${fmtNum(m.nrePct, 1)}%`,
+        ``,
+        `3. COPROCESAMIENTO CDR Y ECUACIÓN CANÓNICA 22 (HORNO FLS)`,
+        `   - Utilización Horno FLS: ${p.kiln}% | Penalización Ec. 22: ${fmtNum(m.penaltyKcal, 1)} kcal/kg`,
+        `   - Tasa Sustitución Térmica (TSR): ${p.tsr}% | CDR Coprocesado: ${fmtNum(m.cdrTons, 0)} Ton/año`,
+        `   - Gas Natural Ahorrado: ${fmtNum(m.gasSavedM3, 0)} m3/año`,
+        `   - Ahorro Neto Horno (EBIT): ${fmtSignedUSD(m.netEbitKiln)}`,
+        ``,
+        `4. IMPACTO CONSOLIDADO AL FLUJO DE CAJA CORPORATIVO`,
+        `   - Contribución Neta Total al EBIT: ${fmtSignedUSD(m.netTotalEBIT)} / año`
+      ];
+      downloadFile(lines.join(`\n`), `text/plain`, `informe_esg_13_7_fancesa.txt`);
+      showStatus(`Informe ejecutivo TXT exportado: informe_esg_13_7_fancesa.txt`, 'positive');
+    }
+
+    /* =========================================================================
+       STATE PERSISTENCE (notebookAppApi) & INIT
+       ========================================================================= */
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState({
+            activePreset: appState.activePreset,
+            params: appState.params,
+            selected6R: appState.selected6R,
+            savedScenarios: appState.savedScenarios
+          });
+        }
+      } catch (e) {
+        /* Ignore storage errors cleanly */
+      }
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.params) {
+            appState.params = Object.assign({}, PRESETS.actual, saved.params);
+            appState.activePreset = saved.activePreset || `custom`;
+            appState.selected6R = typeof saved.selected6R === 'number' ? saved.selected6R : 0;
+            appState.savedScenarios = Array.isArray(saved.savedScenarios) ? saved.savedScenarios : [];
+          }
+        }
+      } catch (e) {
+        /* Fallback to defaults */
+      }
+
+      applyParamsToInputs(appState.params);
+      ['linear', 'actual', 'circular'].forEach(function (id) {
+        const btn = document.getElementById('preset-' + id);
+        if (btn) {
+          if (id === appState.activePreset) btn.classList.add('is-selected');
+          else btn.classList.remove('is-selected');
+        }
+      });
+
+      const sixBtns = document.querySelectorAll('.sixr-btn');
+      if (sixBtns[appState.selected6R]) {
+        select6R(appState.selected6R, sixBtns[appState.selected6R]);
+      }
+
+      renderSavedScenarios();
+      updateAll();
+
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

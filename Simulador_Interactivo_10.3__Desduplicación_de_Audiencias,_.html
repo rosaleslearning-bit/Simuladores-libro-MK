@@ -1,0 +1,2986 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Simulador Analítico de Alcance Neto, Frecuencia y Conversión — Sección 10.3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Semantic containers & Venn fills (derived inside :root) */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #8e6a00;
+      --warning-container: #fcf4d6;
+      --error-container: #ffd7d9;
+      --focus: #0f62fe;
+
+      --venn-a-fill: rgba(15, 98, 254, 0.24);
+      --venn-b-fill: rgba(105, 41, 196, 0.24);
+      --venn-c-fill: rgba(0, 93, 93, 0.24);
+      --venn-universe-fill: #fafafa;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgba(0, 0, 0, 0.1);
+      --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-w: 3px;
+
+      /* Dashboard type scale */
+      --display-size: clamp(1.625rem, 1.3rem + 1.1vw, 2.25rem);
+      --headline-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.4375rem);
+      --subhead-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: static !important;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .page-grid * {
+      min-width: 0;
+    }
+
+    /* Typography & Carbon treatments */
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .mono-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      margin-top: var(--space-xs);
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      margin-top: var(--space-xs);
+    }
+
+    .subhead-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .helper-text {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Masthead & Case Study Bar */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .masthead-intro {
+      max-width: 68ch;
+    }
+
+    .masthead-intro .helper-text {
+      margin-top: var(--space-sm);
+      font-size: var(--body-size);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      padding: var(--space-sm);
+    }
+
+    .preset-strip-label {
+      display: flex;
+      align-items: center;
+      padding: 0 var(--space-sm);
+      color: var(--on-surface-variant);
+    }
+
+    .preset-btn {
+      appearance: none;
+      background: var(--background);
+      border: var(--rule);
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .preset-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .preset-btn.is-active {
+      background: var(--background);
+      border-bottom: var(--indicator);
+    }
+
+    .preset-btn-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .preset-btn.is-active .preset-btn-title {
+      color: var(--primary);
+    }
+
+    .preset-btn-meta {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 40px;
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      font-weight: 400;
+      border-radius: 0;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      padding-right: var(--space-lg);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--on-surface-variant);
+      border: var(--rule);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    /* Status toast / inline feedback */
+    .status-strip {
+      background: var(--surface-container);
+      border-left: var(--state-bar-w) solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.875rem;
+    }
+
+    .status-strip.is-positive {
+      border-left-color: var(--tertiary);
+    }
+
+    .status-strip.is-warning {
+      border-left-color: var(--warning);
+    }
+
+    /* KPI Hero Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 2px solid transparent;
+    }
+
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.625rem, 1.25rem + 1vw, 2.125rem);
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+    }
+
+    .kpi-sub {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .tag-blue {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .tag-green {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+
+    .tag-red {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    .tag-amber {
+      background: var(--warning-container);
+      color: var(--warning);
+    }
+
+    /* Section Architecture */
+    .module-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .section-head-left {
+      max-width: 68ch;
+    }
+
+    .section-head-left .helper-text {
+      margin-top: var(--space-xs);
+    }
+
+    .split-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: span 12; }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .layer-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .layer-white {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Tabs (Segmented Mode Switcher) */
+    .tab-bar {
+      display: flex;
+      border-bottom: var(--rule);
+      gap: var(--space-md);
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-xs);
+      min-height: 44px;
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Controls & Inputs */
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .control-label {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch-1 { background: var(--data-1); }
+    .swatch-2 { background: var(--data-2); }
+    .swatch-3 { background: var(--data-3); }
+    .swatch-4 { background: var(--data-4); }
+    .swatch-ctx { background: var(--data-context); }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 40px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      background: var(--surface-container-high);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--primary);
+      border-radius: 0;
+      margin-top: -5px;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      background: var(--surface-container-high);
+      border: none;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      background: var(--primary);
+      border: none;
+      border-radius: 0;
+    }
+
+    .num-input {
+      width: 100%;
+      height: 40px;
+      background: var(--background);
+      border: none;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      text-align: right;
+      border-radius: var(--rounded);
+    }
+
+    .num-input-left {
+      text-align: left;
+    }
+
+    .layer .num-input {
+      background: var(--background);
+    }
+
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-box {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-box label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+
+    .bounds-note {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Formula Display */
+    .formula-box {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      overflow-x: auto;
+    }
+
+    .formula-title {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Venn Diagram Stage */
+    .venn-stage {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .venn-svg-wrap {
+      width: 100%;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--venn-universe-fill);
+      border: var(--rule);
+      position: relative;
+    }
+
+    .venn-svg {
+      width: 100%;
+      height: 360px;
+      display: block;
+    }
+
+    .venn-circle {
+      transition: opacity var(--dur-short) var(--ease-out);
+      cursor: pointer;
+    }
+
+    .venn-inspector {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-left: 3px solid var(--data-1);
+    }
+
+    /* Carbon Tables */
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+    }
+
+    table.carbon-table th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table th.num,
+    table.carbon-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      color: var(--on-surface);
+    }
+
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    table.carbon-table tbody tr:hover {
+      background: var(--primary-container);
+    }
+
+    /* Chart containers */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 330px;
+      height: 330px;
+    }
+
+    .chart-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Chip bar for GRPs & Effective Freq */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .chip-btn {
+      appearance: none;
+      background: var(--background);
+      border: var(--rule);
+      color: var(--on-surface);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 36px;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .chip-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .chip-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Tradeoff bar visual */
+    .tradeoff-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      gap: var(--space-sm);
+    }
+
+    .mini-stats-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .mini-stat {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .mini-stat-val {
+      font-family: var(--font-label);
+      font-size: 1.25rem;
+      font-weight: 400;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    /* Funnel Cascade */
+    .funnel-cascade {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .funnel-step {
+      display: grid;
+      grid-template-columns: minmax(140px, 1.3fr) minmax(120px, 2fr) minmax(110px, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--data-1);
+    }
+
+    .funnel-step.is-financial {
+      border-left-color: var(--tertiary);
+    }
+
+    .funnel-step.is-risk {
+      border-left-color: var(--error);
+    }
+
+    .funnel-bar-track {
+      height: 10px;
+      background: var(--surface-container-high);
+      width: 100%;
+    }
+
+    .funnel-bar-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .funnel-step.is-financial .funnel-bar-fill {
+      background: var(--tertiary);
+    }
+
+    .funnel-step.is-risk .funnel-bar-fill {
+      background: var(--error);
+    }
+
+    .funnel-metric-out {
+      text-align: right;
+      font-family: var(--font-label);
+    }
+
+    .funnel-metric-main {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .funnel-metric-formula {
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Sensitivity Matrix */
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    table.matrix-table th,
+    table.matrix-table td {
+      border: var(--rule);
+      padding: var(--space-sm);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.matrix-table th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    table.matrix-table td.matrix-cell {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    table.matrix-table td.cell-positive {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+
+    table.matrix-table td.cell-warning {
+      background: var(--warning-container);
+      color: var(--warning);
+    }
+
+    table.matrix-table td.cell-error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    table.matrix-table td.cell-base {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      font-weight: 600;
+    }
+
+    table.matrix-table td.matrix-cell:hover {
+      outline: 2px solid var(--on-surface);
+      outline-offset: -2px;
+    }
+
+    /* Footer / Methodology */
+    .methodology-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .col-4, .col-5, .col-7, .col-8 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .field-grid-2,
+      .mini-stats-3 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .funnel-step {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+      .funnel-metric-out {
+        text-align: left;
+      }
+      .slider-row {
+        grid-template-columns: minmax(0, 1fr) 76px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- MASTHEAD & CASE PRESETS -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="masthead-intro">
+          <p class="mono-label">Sección 10.3 · Marketing Metrics (Farris et al.) &amp; Planificación Cuantitativa</p>
+          <h1 class="headline display-title">Simulador de <strong>Alcance Neto, Frecuencia y Embudo</strong></h1>
+          <p class="helper-text">
+            Laboratorio analítico para modelar cobertura desduplicada entre medios, saturación asintótica de inserciones, compromiso estructural Reach–Frecuencia y economía unitaria de conversión digital (CPM → CPC → CPA).
+          </p>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-ghost" id="btn-reset" onclick="handleResetClick(this)">
+            <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+            <span>Restablecer caso</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btn-export" onclick="exportScenarioCSV()">
+            <i data-lucide="download" width="16" height="16" aria-hidden="true"></i>
+            <span>Exportar reporte CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="preset-strip" role="group" aria-label="Casos de estudio preconfigurados">
+        <div class="preset-strip-label">
+          <span class="mono-label">Casos de estudio</span>
+        </div>
+        <button type="button" class="preset-btn is-active" id="preset-fancesa" onclick="loadPreset('fancesa')">
+          <span class="preset-btn-title">Caso 1 · FANCESA S.A. (Santa Cruz)</span>
+          <span class="preset-btn-meta">2 Medios · TV 55% vs. Radio 40% · Duplicación 28% → Alcance 67%</span>
+        </button>
+        <button type="button" class="preset-btn" id="preset-cbn" onclick="loadPreset('cbn')">
+          <span class="preset-btn-title">Caso 2 · CBN Cross-Media</span>
+          <span class="preset-btn-meta">3 Medios · TV 62%, Radio 38%, Digital 48% → Alcance 91%</span>
+        </button>
+        <button type="button" class="preset-btn" id="preset-b2b" onclick="loadPreset('b2b')">
+          <span class="preset-btn-title">Caso 3 · B2B Performance</span>
+          <span class="preset-btn-meta">Medios Masivos → Digital · Ticket $650 · Break-Even CPA $280</span>
+        </button>
+      </div>
+
+      <div id="status-banner" class="status-strip is-hidden" role="status" aria-live="polite">
+        <span id="status-banner-text"></span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="hideStatusBanner()">Cerrar</button>
+      </div>
+    </header>
+
+    <!-- HERO KPI STRIP -->
+    <section aria-label="Indicadores clave en tiempo real">
+      <div class="kpi-grid">
+        <article class="kpi-tile key-tile">
+          <p class="mono-label">Alcance Neto Desduplicado</p>
+          <p class="kpi-value" id="kpi-net-reach">67.0%</p>
+          <div class="kpi-sub">
+            <span id="kpi-unreached-sub">No alcanzado: 33.0%</span>
+            <span class="tag tag-blue" id="kpi-mode-tag">2 Medios</span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <p class="mono-label">Frecuencia Promedio (Venn)</p>
+          <p class="kpi-value" id="kpi-avg-freq">1.42x</p>
+          <div class="kpi-sub">
+            <span>GRPs / Alcance Neto</span>
+            <span class="mono-num" id="kpi-overlap-sub">Dup: 28.0%</span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <p class="mono-label">GRPs Brutos (Cross-Media)</p>
+          <p class="kpi-value" id="kpi-grps">95.0</p>
+          <div class="kpi-sub">
+            <span>Suma de coberturas</span>
+            <span class="mono-num" id="kpi-excl-sub">Excl: 39.0%</span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <p class="mono-label">Alcance Efectivo (F ≥ <span id="kpi-eff-thresh">3</span>)</p>
+          <p class="kpi-value" id="kpi-eff-reach">22.6%</p>
+          <div class="kpi-sub">
+            <span>Trade-Off estructural</span>
+            <span class="mono-num" id="kpi-eff-share">38% de alcanzados</span>
+          </div>
+        </article>
+
+        <article class="kpi-tile">
+          <p class="mono-label">CPA Estimado vs. Equilibrio</p>
+          <p class="kpi-value" id="kpi-cpa">$211.04</p>
+          <div class="kpi-sub">
+            <span id="kpi-cpa-be">Equilibrio: $40.00</span>
+            <span class="tag tag-red" id="kpi-cpa-badge">Sobre CPA BE</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- MODULE 1: VENN INTERACTIVO (2 Y 3 MEDIOS) -->
+    <section class="module-section" aria-labelledby="mod1-heading">
+      <div class="section-head">
+        <div class="section-head-left">
+          <p class="mono-label">Módulo 01 · Principio de Inclusión–Exclusión</p>
+          <h2 id="mod1-heading" class="headline section-title">Diagramas de Venn Interactivos: <strong>Cobertura y Solapamiento</strong></h2>
+          <p class="helper-text">
+            Evalúa el alcance neto desduplicado cuando una campaña combina múltiples vehículos. Los círculos escalan proporcionalmente en área al porcentaje de población alcanzado.
+          </p>
+        </div>
+        <div class="tab-bar" role="tablist" aria-label="Número de medios en Venn">
+          <button type="button" class="tab-btn is-active" id="tab-venn-2" role="tab" aria-selected="true" onclick="setVennMode(2)">2 Medios (A + B)</button>
+          <button type="button" class="tab-btn" id="tab-venn-3" role="tab" aria-selected="false" onclick="setVennMode(3)">3 Medios (A + B + C)</button>
+        </div>
+      </div>
+
+      <div class="split-12">
+        <!-- Venn Controls -->
+        <div class="col-5 layer">
+          <div class="control-group">
+            <div class="control-header">
+              <label class="control-label" for="venn-a-slider">
+                <span class="swatch swatch-1"></span>
+                <span>Cobertura Medio A (TV %)</span>
+              </label>
+              <span class="bounds-note">0% – 100%</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="venn-a-slider" min="0" max="100" step="1" value="55" oninput="syncVennSlider('a', this.value)">
+              <input type="number" id="venn-a-num" class="num-input" min="0" max="100" step="1" value="55" oninput="syncVennNumber('a', this.value)" aria-label="Cobertura Medio A porcentaje">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label class="control-label" for="venn-b-slider">
+                <span class="swatch swatch-2"></span>
+                <span>Cobertura Medio B (Radio %)</span>
+              </label>
+              <span class="bounds-note">0% – 100%</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="venn-b-slider" min="0" max="100" step="1" value="40" oninput="syncVennSlider('b', this.value)">
+              <input type="number" id="venn-b-num" class="num-input" min="0" max="100" step="1" value="40" oninput="syncVennNumber('b', this.value)" aria-label="Cobertura Medio B porcentaje">
+            </div>
+          </div>
+
+          <div class="control-group is-hidden" id="ctrl-venn-c">
+            <div class="control-header">
+              <label class="control-label" for="venn-c-slider">
+                <span class="swatch swatch-3"></span>
+                <span>Cobertura Medio C (Digital %)</span>
+              </label>
+              <span class="bounds-note">0% – 100%</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="venn-c-slider" min="0" max="100" step="1" value="48" oninput="syncVennSlider('c', this.value)">
+              <input type="number" id="venn-c-num" class="num-input" min="0" max="100" step="1" value="48" oninput="syncVennNumber('c', this.value)" aria-label="Cobertura Medio C porcentaje">
+            </div>
+          </div>
+
+          <div class="layer-nested">
+            <div class="control-header">
+              <p class="mono-label">Solapamientos Duplicados (% del Universo)</p>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applyRandomOverlap()">
+                Estimar azar
+              </button>
+            </div>
+
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="venn-ab-slider">
+                  <span class="swatch swatch-4"></span>
+                  <span>Solapamiento AB (TV ∩ Radio %)</span>
+                </label>
+                <span class="bounds-note" id="bounds-ab">Rango válido: 0% – 40%</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" id="venn-ab-slider" min="0" max="40" step="1" value="28" oninput="syncVennSlider('ab', this.value)">
+                <input type="number" id="venn-ab-num" class="num-input" min="0" max="40" step="1" value="28" oninput="syncVennNumber('ab', this.value)" aria-label="Solapamiento AB porcentaje">
+              </div>
+            </div>
+
+            <div id="ctrl-venn-3-overlaps" class="is-hidden" style="display: grid; gap: var(--space-md);">
+              <div class="control-group">
+                <div class="control-header">
+                  <label class="control-label" for="venn-ac-slider">
+                    <span>Solapamiento AC (TV ∩ Digital %)</span>
+                  </label>
+                  <span class="bounds-note" id="bounds-ac">0% – 48%</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="venn-ac-slider" min="0" max="48" step="1" value="28" oninput="syncVennSlider('ac', this.value)">
+                  <input type="number" id="venn-ac-num" class="num-input" min="0" max="48" step="1" value="28" oninput="syncVennNumber('ac', this.value)" aria-label="Solapamiento AC porcentaje">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-header">
+                  <label class="control-label" for="venn-bc-slider">
+                    <span>Solapamiento BC (Radio ∩ Digital %)</span>
+                  </label>
+                  <span class="bounds-note" id="bounds-bc">0% – 38%</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="venn-bc-slider" min="0" max="38" step="1" value="16" oninput="syncVennSlider('bc', this.value)">
+                  <input type="number" id="venn-bc-num" class="num-input" min="0" max="38" step="1" value="16" oninput="syncVennNumber('bc', this.value)" aria-label="Solapamiento BC porcentaje">
+                </div>
+              </div>
+
+              <div class="control-group">
+                <div class="control-header">
+                  <label class="control-label" for="venn-abc-slider">
+                    <span>Intersección Triple ABC (A ∩ B ∩ C %)</span>
+                  </label>
+                  <span class="bounds-note" id="bounds-abc">0% – 16%</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="venn-abc-slider" min="0" max="16" step="1" value="9" oninput="syncVennSlider('abc', this.value)">
+                  <input type="number" id="venn-abc-num" class="num-input" min="0" max="16" step="1" value="9" oninput="syncVennNumber('abc', this.value)" aria-label="Intersección triple ABC porcentaje">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <div class="formula-title">Ecuación de Inclusión–Exclusión en Vivo</div>
+            <div id="venn-formula-text">Alcance Neto = 55.0% + 40.0% − 28.0% = 67.0%</div>
+          </div>
+        </div>
+
+        <!-- Venn SVG & Disjoint Segments Table -->
+        <div class="col-7 venn-stage">
+          <div class="chart-legend-row">
+            <span class="legend-item"><span class="swatch swatch-1"></span> Medio A (TV)</span>
+            <span class="legend-item"><span class="swatch swatch-2"></span> Medio B (Radio)</span>
+            <span class="legend-item is-hidden" id="legend-venn-c"><span class="swatch swatch-3"></span> Medio C (Digital)</span>
+            <span class="legend-item"><span class="swatch swatch-ctx"></span> Universo no alcanzado</span>
+          </div>
+
+          <div class="venn-svg-wrap">
+            <svg id="venn-svg" class="venn-svg" viewBox="0 0 640 360" role="img" aria-label="Diagrama de Venn proporcional de cobertura publicitaria"></svg>
+          </div>
+
+          <div class="venn-inspector" id="venn-inspector">
+            <div>
+              <p class="mono-label">Segmento inspeccionado</p>
+              <strong id="inspector-title">Resumen de audiencia desduplicada</strong>
+            </div>
+            <div class="mono-num" id="inspector-detail">
+              Exclusivo: 39.0% · Duplicado: 28.0% · No alcanzado: 33.0%
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="carbon-table" aria-label="Desglose de segmentos disjuntos del diagrama de Venn">
+              <thead>
+                <tr>
+                  <th>Segmento de Audiencia</th>
+                  <th class="num">Impactos</th>
+                  <th class="num">Universo (%)</th>
+                  <th class="num">Peso en Alcanzados</th>
+                </tr>
+              </thead>
+              <tbody id="venn-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: MODELOS DE DESDUPLICACIÓN TEÓRICA -->
+    <section class="module-section" aria-labelledby="mod2-heading">
+      <div class="section-head">
+        <div class="section-head-left">
+          <p class="mono-label">Módulo 02 · Curvas de Acumulación y Saturación</p>
+          <h2 id="mod2-heading" class="headline section-title">Simulador de <strong>Desduplicación Teórica (Aleatorio vs. Agostini)</strong></h2>
+          <p class="helper-text">
+            Contrasta la acumulación bajo independencia estadística contra el modelo hiperbólico de Agostini con fricción de audiencia D, donde la lealtad al medio genera un techo asintótico de cobertura.
+          </p>
+        </div>
+      </div>
+
+      <div class="split-12">
+        <div class="col-4 layer">
+          <div class="control-group">
+            <div class="control-header">
+              <label class="control-label" for="dedup-r-slider">Rating Unitario por Inserción (r %)</label>
+              <span class="bounds-note">1% – 40%</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="dedup-r-slider" min="1" max="40" step="0.5" value="12" oninput="syncDedupSlider('r', this.value)">
+              <input type="number" id="dedup-r-num" class="num-input" min="1" max="40" step="0.5" value="12" oninput="syncDedupNumber('r', this.value)" aria-label="Rating unitario porcentaje">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label class="control-label" for="dedup-n-slider">Número de Inserciones (n)</label>
+              <span class="bounds-note">1 – 20 pautas</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="dedup-n-slider" min="1" max="20" step="1" value="8" oninput="syncDedupSlider('n', this.value)">
+              <input type="number" id="dedup-n-num" class="num-input" min="1" max="20" step="1" value="8" oninput="syncDedupNumber('n', this.value)" aria-label="Número de inserciones">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label class="control-label" for="dedup-d-slider">Factor de Fricción Agostini (D)</label>
+              <span class="bounds-note">1.00 – 2.50</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="dedup-d-slider" min="1" max="2.5" step="0.05" value="1.35" oninput="syncDedupSlider('d', this.value)">
+              <input type="number" id="dedup-d-num" class="num-input" min="1" max="2.5" step="0.05" value="1.35" oninput="syncDedupNumber('d', this.value)" aria-label="Factor de fricción D">
+            </div>
+            <p class="helper-text" id="dedup-ceiling-note">Techo asintótico del medio (100/D): 74.1% del universo.</p>
+          </div>
+
+          <div class="mini-stats-3" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div class="mini-stat">
+              <p class="mono-label">Aleatorio R(n)</p>
+              <div class="mini-stat-val" id="dedup-rand-val">64.0%</div>
+              <p class="bounds-note" id="dedup-rand-freq">Frec: 1.50x</p>
+            </div>
+            <div class="mini-stat">
+              <p class="mono-label">Agostini R(n)</p>
+              <div class="mini-stat-val" id="dedup-agos-val">45.0%</div>
+              <p class="bounds-note" id="dedup-agos-freq">Frec: 2.13x</p>
+            </div>
+          </div>
+
+          <div class="layer-nested">
+            <p class="mono-label">Brecha de Duplicación Interna (ΔR)</p>
+            <div class="mono-num" style="font-size: 1.25rem; font-weight: 600;" id="dedup-gap-val">−19.0 pts</div>
+            <p class="helper-text" id="dedup-gap-note">
+              GRPs brutos acumulados: 96.0. La fricción de audiencia concentra impactos en usuarios recurrentes.
+            </p>
+          </div>
+
+          <div class="formula-box">
+            <div class="formula-title">Modelos Matemáticos Contrastados</div>
+            <div>Aleatorio: R(n) = 1 − (1 − r)ⁿ</div>
+            <div>Agostini: R(n) = (n · r) / [1 + D · (n − 1) · r]</div>
+          </div>
+        </div>
+
+        <div class="col-8 layer-white">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+            <div>
+              <h3 class="subhead-title">Curva de Saturación Asintótica (n = 1 a 20 inserciones)</h3>
+              <p class="mono-label" style="margin-top: 2px;">Porcentaje de población alcanzada (%) vs. número de inserciones</p>
+            </div>
+            <div class="chart-legend-row">
+              <span class="legend-item"><span class="swatch swatch-1"></span> Duplicación Aleatoria</span>
+              <span class="legend-item"><span class="swatch swatch-2"></span> Modelo Agostini (D)</span>
+              <span class="legend-item"><span class="swatch swatch-ctx"></span> Techo Agostini (100/D)</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-dedup" aria-label="Gráfico comparativo de modelos de desduplicación"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: TRADE-OFF REACH VS. FRECUENCIA -->
+    <section class="module-section" aria-labelledby="mod3-heading">
+      <div class="section-head">
+        <div class="section-head-left">
+          <p class="mono-label">Módulo 03 · Compromiso Estructural &amp; Umbral Efectivo</p>
+          <h2 id="mod3-heading" class="headline section-title">Trade-Off Estructural: <strong>Penetración Masiva vs. Refuerzo Cognitivo</strong></h2>
+          <p class="helper-text">
+            Dado un presupuesto fijo en GRPs (GRPs = Alcance × Frecuencia), distribuye la presión publicitaria y evalúa qué fracción supera la Frecuencia Efectiva mediante distribución Poisson truncada en cero.
+          </p>
+        </div>
+      </div>
+
+      <div class="split-12">
+        <div class="col-5 layer">
+          <div class="control-group">
+            <p class="mono-label">Masa fija de GRPs (Presupuesto de presión)</p>
+            <div class="chip-row" role="group" aria-label="Presets de GRPs">
+              <button type="button" class="chip-btn is-active" id="grp-chip-200" onclick="setGrpPreset(200)">200 GRPs</button>
+              <button type="button" class="chip-btn" id="grp-chip-400" onclick="setGrpPreset(400)">400 GRPs</button>
+              <button type="button" class="chip-btn" id="grp-chip-600" onclick="setGrpPreset(600)">600 GRPs</button>
+            </div>
+            <div class="slider-row" style="margin-top: var(--space-xs);">
+              <input type="range" id="trade-grps-slider" min="100" max="800" step="10" value="200" oninput="syncTradeSlider('grps', this.value)">
+              <input type="number" id="trade-grps-num" class="num-input" min="100" max="800" step="10" value="200" oninput="syncTradeNumber('grps', this.value)" aria-label="Masa fija de GRPs">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label class="control-label" for="trade-reach-slider">Balance Alcance Objetivo vs. Frecuencia</label>
+              <span class="bounds-note" id="trade-reach-bounds">14% – 100%</span>
+            </div>
+            <div class="tradeoff-labels">
+              <span>← Refuerzo Cognitivo (Bajo R / Alto F)</span>
+              <span>Penetración Masiva (Alto R / Bajo F) →</span>
+            </div>
+            <div class="slider-row">
+              <input type="range" id="trade-reach-slider" min="14" max="100" step="1" value="60" oninput="syncTradeSlider('reach', this.value)">
+              <input type="number" id="trade-reach-num" class="num-input" min="14" max="100" step="1" value="60" oninput="syncTradeNumber('reach', this.value)" aria-label="Alcance objetivo porcentaje">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <p class="mono-label">Corte en Frecuencia Efectiva (F ≥ umbral)</p>
+            <div class="chip-row" role="group" aria-label="Umbral de frecuencia efectiva">
+              <button type="button" class="chip-btn" id="feff-chip-2" onclick="setEffThreshold(2)">F ≥ 2</button>
+              <button type="button" class="chip-btn is-active" id="feff-chip-3" onclick="setEffThreshold(3)">F ≥ 3 (Estándar)</button>
+              <button type="button" class="chip-btn" id="feff-chip-4" onclick="setEffThreshold(4)">F ≥ 4</button>
+              <button type="button" class="chip-btn" id="feff-chip-5" onclick="setEffThreshold(5)">F ≥ 5</button>
+            </div>
+          </div>
+
+          <div class="mini-stats-3">
+            <div class="mini-stat">
+              <p class="mono-label">Frec. Promedio</p>
+              <div class="mini-stat-val" id="trade-freq-val">3.33x</div>
+            </div>
+            <div class="mini-stat">
+              <p class="mono-label">Alcance Efectivo</p>
+              <div class="mini-stat-val" id="trade-eff-val">37.9%</div>
+            </div>
+            <div class="mini-stat">
+              <p class="mono-label">Subexpuesto (F &lt; <span id="trade-sub-lbl">3</span>)</p>
+              <div class="mini-stat-val" id="trade-sub-val">22.1%</div>
+            </div>
+          </div>
+
+          <div class="layer-nested">
+            <p class="mono-label">Diagnóstico Estratégico del Mix</p>
+            <p class="helper-text" id="trade-diagnosis" style="color: var(--on-surface);">
+              Estrategia equilibrada: el 63.2% de los alcanzados supera el umbral de recordación de 3 impactos.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-7 layer-white">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+            <div>
+              <h3 class="subhead-title">Histograma de Distribución de Frecuencias</h3>
+              <p class="mono-label" style="margin-top: 2px;">Porcentaje del universo (%) según número de exposiciones recibidas</p>
+            </div>
+            <div class="chart-legend-row">
+              <span class="legend-item"><span class="swatch swatch-ctx"></span> No alcanzado (0)</span>
+              <span class="legend-item"><span class="swatch swatch-4"></span> Subexpuesto (&lt; umbral)</span>
+              <span class="legend-item"><span class="swatch swatch-3"></span> Alcance Efectivo (≥ umbral)</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-freq" aria-label="Histograma dinámico de distribución de frecuencias"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 4: EMBUDO DIGITAL CPM -> CPC -> CPA & SENSIBILIDAD -->
+    <section class="module-section" aria-labelledby="mod4-heading">
+      <div class="section-head">
+        <div class="section-head-left">
+          <p class="mono-label">Módulo 04 · Economía Unitaria &amp; Retorno Publicitario</p>
+          <h2 id="mod4-heading" class="headline section-title">Cadena de Conversión de Embudo Digital: <strong>CPM a CPC y CPA</strong></h2>
+          <p class="helper-text">
+            Deducción matemática en tiempo real desde la compra de impresiones (CPM) hasta el costo de adquisición (CPA), comparada frente al margen de contribución unitario y CPA de equilibrio.
+          </p>
+        </div>
+      </div>
+
+      <div class="split-12">
+        <!-- Funnel Parameters -->
+        <div class="col-5 layer">
+          <p class="mono-label">Parámetros de Inversión y Embudo</p>
+          <div class="field-grid-2">
+            <div class="field-box">
+              <label for="fn-spend">Gasto Publicitario ($)</label>
+              <input type="number" id="fn-spend" class="num-input num-input-left" min="100" step="100" value="8500" oninput="updateFunnelFromInputs()">
+            </div>
+            <div class="field-box">
+              <label for="fn-cpm">CPM ($ por 1,000 imp.)</label>
+              <input type="number" id="fn-cpm" class="num-input num-input-left" min="0.5" step="0.1" value="6.50" oninput="updateFunnelFromInputs()">
+            </div>
+            <div class="field-box">
+              <label for="fn-ctr">CTR (% de clics)</label>
+              <input type="number" id="fn-ctr" class="num-input num-input-left" min="0.05" max="25" step="0.05" value="1.10" oninput="updateFunnelFromInputs()">
+            </div>
+            <div class="field-box">
+              <label for="fn-cr">Tasa de Conversión CR (%)</label>
+              <input type="number" id="fn-cr" class="num-input num-input-left" min="0.1" max="50" step="0.1" value="2.80" oninput="updateFunnelFromInputs()">
+            </div>
+            <div class="field-box">
+              <label for="fn-price">Precio de Venta Unitario ($)</label>
+              <input type="number" id="fn-price" class="num-input num-input-left" min="1" step="1" value="85.00" oninput="updateFunnelFromInputs()">
+            </div>
+            <div class="field-box">
+              <label for="fn-varcost">Costo Variable Unitario ($)</label>
+              <input type="number" id="fn-varcost" class="num-input num-input-left" min="0" step="1" value="45.00" oninput="updateFunnelFromInputs()">
+            </div>
+          </div>
+
+          <div id="fn-warning-box" class="status-strip is-warning is-hidden">
+            <span id="fn-warning-text"></span>
+          </div>
+
+          <div class="mini-stats-3">
+            <div class="mini-stat">
+              <p class="mono-label">Margen Unitario</p>
+              <div class="mini-stat-val" id="fn-margin-val">$40.00</div>
+            </div>
+            <div class="mini-stat">
+              <p class="mono-label">CPA Equilibrio</p>
+              <div class="mini-stat-val" id="fn-be-cpa-val">$40.00</div>
+            </div>
+            <div class="mini-stat">
+              <p class="mono-label">ROAS</p>
+              <div class="mini-stat-val" id="fn-roas-val">4.03x</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Waterfall Deduction -->
+        <div class="col-7 layer-white">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+            <div>
+              <h3 class="subhead-title">Cascada de Deducción Matemática del Embudo</h3>
+              <p class="mono-label" style="margin-top: 2px;">Flujo de volumen y eficiencia por etapa</p>
+            </div>
+            <span class="tag tag-blue" id="fn-roas-be-tag">ROAS Equilibrio: 2.13x</span>
+          </div>
+
+          <div class="funnel-cascade" id="funnel-cascade">
+            <div class="funnel-step">
+              <div>
+                <div class="subhead-title" style="font-size: 0.9375rem;">1. Impresiones Servidas</div>
+                <div class="bounds-note">Gasto / CPM × 1,000</div>
+              </div>
+              <div class="funnel-bar-track"><div class="funnel-bar-fill" style="width: 100%;"></div></div>
+              <div class="funnel-metric-out">
+                <div class="funnel-metric-main" id="fn-out-impr">1,307,692</div>
+                <div class="funnel-metric-formula" id="fn-form-impr">CPM: $6.50</div>
+              </div>
+            </div>
+
+            <div class="funnel-step">
+              <div>
+                <div class="subhead-title" style="font-size: 0.9375rem;">2. Clics &amp; CPC</div>
+                <div class="bounds-note">Impresiones × CTR</div>
+              </div>
+              <div class="funnel-bar-track"><div class="funnel-bar-fill" id="fn-bar-clicks" style="width: 35%;"></div></div>
+              <div class="funnel-metric-out">
+                <div class="funnel-metric-main" id="fn-out-clicks">14,385 clics</div>
+                <div class="funnel-metric-formula" id="fn-form-cpc">CPC: $0.59</div>
+              </div>
+            </div>
+
+            <div class="funnel-step">
+              <div>
+                <div class="subhead-title" style="font-size: 0.9375rem;">3. Órdenes &amp; CPA</div>
+                <div class="bounds-note">Clics × CR</div>
+              </div>
+              <div class="funnel-bar-track"><div class="funnel-bar-fill" id="fn-bar-orders" style="width: 12%;"></div></div>
+              <div class="funnel-metric-out">
+                <div class="funnel-metric-main" id="fn-out-orders">403 órdenes</div>
+                <div class="funnel-metric-formula" id="fn-form-cpa">CPA: $21.10</div>
+              </div>
+            </div>
+
+            <div class="funnel-step is-financial" id="fn-step-revenue">
+              <div>
+                <div class="subhead-title" style="font-size: 0.9375rem;">4. Ingresos Brutos</div>
+                <div class="bounds-note">Órdenes × Precio</div>
+              </div>
+              <div class="funnel-bar-track"><div class="funnel-bar-fill" id="fn-bar-rev" style="width: 75%;"></div></div>
+              <div class="funnel-metric-out">
+                <div class="funnel-metric-main" id="fn-out-rev">$34,236</div>
+                <div class="funnel-metric-formula" id="fn-form-rev">ROAS: 4.03x</div>
+              </div>
+            </div>
+
+            <div class="funnel-step is-financial" id="fn-step-profit">
+              <div>
+                <div class="subhead-title" style="font-size: 0.9375rem;">5. Contribución Neta</div>
+                <div class="bounds-note">(Órdenes × Margen) − Gasto</div>
+              </div>
+              <div class="funnel-bar-track"><div class="funnel-bar-fill" id="fn-bar-profit" style="width: 48%;"></div></div>
+              <div class="funnel-metric-out">
+                <div class="funnel-metric-main" id="fn-out-profit">+$7,611</div>
+                <div class="funnel-metric-formula" id="fn-form-roi">ROI neto: +89.5%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2D Sensitivity Matrix -->
+        <div class="col-12 layer-white">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md);">
+            <div>
+              <h3 class="subhead-title">Matriz de Sensibilidad Bidimensional (CPM × CTR)</h3>
+              <p class="helper-text">
+                Explora cómo varía la rentabilidad al desplazarse el CPM (filas) y el CTR (columnas) manteniendo constantes CR y margen. Haz clic en cualquier celda para simular ese escenario.
+              </p>
+            </div>
+            <div class="chip-row" role="group" aria-label="Métrica mostrada en la matriz de sensibilidad">
+              <button type="button" class="chip-btn is-active" id="mat-metric-cpa" onclick="setMatrixMetric('cpa')">Ver CPA ($)</button>
+              <button type="button" class="chip-btn" id="mat-metric-roas" onclick="setMatrixMetric('roas')">Ver ROAS (x)</button>
+              <button type="button" class="chip-btn" id="mat-metric-cpc" onclick="setMatrixMetric('cpc')">Ver CPC ($)</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="matrix-table" id="sensitivity-matrix" aria-label="Matriz bidimensional de sensibilidad CPM contra CTR"></table>
+          </div>
+
+          <div class="chart-legend-row">
+            <span class="legend-item"><span class="tag tag-green">Rentable (CPA ≤ 85% BE)</span></span>
+            <span class="legend-item"><span class="tag tag-amber">Zona de margen ajustado (85%–100% BE)</span></span>
+            <span class="legend-item"><span class="tag tag-red">Destrucción de margen (CPA &gt; CPA Equilibrio)</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METHODOLOGY & SOURCES -->
+    <footer class="module-section" style="border-top: var(--rule); padding-top: var(--space-lg); padding-bottom: var(--space-xl);">
+      <div class="section-head" style="border-bottom: none; padding-bottom: 0;">
+        <div class="section-head-left">
+          <p class="mono-label">Fundamento Metodológico &amp; Fuentes</p>
+          <h2 class="headline section-title" style="font-size: var(--subhead-size);">Notas Técnicas del <strong>Modelo Analítico</strong></h2>
+        </div>
+      </div>
+
+      <div class="methodology-grid">
+        <div class="layer">
+          <p class="mono-label">1. Alcance Neto y Diagramas de Venn</p>
+          <p class="helper-text">
+            Basado en la Sección 10.3 (Reach, Net Reach, and Frequency) de Farris, Bendle, Pfeifer y Reibstein (Marketing Metrics). La cobertura combinada se calcula por inclusión–exclusión evitando la doble contabilidad de individuos expuestos en múltiples medios. Frecuencia promedio = GRPs / Alcance Neto.
+          </p>
+        </div>
+        <div class="layer">
+          <p class="mono-label">2. Desduplicación y Frecuencia Efectiva</p>
+          <p class="helper-text">
+            Contrasta la probabilidad binomial independiente 1 − (1 − r)ⁿ frente al modelo hiperbólico de Agostini con fricción D, y modela la distribución de impactos individuales en el trade-off mediante Poisson truncada en cero para evaluar el umbral de frecuencia efectiva (F ≥ 3) de la Sección 10.5.
+          </p>
+        </div>
+        <div class="layer">
+          <p class="mono-label">3. Embudo CPM–CPC–CPA y Equilibrio</p>
+          <p class="helper-text">
+            Integra métricas de eficiencia de compra de medios (CPM, eCPM, CPC) con economía unitaria de contribución (Precio − Costo Variable). El CPA de equilibrio equivale exactamente al margen de contribución unitario; cualquier CPA superior genera utilidad negativa sobre la campaña.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       STATE & PRESETS
+       ========================================================================= */
+    var PRESETS = {
+      fancesa: {
+        id: `fancesa`,
+        label: `Caso FANCESA S.A. (Santa Cruz)`,
+        vennMode: 2,
+        a: 55, b: 40, c: 48,
+        ab: 28, ac: 22, bc: 16, abc: 8,
+        dedupR: 12, dedupN: 8, dedupD: 1.35,
+        tradeGrps: 200, tradeReach: 60, effThreshold: 3,
+        fnSpend: 8500, fnCpm: 6.50, fnCtr: 1.10, fnCr: 2.80, fnPrice: 85, fnVarCost: 45,
+        matrixMetric: `cpa`
+      },
+      cbn: {
+        id: `cbn`,
+        label: `Caso CBN Cross-Media (3 Medios)`,
+        vennMode: 3,
+        a: 62, b: 38, c: 48,
+        ab: 22, ac: 28, bc: 16, abc: 9,
+        dedupR: 15, dedupN: 10, dedupD: 1.25,
+        tradeGrps: 400, tradeReach: 78, effThreshold: 3,
+        fnSpend: 25000, fnCpm: 5.20, fnCtr: 1.45, fnCr: 4.20, fnPrice: 45, fnVarCost: 22,
+        matrixMetric: `cpa`
+      },
+      b2b: {
+        id: `b2b`,
+        label: `Caso B2B Performance`,
+        vennMode: 2,
+        a: 32, b: 48, c: 25,
+        ab: 14, ac: 10, bc: 12, abc: 5,
+        dedupR: 8, dedupN: 12, dedupD: 1.50,
+        tradeGrps: 200, tradeReach: 40, effThreshold: 4,
+        fnSpend: 18000, fnCpm: 24.00, fnCtr: 0.75, fnCr: 1.80, fnPrice: 650, fnVarCost: 370,
+        matrixMetric: `cpa`
+      }
+    };
+
+    var appState = JSON.parse(JSON.stringify(PRESETS.fancesa));
+    var inspectedSegment = null;
+    var dedupChart = null;
+    var freqChart = null;
+
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtNum(val, decimals) {
+      if (!isFinite(val)) return `—`;
+      return Number(val).toLocaleString(`en-US`, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtInt(val) {
+      if (!isFinite(val)) return `—`;
+      return Math.round(val).toLocaleString(`en-US`);
+    }
+
+    function fmtMoney(val, decimals) {
+      if (!isFinite(val)) return `—`;
+      var absStr = Math.abs(val).toLocaleString(`en-US`, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return (val < 0 ? `-$` : `$`) + absStr;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    /* =========================================================================
+       STATE PERSISTENCE (notebookAppApi)
+       ========================================================================= */
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Safe silent fallback if host rejects transient update
+        }
+      }
+    }
+
+    function showStatusBanner(msg, tone) {
+      var banner = document.getElementById(`status-banner`);
+      var txt = document.getElementById(`status-banner-text`);
+      if (!banner || !txt) return;
+      txt.textContent = msg;
+      banner.classList.remove(`is-hidden`, `is-positive`, `is-warning`);
+      if (tone === `positive`) banner.classList.add(`is-positive`);
+      if (tone === `warning`) banner.classList.add(`is-warning`);
+    }
+
+    function hideStatusBanner() {
+      var banner = document.getElementById(`status-banner`);
+      if (banner) banner.classList.add(`is-hidden`);
+    }
+
+    /* =========================================================================
+       MODULE 1: VENN MATH & PROPORTIONAL GEOMETRY
+       ========================================================================= */
+    function enforceVennConstraints() {
+      appState.a = clamp(Math.round(appState.a), 0, 100);
+      appState.b = clamp(Math.round(appState.b), 0, 100);
+      appState.c = clamp(Math.round(appState.c), 0, 100);
+
+      if (appState.vennMode === 2) {
+        var minAB = Math.max(0, appState.a + appState.b - 100);
+        var maxAB = Math.min(appState.a, appState.b);
+        appState.ab = clamp(Math.round(appState.ab), minAB, maxAB);
+        return { minAB: minAB, maxAB: maxAB };
+      }
+
+      // 3-media inclusion-exclusion constraints
+      var minAB3 = Math.max(0, appState.a + appState.b - 100);
+      var maxAB3 = Math.min(appState.a, appState.b);
+      appState.ab = clamp(Math.round(appState.ab), minAB3, maxAB3);
+
+      var minAC = Math.max(0, appState.a + appState.c - 100);
+      var maxAC = Math.min(appState.a, appState.c);
+      appState.ac = clamp(Math.round(appState.ac), minAC, maxAC);
+
+      var minBC = Math.max(0, appState.b + appState.c - 100);
+      var maxBC = Math.min(appState.b, appState.c);
+      appState.bc = clamp(Math.round(appState.bc), minBC, maxBC);
+
+      // Bounds for ABC so all 8 disjoint regions >= 0:
+      // abc <= min(ab, ac, bc)
+      // a - ab - ac + abc >= 0  => abc >= ab + ac - a
+      // b - ab - bc + abc >= 0  => abc >= ab + bc - b
+      // c - ac - bc + abc >= 0  => abc >= ac + bc - c
+      // unreached = 100 - (a+b+c-ab-ac-bc+abc) >= 0 => abc <= 100 - a - b - c + ab + ac + bc
+      var minABC = Math.max(
+        0,
+        appState.ab + appState.ac - appState.a,
+        appState.ab + appState.bc - appState.b,
+        appState.ac + appState.bc - appState.c
+      );
+      var maxABC = Math.min(
+        appState.ab,
+        appState.ac,
+        appState.bc,
+        100 - appState.a - appState.b - appState.c + appState.ab + appState.ac + appState.bc
+      );
+      if (minABC > maxABC) {
+        // Rebalance bc/ac slightly if user pushed sum > 100
+        appState.bc = clamp(appState.bc, minBC, maxBC);
+        minABC = Math.max(0, appState.ab + appState.ac - appState.a, appState.ab + appState.bc - appState.b, appState.ac + appState.bc - appState.c);
+        maxABC = Math.max(minABC, Math.min(appState.ab, appState.ac, appState.bc, 100 - appState.a - appState.b - appState.c + appState.ab + appState.ac + appState.bc));
+      }
+      appState.abc = clamp(Math.round(appState.abc), minABC, maxABC);
+      return {
+        minAB: minAB3, maxAB: maxAB3,
+        minAC: minAC, maxAC: maxAC,
+        minBC: minBC, maxBC: maxBC,
+        minABC: minABC, maxABC: maxABC
+      };
+    }
+
+    function computeVennMetrics() {
+      var bounds = enforceVennConstraints();
+      if (appState.vennMode === 2) {
+        var onlyA = appState.a - appState.ab;
+        var onlyB = appState.b - appState.ab;
+        var netReach = appState.a + appState.b - appState.ab;
+        var unreached = Math.max(0, 100 - netReach);
+        var grps = appState.a + appState.b;
+        var avgFreq = netReach > 0 ? grps / netReach : 0;
+        var exclTotal = onlyA + onlyB;
+        var dupTotal = appState.ab;
+        return {
+          bounds: bounds,
+          netReach: netReach,
+          unreached: unreached,
+          grps: grps,
+          avgFreq: avgFreq,
+          exclTotal: exclTotal,
+          dupTotal: dupTotal,
+          segments: [
+            { id: `onlyA`, name: `Exclusivo Medio A (TV)`, hits: 1, pct: onlyA },
+            { id: `onlyB`, name: `Exclusivo Medio B (Radio)`, hits: 1, pct: onlyB },
+            { id: `onlyAB`, name: `Duplicado AB (TV ∩ Radio)`, hits: 2, pct: appState.ab },
+            { id: `unreached`, name: `Población No Alcanzada`, hits: 0, pct: unreached }
+          ]
+        };
+      }
+
+      var abc = appState.abc;
+      var onlyAB = Math.max(0, appState.ab - abc);
+      var onlyAC = Math.max(0, appState.ac - abc);
+      var onlyBC = Math.max(0, appState.bc - abc);
+      var onlyA3 = Math.max(0, appState.a - appState.ab - appState.ac + abc);
+      var onlyB3 = Math.max(0, appState.b - appState.ab - appState.bc + abc);
+      var onlyC3 = Math.max(0, appState.c - appState.ac - appState.bc + abc);
+      var netReach3 = onlyA3 + onlyB3 + onlyC3 + onlyAB + onlyAC + onlyBC + abc;
+      var unreached3 = Math.max(0, 100 - netReach3);
+      var grps3 = appState.a + appState.b + appState.c;
+      var avgFreq3 = netReach3 > 0 ? grps3 / netReach3 : 0;
+      var exclTotal3 = onlyA3 + onlyB3 + onlyC3;
+      var dupTotal3 = onlyAB + onlyAC + onlyBC + abc;
+
+      return {
+        bounds: bounds,
+        netReach: netReach3,
+        unreached: unreached3,
+        grps: grps3,
+        avgFreq: avgFreq3,
+        exclTotal: exclTotal3,
+        dupTotal: dupTotal3,
+        segments: [
+          { id: `onlyA`, name: `Exclusivo Medio A (TV)`, hits: 1, pct: onlyA3 },
+          { id: `onlyB`, name: `Exclusivo Medio B (Radio)`, hits: 1, pct: onlyB3 },
+          { id: `onlyC`, name: `Exclusivo Medio C (Digital)`, hits: 1, pct: onlyC3 },
+          { id: `onlyAB`, name: `Duplicado AB (TV ∩ Radio)`, hits: 2, pct: onlyAB },
+          { id: `onlyAC`, name: `Duplicado AC (TV ∩ Digital)`, hits: 2, pct: onlyAC },
+          { id: `onlyBC`, name: `Duplicado BC (Radio ∩ Digital)`, hits: 2, pct: onlyBC },
+          { id: `abc`, name: `Triple Solapamiento (A ∩ B ∩ C)`, hits: 3, pct: abc },
+          { id: `unreached`, name: `Población No Alcanzada`, hits: 0, pct: unreached3 }
+        ]
+      };
+    }
+
+    function circleOverlapArea(r1, r2, d) {
+      if (r1 <= 0 || r2 <= 0) return 0;
+      if (d >= r1 + r2) return 0;
+      if (d <= Math.abs(r1 - r2)) return Math.PI * Math.min(r1, r2) * Math.min(r1, r2);
+      var d1 = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+      var d2 = d - d1;
+      var a1 = r1 * r1 * Math.acos(clamp(d1 / r1, -1, 1)) - d1 * Math.sqrt(Math.max(0, r1 * r1 - d1 * d1));
+      var a2 = r2 * r2 * Math.acos(clamp(d2 / r2, -1, 1)) - d2 * Math.sqrt(Math.max(0, r2 * r2 - d2 * d2));
+      return a1 + a2;
+    }
+
+    function solveDistanceForOverlap(r1, r2, targetArea) {
+      if (r1 <= 0 || r2 <= 0) return r1 + r2 + 20;
+      var maxArea = Math.PI * Math.min(r1, r2) * Math.min(r1, r2);
+      if (targetArea <= 0) return r1 + r2 + 12;
+      if (targetArea >= maxArea * 0.995) return Math.abs(r1 - r2);
+      var lo = Math.abs(r1 - r2);
+      var hi = r1 + r2;
+      for (var i = 0; i < 32; i++) {
+        var mid = (lo + hi) * 0.5;
+        if (circleOverlapArea(r1, r2, mid) > targetArea) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return (lo + hi) * 0.5;
+    }
+
+    function renderVennSVG(metrics) {
+      var svg = document.getElementById(`venn-svg`);
+      if (!svg) return;
+
+      // Universe rectangle in SVG is 600 x 320 -> area = 192000 px^2 representing 100%
+      // Scale factor so circles fit cleanly inside 640 x 360 even at 100%
+      var universeArea = 95000;
+      var areaPerPct = universeArea / 100;
+      var rA = Math.sqrt((appState.a * areaPerPct) / Math.PI);
+      var rB = Math.sqrt((appState.b * areaPerPct) / Math.PI);
+      var rC = appState.vennMode === 3 ? Math.sqrt((appState.c * areaPerPct) / Math.PI) : 0;
+
+      var dAB = solveDistanceForOverlap(rA, rB, appState.ab * areaPerPct);
+      var cxA, cyA, cxB, cyB, cxC, cyC;
+
+      if (appState.vennMode === 2) {
+        var totalSpan = rA + dAB + rB;
+        cxA = 320 - (totalSpan * 0.5) + rA;
+        cxB = cxA + dAB;
+        cyA = 180;
+        cyB = 180;
+      } else {
+        // Position A and B horizontally, then locate C above/below using triangle of solved distances dAC and dBC
+        var dAC = solveDistanceForOverlap(rA, rC, appState.ac * areaPerPct);
+        var dBC = solveDistanceForOverlap(rB, rC, appState.bc * areaPerPct);
+        cxA = 320 - dAB * 0.5;
+        cxB = 320 + dAB * 0.5;
+        cyA = 150;
+        cyB = 150;
+
+        if (dAB > 1 && dAC + dBC > dAB) {
+          // Law of cosines for triangle A-B-C
+          var cosAngle = clamp((dAB * dAB + dAC * dAC - dBC * dBC) / (2 * dAB * dAC), -0.98, 0.98);
+          var sinAngle = Math.sqrt(Math.max(0.04, 1 - cosAngle * cosAngle));
+          cxC = cxA + dAC * cosAngle;
+          cyC = cyA + dAC * sinAngle;
+        } else {
+          cxC = 320;
+          cyC = 220;
+        }
+
+        // Re-center bounding box inside 640x360
+        var minX = Math.min(cxA - rA, cxB - rB, cxC - rC);
+        var maxX = Math.max(cxA + rA, cxB + rB, cxC + rC);
+        var minY = Math.min(cyA - rA, cyB - rB, cyC - rC);
+        var maxY = Math.max(cyA + rA, cyB + rB, cyC + rC);
+        var shiftX = 320 - (minX + maxX) * 0.5;
+        var shiftY = 185 - (minY + maxY) * 0.5;
+        cxA += shiftX; cxB += shiftX; cxC += shiftX;
+        cyA += shiftY; cyB += shiftY; cyC += shiftY;
+      }
+
+      var c1 = getToken(`--data-1`);
+      var c2 = getToken(`--data-2`);
+      var c3 = getToken(`--data-3`);
+      var c4 = getToken(`--data-4`);
+      var f1 = getToken(`--venn-a-fill`);
+      var f2 = getToken(`--venn-b-fill`);
+      var f3 = getToken(`--venn-c-fill`);
+      var ink = getToken(`--on-surface`);
+      var muted = getToken(`--on-surface-variant`);
+      var ruleCol = getToken(`--outline`);
+      var bg = getToken(`--background`);
+
+      var segMap = {};
+      metrics.segments.forEach(function (s) { segMap[s.id] = s; });
+
+      var parts = [];
+      // Outer Universe boundary
+      parts.push(
+        `<rect x="16" y="14" width="608" height="332" fill="none" stroke="${ruleCol}" stroke-dasharray="4 4" stroke-width="1"/>` +
+        `<text x="26" y="34" font-family="IBM Plex Mono, monospace" font-size="11" fill="${muted}">UNIVERSO OBJETIVO (100%) · NO ALCANZADO: ${fmtNum(metrics.unreached, 1)}%</text>`
+      );
+
+      // Circles
+      if (appState.a > 0) {
+        parts.push(
+          `<circle class="venn-circle" cx="${cxA.toFixed(1)}" cy="${cyA.toFixed(1)}" r="${rA.toFixed(1)}" fill="${f1}" stroke="${c1}" stroke-width="2" onclick="inspectVennSegment('onlyA')"/>`
+        );
+      }
+      if (appState.b > 0) {
+        parts.push(
+          `<circle class="venn-circle" cx="${cxB.toFixed(1)}" cy="${cyB.toFixed(1)}" r="${rB.toFixed(1)}" fill="${f2}" stroke="${c2}" stroke-width="2" onclick="inspectVennSegment('onlyB')"/>`
+        );
+      }
+      if (appState.vennMode === 3 && appState.c > 0) {
+        parts.push(
+          `<circle class="venn-circle" cx="${cxC.toFixed(1)}" cy="${cyC.toFixed(1)}" r="${rC.toFixed(1)}" fill="${f3}" stroke="${c3}" stroke-width="2" onclick="inspectVennSegment('onlyC')"/>`
+        );
+      }
+
+      // Labels for regions
+      function labelBadge(x, y, title, valStr, strokeCol, segId) {
+        var bx = clamp(x, 62, 578);
+        var by = clamp(y, 52, 326);
+        return (
+          `<g style="cursor:pointer" onclick="inspectVennSegment('${segId}')">` +
+          `<rect x="${(bx - 42).toFixed(1)}" y="${(by - 18).toFixed(1)}" width="84" height="34" fill="${bg}" stroke="${strokeCol}" stroke-width="1"/>` +
+          `<text x="${bx.toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="${muted}">${title}</text>` +
+          `<text x="${bx.toFixed(1)}" y="${(by + 11).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="${ink}">${valStr}</text>` +
+          `</g>`
+        );
+      }
+
+      if (appState.vennMode === 2) {
+        var lxA = cxA - rA * 0.42;
+        var lxB = cxB + rB * 0.42;
+        var lxAB = (cxA + cxB) * 0.5;
+        if (appState.a > 0) parts.push(labelBadge(lxA, cyA, `SOLO A`, fmtNum(segMap.onlyA.pct, 1) + `%`, c1, `onlyA`));
+        if (appState.b > 0) parts.push(labelBadge(lxB, cyB, `SOLO B`, fmtNum(segMap.onlyB.pct, 1) + `%`, c2, `onlyB`));
+        if (appState.ab > 0) parts.push(labelBadge(lxAB, cyA, `A ∩ B`, fmtNum(appState.ab, 1) + `%`, c4, `onlyAB`));
+      } else {
+        // 3-media label placement away from center centroid
+        var centX = (cxA + cxB + cxC) / 3;
+        var centY = (cyA + cyB + cyC) / 3;
+        function pushOut(cx, cy, r, frac) {
+          var vx = cx - centX;
+          var vy = cy - centY;
+          var len = Math.sqrt(vx * vx + vy * vy) || 1;
+          return { x: cx + (vx / len) * r * frac, y: cy + (vy / len) * r * frac };
+        }
+        var pA = pushOut(cxA, cyA, rA, 0.45);
+        var pB = pushOut(cxB, cyB, rB, 0.45);
+        var pC = pushOut(cxC, cyC, rC, 0.45);
+
+        if (appState.a > 0) parts.push(labelBadge(pA.x, pA.y, `SOLO A`, fmtNum(segMap.onlyA.pct, 1) + `%`, c1, `onlyA`));
+        if (appState.b > 0) parts.push(labelBadge(pB.x, pB.y, `SOLO B`, fmtNum(segMap.onlyB.pct, 1) + `%`, c2, `onlyB`));
+        if (appState.c > 0) parts.push(labelBadge(pC.x, pC.y, `SOLO C`, fmtNum(segMap.onlyC.pct, 1) + `%`, c3, `onlyC`));
+        parts.push(labelBadge(centX, centY, `A∩B∩C`, fmtNum(appState.abc, 1) + `%`, c4, `abc`));
+        if (segMap.onlyAB.pct > 0) parts.push(labelBadge((cxA + cxB) * 0.5, Math.min(cyA, cyB) - 18, `AB`, fmtNum(segMap.onlyAB.pct, 1) + `%`, ruleCol, `onlyAB`));
+        if (segMap.onlyAC.pct > 0) parts.push(labelBadge((cxA + cxC) * 0.5 - 20, (cyA + cyC) * 0.5, `AC`, fmtNum(segMap.onlyAC.pct, 1) + `%`, ruleCol, `onlyAC`));
+        if (segMap.onlyBC.pct > 0) parts.push(labelBadge((cxB + cxC) * 0.5 + 20, (cyB + cyC) * 0.5, `BC`, fmtNum(segMap.onlyBC.pct, 1) + `%`, ruleCol, `onlyBC`));
+      }
+
+      svg.innerHTML = parts.join(``);
+    }
+
+    function inspectVennSegment(segId) {
+      inspectedSegment = segId;
+      var metrics = computeVennMetrics();
+      var found = metrics.segments.find(function (s) { return s.id === segId; });
+      var titleEl = document.getElementById(`inspector-title`);
+      var detEl = document.getElementById(`inspector-detail`);
+      if (!found || !titleEl || !detEl) return;
+      titleEl.textContent = found.name;
+      var shareReached = metrics.netReach > 0 && found.hits > 0 ? (found.pct / metrics.netReach * 100) : 0;
+      detEl.textContent = found.hits === 0
+        ? `Universo sin exposición: ` + fmtNum(found.pct, 1) + `% (oportunidad de ampliación de cobertura)`
+        : fmtNum(found.pct, 1) + `% del universo · ` + found.hits + ` impacto(s) · ` + fmtNum(shareReached, 1) + `% de los alcanzados`;
+    }
+
+    function renderVennModule() {
+      var metrics = computeVennMetrics();
+
+      // Update slider bounds and values
+      var abSlider = document.getElementById(`venn-ab-slider`);
+      var abNum = document.getElementById(`venn-ab-num`);
+      if (abSlider && abNum) {
+        abSlider.min = metrics.bounds.minAB;
+        abSlider.max = metrics.bounds.maxAB;
+        abNum.min = metrics.bounds.minAB;
+        abNum.max = metrics.bounds.maxAB;
+        abSlider.value = appState.ab;
+        abNum.value = appState.ab;
+      }
+      var bAB = document.getElementById(`bounds-ab`);
+      if (bAB) bAB.textContent = `Rango válido: ` + metrics.bounds.minAB + `% – ` + metrics.bounds.maxAB + `%`;
+
+      var is3 = appState.vennMode === 3;
+      var ctrlC = document.getElementById(`ctrl-venn-c`);
+      var ctrl3 = document.getElementById(`ctrl-venn-3-overlaps`);
+      var legC = document.getElementById(`legend-venn-c`);
+      if (ctrlC) ctrlC.classList.toggle(`is-hidden`, !is3);
+      if (ctrl3) ctrl3.classList.toggle(`is-hidden`, !is3);
+      if (legC) legC.classList.toggle(`is-hidden`, !is3);
+
+      var tab2 = document.getElementById(`tab-venn-2`);
+      var tab3 = document.getElementById(`tab-venn-3`);
+      if (tab2) { tab2.classList.toggle(`is-active`, !is3); tab2.setAttribute(`aria-selected`, String(!is3)); }
+      if (tab3) { tab3.classList.toggle(`is-active`, is3); tab3.setAttribute(`aria-selected`, String(is3)); }
+
+      if (is3) {
+        var map3 = [
+          [`ac`, metrics.bounds.minAC, metrics.bounds.maxAC],
+          [`bc`, metrics.bounds.minBC, metrics.bounds.maxBC],
+          [`abc`, metrics.bounds.minABC, metrics.bounds.maxABC]
+        ];
+        map3.forEach(function (item) {
+          var key = item[0], mn = item[1], mx = item[2];
+          var sl = document.getElementById(`venn-` + key + `-slider`);
+          var nu = document.getElementById(`venn-` + key + `-num`);
+          var bd = document.getElementById(`bounds-` + key);
+          if (sl && nu) {
+            sl.min = mn; sl.max = mx; sl.value = appState[key];
+            nu.min = mn; nu.max = mx; nu.value = appState[key];
+          }
+          if (bd) bd.textContent = mn + `% – ` + mx + `%`;
+        });
+      }
+
+      // Formula box
+      var formEl = document.getElementById(`venn-formula-text`);
+      if (formEl) {
+        if (!is3) {
+          formEl.textContent = `Alcance Neto = ` + fmtNum(appState.a, 1) + `% + ` + fmtNum(appState.b, 1) + `% − ` + fmtNum(appState.ab, 1) + `% = ` + fmtNum(metrics.netReach, 1) + `%  (Frec. Promedio = ` + fmtNum(metrics.grps, 1) + ` / ` + fmtNum(metrics.netReach, 1) + ` = ` + fmtNum(metrics.avgFreq, 2) + `x)`;
+        } else {
+          formEl.textContent = `Alcance Neto = ` + fmtNum(appState.a, 1) + `% + ` + fmtNum(appState.b, 1) + `% + ` + fmtNum(appState.c, 1) + `% − ` + fmtNum(appState.ab, 1) + `% − ` + fmtNum(appState.ac, 1) + `% − ` + fmtNum(appState.bc, 1) + `% + ` + fmtNum(appState.abc, 1) + `% = ` + fmtNum(metrics.netReach, 1) + `%`;
+        }
+      }
+
+      // Table body
+      var tbody = document.getElementById(`venn-table-body`);
+      if (tbody) {
+        tbody.innerHTML = metrics.segments.map(function (s) {
+          var weight = (s.hits > 0 && metrics.netReach > 0) ? fmtNum((s.pct / metrics.netReach) * 100, 1) + `%` : `—`;
+          return (
+            `<tr onclick="inspectVennSegment('${s.id}')" style="cursor:pointer;">` +
+            `<td>${s.name}</td>` +
+            `<td class="num">${s.hits}</td>` +
+            `<td class="num">${fmtNum(s.pct, 1)}%</td>` +
+            `<td class="num">${weight}</td>` +
+            `</tr>`
+          );
+        }).join(``);
+      }
+
+      renderVennSVG(metrics);
+
+      // Update Hero KPIs 1-3
+      var kpiReach = document.getElementById(`kpi-net-reach`);
+      var kpiUnreach = document.getElementById(`kpi-unreached-sub`);
+      var kpiMode = document.getElementById(`kpi-mode-tag`);
+      var kpiFreq = document.getElementById(`kpi-avg-freq`);
+      var kpiOv = document.getElementById(`kpi-overlap-sub`);
+      var kpiGrps = document.getElementById(`kpi-grps`);
+      var kpiExcl = document.getElementById(`kpi-excl-sub`);
+      if (kpiReach) kpiReach.textContent = fmtNum(metrics.netReach, 1) + `%`;
+      if (kpiUnreach) kpiUnreach.textContent = `No alcanzado: ` + fmtNum(metrics.unreached, 1) + `%`;
+      if (kpiMode) kpiMode.textContent = is3 ? `3 Medios` : `2 Medios`;
+      if (kpiFreq) kpiFreq.textContent = fmtNum(metrics.avgFreq, 2) + `x`;
+      if (kpiOv) kpiOv.textContent = `Dup: ` + fmtNum(metrics.dupTotal, 1) + `%`;
+      if (kpiGrps) kpiGrps.textContent = fmtNum(metrics.grps, 1);
+      if (kpiExcl) kpiExcl.textContent = `Excl: ` + fmtNum(metrics.exclTotal, 1) + `%`;
+
+      if (inspectedSegment) {
+        inspectVennSegment(inspectedSegment);
+      } else {
+        var insTitle = document.getElementById(`inspector-title`);
+        var insDet = document.getElementById(`inspector-detail`);
+        if (insTitle) insTitle.textContent = `Resumen de audiencia desduplicada`;
+        if (insDet) insDet.textContent = `Exclusivo: ` + fmtNum(metrics.exclTotal, 1) + `% · Duplicado: ` + fmtNum(metrics.dupTotal, 1) + `% · No alcanzado: ` + fmtNum(metrics.unreached, 1) + `%`;
+      }
+    }
+
+    function setVennMode(mode) {
+      appState.vennMode = mode === 3 ? 3 : 2;
+      inspectedSegment = null;
+      renderVennModule();
+      persistState();
+    }
+
+    function applyRandomOverlap() {
+      appState.ab = Math.round((appState.a * appState.b) / 100);
+      if (appState.vennMode === 3) {
+        appState.ac = Math.round((appState.a * appState.c) / 100);
+        appState.bc = Math.round((appState.b * appState.c) / 100);
+        appState.abc = Math.round((appState.a * appState.b * appState.c) / 10000);
+      }
+      renderVennModule();
+      persistState();
+      showStatusBanner(`Solapamientos ajustados según hipótesis de independencia estadística (Rᵢ × Rⱼ / 100).`, `positive`);
+    }
+
+    function syncVennSlider(key, val) {
+      var num = parseFloat(val);
+      if (isNaN(num)) return;
+      appState[key] = num;
+      var numEl = document.getElementById(`venn-` + key + `-num`);
+      if (numEl) numEl.value = num;
+      renderVennModule();
+      persistState();
+    }
+
+    function syncVennNumber(key, val) {
+      var num = parseFloat(val);
+      if (isNaN(num)) return;
+      appState[key] = num;
+      var slEl = document.getElementById(`venn-` + key + `-slider`);
+      if (slEl) slEl.value = num;
+      renderVennModule();
+      persistState();
+    }
+
+    /* =========================================================================
+       MODULE 2: DEDUPLICATION MODELS (RANDOM VS AGOSTINI)
+       ========================================================================= */
+    function computeRandomReach(rDec, n) {
+      return (1 - Math.pow(1 - rDec, n)) * 100;
+    }
+
+    function computeAgostiniReach(rDec, n, d) {
+      if (n <= 0 || rDec <= 0) return 0;
+      return ((n * rDec) / (1 + d * (n - 1) * rDec)) * 100;
+    }
+
+    function renderDedupModule() {
+      var rDec = clamp(appState.dedupR, 1, 40) / 100;
+      var nSel = clamp(Math.round(appState.dedupN), 1, 20);
+      var d = clamp(appState.dedupD, 1, 2.5);
+
+      var ceiling = 100 / d;
+      var ceilNote = document.getElementById(`dedup-ceiling-note`);
+      if (ceilNote) ceilNote.textContent = `Techo asintótico del medio (100/D): ` + fmtNum(ceiling, 1) + `% del universo.`;
+
+      var rRandSel = computeRandomReach(rDec, nSel);
+      var rAgosSel = computeAgostiniReach(rDec, nSel, d);
+      var grpsSel = nSel * appState.dedupR;
+      var freqRand = rRandSel > 0 ? grpsSel / rRandSel : 0;
+      var freqAgos = rAgosSel > 0 ? grpsSel / rAgosSel : 0;
+      var gap = rAgosSel - rRandSel;
+
+      var randEl = document.getElementById(`dedup-rand-val`);
+      var agosEl = document.getElementById(`dedup-agos-val`);
+      var rfEl = document.getElementById(`dedup-rand-freq`);
+      var afEl = document.getElementById(`dedup-agos-freq`);
+      var gapEl = document.getElementById(`dedup-gap-val`);
+      var gapNote = document.getElementById(`dedup-gap-note`);
+
+      if (randEl) randEl.textContent = fmtNum(rRandSel, 1) + `%`;
+      if (agosEl) agosEl.textContent = fmtNum(rAgosSel, 1) + `%`;
+      if (rfEl) rfEl.textContent = `Frec: ` + fmtNum(freqRand, 2) + `x`;
+      if (afEl) afEl.textContent = `Frec: ` + fmtNum(freqAgos, 2) + `x`;
+      if (gapEl) gapEl.textContent = (gap >= 0 ? `+` : ``) + fmtNum(gap, 1) + ` pts`;
+      if (gapNote) {
+        gapNote.textContent = `GRPs acumulados: ` + fmtNum(grpsSel, 1) + ` en ` + nSel + ` inserciones. Con D=` + fmtNum(d, 2) + `, la fricción de audiencia concentra exposiciones en usuarios repetitivos.`;
+      }
+
+      var labels = [];
+      var randSeries = [];
+      var agosSeries = [];
+      var ceilSeries = [];
+      var pointRadiiRand = [];
+      var pointRadiiAgos = [];
+
+      for (var i = 1; i <= 20; i++) {
+        labels.push(String(i));
+        randSeries.push(Number(computeRandomReach(rDec, i).toFixed(2)));
+        agosSeries.push(Number(computeAgostiniReach(rDec, i, d).toFixed(2)));
+        ceilSeries.push(Number(ceiling.toFixed(2)));
+        pointRadiiRand.push(i === nSel ? 6 : 2.5);
+        pointRadiiAgos.push(i === nSel ? 6 : 2.5);
+      }
+
+      var c1 = getToken(`--data-1`);
+      var c2 = getToken(`--data-2`);
+      var cCtx = getToken(`--data-context`);
+      var gridCol = getToken(`--outline-variant`);
+      var tickCol = getToken(`--on-surface-variant`);
+
+      var ctx = document.getElementById(`chart-dedup`);
+      if (!ctx) return;
+
+      if (!dedupChart) {
+        dedupChart = new Chart(ctx, {
+          type: `line`,
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: `Duplicación Aleatoria (%)`,
+                data: randSeries,
+                borderColor: c1,
+                backgroundColor: c1,
+                borderWidth: 2,
+                tension: 0.2,
+                pointRadius: pointRadiiRand,
+                pointHoverRadius: 6
+              },
+              {
+                label: `Modelo Agostini (%)`,
+                data: agosSeries,
+                borderColor: c2,
+                backgroundColor: c2,
+                borderWidth: 2,
+                tension: 0.2,
+                pointRadius: pointRadiiAgos,
+                pointHoverRadius: 6
+              },
+              {
+                label: `Techo Asintótico 100/D (%)`,
+                data: ceilSeries,
+                borderColor: cCtx,
+                borderDash: [5, 5],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: `index`, intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: getToken(`--on-surface`),
+                titleFont: { family: `IBM Plex Mono` },
+                bodyFont: { family: `IBM Plex Mono` },
+                cornerRadius: 0
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: `INSERCIONES (n)`, color: tickCol, font: { family: `IBM Plex Mono`, size: 11 } },
+                grid: { color: gridCol },
+                ticks: { color: tickCol, font: { family: `IBM Plex Mono`, size: 11 } }
+              },
+              y: {
+                min: 0,
+                max: 100,
+                title: { display: true, text: `ALCANCE NETO (%)`, color: tickCol, font: { family: `IBM Plex Mono`, size: 11 } },
+                grid: { color: gridCol },
+                ticks: { color: tickCol, font: { family: `IBM Plex Mono`, size: 11 }, callback: function (v) { return v + `%`; } }
+              }
+            }
+          }
+        });
+      } else {
+        dedupChart.data.datasets[0].data = randSeries;
+        dedupChart.data.datasets[0].pointRadius = pointRadiiRand;
+        dedupChart.data.datasets[1].data = agosSeries;
+        dedupChart.data.datasets[1].pointRadius = pointRadiiAgos;
+        dedupChart.data.datasets[2].data = ceilSeries;
+        dedupChart.update(`none`);
+      }
+    }
+
+    function syncDedupSlider(key, val) {
+      var num = parseFloat(val);
+      if (isNaN(num)) return;
+      if (key === `r`) appState.dedupR = num;
+      if (key === `n`) appState.dedupN = num;
+      if (key === `d`) appState.dedupD = num;
+      var numEl = document.getElementById(`dedup-` + key + `-num`);
+      if (numEl) numEl.value = num;
+      renderDedupModule();
+      persistState();
+    }
+
+    function syncDedupNumber(key, val) {
+      var num = parseFloat(val);
+      if (isNaN(num)) return;
+      if (key === `r`) appState.dedupR = num;
+      if (key === `n`) appState.dedupN = num;
+      if (key === `d`) appState.dedupD = num;
+      var slEl = document.getElementById(`dedup-` + key + `-slider`);
+      if (slEl) slEl.value = num;
+      renderDedupModule();
+      persistState();
+    }
+
+    /* =========================================================================
+       MODULE 3: TRADE-OFF REACH VS FREQUENCY & ZERO-TRUNCATED POISSON
+       ========================================================================= */
+    function solveZeroTruncatedLambda(meanF) {
+      if (meanF <= 1.001) return 0.002;
+      // Solve lambda / (1 - exp(-lambda)) = meanF
+      var lo = 0.001;
+      var hi = meanF + 5;
+      for (var i = 0; i < 40; i++) {
+        var mid = (lo + hi) * 0.5;
+        var val = mid / (1 - Math.exp(-mid));
+        if (val < meanF) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return (lo + hi) * 0.5;
+    }
+
+    function renderTradeoffModule() {
+      var grps = clamp(appState.tradeGrps, 100, 800);
+      appState.tradeGrps = grps;
+
+      // Reach bounds: cannot exceed min(100, grps) because avgFreq >= 1.0; and min reach so freq <= 15
+      var minReach = Math.max(8, Math.ceil(grps / 15));
+      var maxReach = Math.min(100, Math.floor(grps));
+      var reach = clamp(Math.round(appState.tradeReach), minReach, maxReach);
+      appState.tradeReach = reach;
+
+      var rSl = document.getElementById(`trade-reach-slider`);
+      var rNu = document.getElementById(`trade-reach-num`);
+      var bEl = document.getElementById(`trade-reach-bounds`);
+      if (rSl && rNu) {
+        rSl.min = minReach; rSl.max = maxReach; rSl.value = reach;
+        rNu.min = minReach; rNu.max = maxReach; rNu.value = reach;
+      }
+      if (bEl) bEl.textContent = minReach + `% – ` + maxReach + `%`;
+
+      [200, 400, 600].forEach(function (val) {
+        var ch = document.getElementById(`grp-chip-` + val);
+        if (ch) ch.classList.toggle(`is-active`, Math.round(grps) === val);
+      });
+
+      [2, 3, 4, 5].forEach(function (val) {
+        var ch = document.getElementById(`feff-chip-` + val);
+        if (ch) ch.classList.toggle(`is-active`, appState.effThreshold === val);
+      });
+
+      var avgF = grps / reach;
+      var lam = solveZeroTruncatedLambda(avgF);
+      var denom = 1 - Math.exp(-lam);
+
+      // Compute distribution for k = 1..8 (8 is 8+)
+      var buckets = [];
+      var unreached = Math.max(0, 100 - reach);
+      var sumK = 0;
+      var poissonP = Math.exp(-lam); // P(X=0) unconditioned
+      for (var k = 1; k <= 7; k++) {
+        poissonP = poissonP * (lam / k);
+        var condP = poissonP / denom;
+        var pctUniverse = reach * condP;
+        buckets.push({ k: k, label: String(k), pct: pctUniverse });
+        sumK += condP;
+      }
+      var tailCond = Math.max(0, 1 - sumK);
+      buckets.push({ k: 8, label: `8+`, pct: reach * tailCond });
+
+      var effThreshold = appState.effThreshold;
+      var effReach = 0;
+      var subReach = 0;
+      buckets.forEach(function (b) {
+        if (b.k >= effThreshold) effReach += b.pct;
+        else subReach += b.pct;
+      });
+
+      var effShareOfReached = reach > 0 ? (effReach / reach) * 100 : 0;
+
+      var fVal = document.getElementById(`trade-freq-val`);
+      var eVal = document.getElementById(`trade-eff-val`);
+      var sVal = document.getElementById(`trade-sub-val`);
+      var sLbl = document.getElementById(`trade-sub-lbl`);
+      var diag = document.getElementById(`trade-diagnosis`);
+
+      if (fVal) fVal.textContent = fmtNum(avgF, 2) + `x`;
+      if (eVal) eVal.textContent = fmtNum(effReach, 1) + `%`;
+      if (sVal) sVal.textContent = fmtNum(subReach, 1) + `%`;
+      if (sLbl) sLbl.textContent = String(effThreshold);
+
+      if (diag) {
+        if (avgF < effThreshold * 0.75) {
+          diag.textContent = `Penetración Masiva con riesgo de subexposición: solo el ` + fmtNum(effShareOfReached, 1) + `% de los alcanzados logra ≥ ` + effThreshold + ` impactos.`;
+        } else if (avgF > effThreshold * 1.6) {
+          diag.textContent = `Refuerzo Cognitivo intensivo: el ` + fmtNum(effShareOfReached, 1) + `% de los alcanzados supera F ≥ ` + effThreshold + `, a costa de dejar ` + fmtNum(unreached, 1) + `% sin cobertura.`;
+        } else {
+          diag.textContent = `Balance estructural óptimo: el ` + fmtNum(effShareOfReached, 1) + `% de la audiencia alcanzada supera el umbral efectivo (F ≥ ` + effThreshold + `).`;
+        }
+      }
+
+      // Update Hero KPI 4
+      var kEffThresh = document.getElementById(`kpi-eff-thresh`);
+      var kEffReach = document.getElementById(`kpi-eff-reach`);
+      var kEffShare = document.getElementById(`kpi-eff-share`);
+      if (kEffThresh) kEffThresh.textContent = String(effThreshold);
+      if (kEffReach) kEffReach.textContent = fmtNum(effReach, 1) + `%`;
+      if (kEffShare) kEffShare.textContent = fmtNum(effShareOfReached, 0) + `% de alcanzados`;
+
+      // Chart.js Histogram
+      var labels = [`0 (No alc.)`].concat(buckets.map(function (b) { return b.label + ` imp.`; }));
+      var dataVals = [Number(unreached.toFixed(2))].concat(buckets.map(function (b) { return Number(b.pct.toFixed(2)); }));
+
+      var cCtx = getToken(`--data-context`);
+      var cSub = getToken(`--data-4`);
+      var cEff = getToken(`--data-3`);
+      var gridCol = getToken(`--outline-variant`);
+      var tickCol = getToken(`--on-surface-variant`);
+
+      var bgColors = [cCtx].concat(buckets.map(function (b) {
+        return b.k >= effThreshold ? cEff : cSub;
+      }));
+
+      var ctx = document.getElementById(`chart-freq`);
+      if (!ctx) return;
+
+      if (!freqChart) {
+        freqChart = new Chart(ctx, {
+          type: `bar`,
+          data: {
+            labels: labels,
+            datasets: [{
+              label: `% del Universo`,
+              data: dataVals,
+              backgroundColor: bgColors,
+              borderWidth: 0,
+              borderRadius: 0,
+              barPercentage: 0.85,
+              categoryPercentage: 0.9
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: getToken(`--on-surface`),
+                titleFont: { family: `IBM Plex Mono` },
+                bodyFont: { family: `IBM Plex Mono` },
+                cornerRadius: 0,
+                callbacks: {
+                  label: function (c) { return `Universo: ` + c.parsed.y.toFixed(1) + `%`; }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: tickCol, font: { family: `IBM Plex Mono`, size: 11 } }
+              },
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: `% DEL UNIVERSO`, color: tickCol, font: { family: `IBM Plex Mono`, size: 11 } },
+                grid: { color: gridCol },
+                ticks: { color: tickCol, font: { family: `IBM Plex Mono`, size: 11 }, callback: function (v) { return v + `%`; } }
+              }
+            }
+          }
+        });
+      } else {
+        freqChart.data.labels = labels;
+        freqChart.data.datasets[0].data = dataVals;
+        freqChart.data.datasets[0].backgroundColor = bgColors;
+        freqChart.update(`none`);
+      }
+    }
+
+    function setGrpPreset(val) {
+      appState.tradeGrps = val;
+      var sl = document.getElementById(`trade-grps-slider`);
+      var nu = document.getElementById(`trade-grps-num`);
+      if (sl) sl.value = val;
+      if (nu) nu.value = val;
+      renderTradeoffModule();
+      persistState();
+    }
+
+    function setEffThreshold(val) {
+      appState.effThreshold = val;
+      renderTradeoffModule();
+      persistState();
+    }
+
+    function syncTradeSlider(key, val) {
+      var num = parseFloat(val);
+      if (isNaN(num)) return;
+      if (key === `grps`) appState.tradeGrps = num;
+      if (key === `reach`) appState.tradeReach = num;
+      var nu = document.getElementById(`trade-` + key + `-num`);
+      if (nu) nu.value = num;
+      renderTradeoffModule();
+      persistState();
+    }
+
+    function syncTradeNumber(key, val) {
+      var num = parseFloat(val);
+      if (isNaN(num)) return;
+      if (key === `grps`) appState.tradeGrps = num;
+      if (key === `reach`) appState.tradeReach = num;
+      var sl = document.getElementById(`trade-` + key + `-slider`);
+      if (sl) sl.value = num;
+      renderTradeoffModule();
+      persistState();
+    }
+
+    /* =========================================================================
+       MODULE 4: DIGITAL CONVERSION FUNNEL & 2D SENSITIVITY MATRIX
+       ========================================================================= */
+    function computeFunnel(spend, cpm, ctrPct, crPct, price, varCost) {
+      var impressions = cpm > 0 ? (spend / cpm) * 1000 : 0;
+      var clicks = impressions * (ctrPct / 100);
+      var cpc = clicks > 0 ? spend / clicks : Infinity;
+      var orders = clicks * (crPct / 100);
+      var cpa = orders > 0 ? spend / orders : Infinity;
+      var unitMargin = price - varCost;
+      var beCpa = unitMargin;
+      var revenue = orders * price;
+      var roas = spend > 0 ? revenue / spend : 0;
+      var beRoas = unitMargin > 0 ? price / unitMargin : Infinity;
+      var netProfit = (orders * unitMargin) - spend;
+      var roiPct = spend > 0 ? (netProfit / spend) * 100 : 0;
+
+      return {
+        impressions: impressions,
+        clicks: clicks,
+        cpc: cpc,
+        orders: orders,
+        cpa: cpa,
+        unitMargin: unitMargin,
+        beCpa: beCpa,
+        revenue: revenue,
+        roas: roas,
+        beRoas: beRoas,
+        netProfit: netProfit,
+        roiPct: roiPct
+      };
+    }
+
+    function renderSensitivityMatrix(baseRes) {
+      var table = document.getElementById(`sensitivity-matrix`);
+      if (!table) return;
+
+      var cpmFactors = [0.6, 0.8, 1.0, 1.2, 1.4];
+      var ctrFactors = [0.5, 0.75, 1.0, 1.25, 1.5];
+
+      [`cpa`, `roas`, `cpc`].forEach(function (m) {
+        var btn = document.getElementById(`mat-metric-` + m);
+        if (btn) btn.classList.toggle(`is-active`, appState.matrixMetric === m);
+      });
+
+      var html = `<thead><tr><th>CPM \\ CTR</th>`;
+      ctrFactors.forEach(function (cf) {
+        var ctrVal = appState.fnCtr * cf;
+        var tag = cf === 1.0 ? ` (Base)` : ``;
+        html += `<th>` + fmtNum(ctrVal, 2) + `%` + tag + `</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+
+      cpmFactors.forEach(function (pf) {
+        var cpmVal = appState.fnCpm * pf;
+        var pTag = pf === 1.0 ? ` (Base)` : ``;
+        html += `<tr><th>` + fmtMoney(cpmVal, 2) + pTag + `</th>`;
+
+        ctrFactors.forEach(function (cf) {
+          var ctrVal = appState.fnCtr * cf;
+          var cellRes = computeFunnel(appState.fnSpend, cpmVal, ctrVal, appState.fnCr, appState.fnPrice, appState.fnVarCost);
+
+          var cls = `matrix-cell `;
+          if (baseRes.beCpa <= 0 || cellRes.cpa > baseRes.beCpa) {
+            cls += `cell-error`;
+          } else if (cellRes.cpa > baseRes.beCpa * 0.85) {
+            cls += `cell-warning`;
+          } else {
+            cls += `cell-positive`;
+          }
+          if (pf === 1.0 && cf === 1.0) cls += ` cell-base`;
+
+          var txt = ``;
+          if (appState.matrixMetric === `cpa`) txt = fmtMoney(cellRes.cpa, 2);
+          else if (appState.matrixMetric === `roas`) txt = fmtNum(cellRes.roas, 2) + `x`;
+          else txt = fmtMoney(cellRes.cpc, 2);
+
+          html += `<td class="` + cls + `" onclick="applyMatrixCell(` + cpmVal.toFixed(2) + `, ` + ctrVal.toFixed(2) + `)" title="Aplicar CPM ` + fmtMoney(cpmVal, 2) + ` y CTR ` + fmtNum(ctrVal, 2) + `%">` + txt + `</td>`;
+        });
+        html += `</tr>`;
+      });
+
+      html += `</tbody>`;
+      table.innerHTML = html;
+    }
+
+    function applyMatrixCell(newCpm, newCtr) {
+      appState.fnCpm = newCpm;
+      appState.fnCtr = newCtr;
+      var cpmEl = document.getElementById(`fn-cpm`);
+      var ctrEl = document.getElementById(`fn-ctr`);
+      if (cpmEl) cpmEl.value = newCpm;
+      if (ctrEl) ctrEl.value = newCtr;
+      renderFunnelModule();
+      persistState();
+      showStatusBanner(`Escenario aplicado desde matriz: CPM ` + fmtMoney(newCpm, 2) + ` y CTR ` + fmtNum(newCtr, 2) + `%.`, `positive`);
+    }
+
+    function setMatrixMetric(metric) {
+      appState.matrixMetric = metric;
+      renderFunnelModule();
+      persistState();
+    }
+
+    function renderFunnelModule() {
+      var res = computeFunnel(
+        appState.fnSpend,
+        appState.fnCpm,
+        appState.fnCtr,
+        appState.fnCr,
+        appState.fnPrice,
+        appState.fnVarCost
+      );
+
+      var warnBox = document.getElementById(`fn-warning-box`);
+      var warnTxt = document.getElementById(`fn-warning-text`);
+      if (warnBox && warnTxt) {
+        if (res.unitMargin <= 0) {
+          warnTxt.textContent = `Alerta de margen: El costo variable unitario supera o iguala al precio de venta. No existe CPA de equilibrio positivo.`;
+          warnBox.classList.remove(`is-hidden`);
+        } else {
+          warnBox.classList.add(`is-hidden`);
+        }
+      }
+
+      var mVal = document.getElementById(`fn-margin-val`);
+      var beVal = document.getElementById(`fn-be-cpa-val`);
+      var rVal = document.getElementById(`fn-roas-val`);
+      var rBeTag = document.getElementById(`fn-roas-be-tag`);
+      if (mVal) mVal.textContent = fmtMoney(res.unitMargin, 2);
+      if (beVal) beVal.textContent = fmtMoney(res.beCpa, 2);
+      if (rVal) rVal.textContent = fmtNum(res.roas, 2) + `x`;
+      if (rBeTag) rBeTag.textContent = isFinite(res.beRoas) ? `ROAS Equilibrio: ` + fmtNum(res.beRoas, 2) + `x` : `Sin equilibrio`;
+
+      var outImpr = document.getElementById(`fn-out-impr`);
+      var formImpr = document.getElementById(`fn-form-impr`);
+      var outClicks = document.getElementById(`fn-out-clicks`);
+      var formCpc = document.getElementById(`fn-form-cpc`);
+      var outOrders = document.getElementById(`fn-out-orders`);
+      var formCpa = document.getElementById(`fn-form-cpa`);
+      var outRev = document.getElementById(`fn-out-rev`);
+      var formRev = document.getElementById(`fn-form-rev`);
+      var outProf = document.getElementById(`fn-out-profit`);
+      var formRoi = document.getElementById(`fn-form-roi`);
+
+      if (outImpr) outImpr.textContent = fmtInt(res.impressions);
+      if (formImpr) formImpr.textContent = `CPM: ` + fmtMoney(appState.fnCpm, 2);
+      if (outClicks) outClicks.textContent = fmtInt(res.clicks) + ` clics`;
+      if (formCpc) formCpc.textContent = `CPC: ` + fmtMoney(res.cpc, 2);
+      if (outOrders) outOrders.textContent = fmtNum(res.orders, 1) + ` órdenes`;
+      if (formCpa) formCpa.textContent = `CPA: ` + fmtMoney(res.cpa, 2);
+      if (outRev) outRev.textContent = fmtMoney(res.revenue, 0);
+      if (formRev) formRev.textContent = `ROAS: ` + fmtNum(res.roas, 2) + `x`;
+      if (outProf) outProf.textContent = (res.netProfit >= 0 ? `+` : ``) + fmtMoney(res.netProfit, 0);
+      if (formRoi) formRoi.textContent = `ROI neto: ` + (res.roiPct >= 0 ? `+` : ``) + fmtNum(res.roiPct, 1) + `%`;
+
+      var barClicks = document.getElementById(`fn-bar-clicks`);
+      var barOrders = document.getElementById(`fn-bar-orders`);
+      var barRev = document.getElementById(`fn-bar-rev`);
+      var barProf = document.getElementById(`fn-bar-profit`);
+      var stepProf = document.getElementById(`fn-step-profit`);
+
+      if (barClicks) barClicks.style.width = clamp(appState.fnCtr * 10, 4, 100) + `%`;
+      if (barOrders) barOrders.style.width = clamp(appState.fnCr * 4, 3, 100) + `%`;
+      if (barRev) barRev.style.width = clamp(res.roas * 15, 5, 100) + `%`;
+      if (barProf) barProf.style.width = clamp(Math.abs(res.roiPct) * 0.5, 5, 100) + `%`;
+      if (stepProf) {
+        stepProf.classList.toggle(`is-financial`, res.netProfit >= 0);
+        stepProf.classList.toggle(`is-risk`, res.netProfit < 0);
+      }
+
+      // Update Hero KPI 5
+      var kCpa = document.getElementById(`kpi-cpa`);
+      var kCpaBe = document.getElementById(`kpi-cpa-be`);
+      var kCpaBadge = document.getElementById(`kpi-cpa-badge`);
+      if (kCpa) kCpa.textContent = fmtMoney(res.cpa, 2);
+      if (kCpaBe) kCpaBe.textContent = `Equilibrio: ` + fmtMoney(res.beCpa, 2);
+      if (kCpaBadge) {
+        kCpaBadge.classList.remove(`tag-green`, `tag-red`, `tag-amber`);
+        if (res.beCpa > 0 && res.cpa <= res.beCpa * 0.85) {
+          kCpaBadge.classList.add(`tag-green`);
+          kCpaBadge.textContent = `Rentable`;
+        } else if (res.beCpa > 0 && res.cpa <= res.beCpa) {
+          kCpaBadge.classList.add(`tag-amber`);
+          kCpaBadge.textContent = `Margen Ajustado`;
+        } else {
+          kCpaBadge.classList.add(`tag-red`);
+          kCpaBadge.textContent = `Sobre CPA BE`;
+        }
+      }
+
+      renderSensitivityMatrix(res);
+    }
+
+    function updateFunnelFromInputs() {
+      var g = function (id, minV) {
+        var el = document.getElementById(id);
+        var v = el ? parseFloat(el.value) : minV;
+        return isNaN(v) ? minV : Math.max(minV, v);
+      };
+      appState.fnSpend = g(`fn-spend`, 1);
+      appState.fnCpm = g(`fn-cpm`, 0.1);
+      appState.fnCtr = clamp(g(`fn-ctr`, 0.01), 0.01, 100);
+      appState.fnCr = clamp(g(`fn-cr`, 0.01), 0.01, 100);
+      appState.fnPrice = g(`fn-price`, 1);
+      appState.fnVarCost = g(`fn-varcost`, 0);
+
+      renderFunnelModule();
+      persistState();
+    }
+
+    /* =========================================================================
+       PRESETS, HYDRATION & EXPORT
+       ========================================================================= */
+    function syncAllDomInputs() {
+      var mapPairs = [
+        [`venn-a`, appState.a],
+        [`venn-b`, appState.b],
+        [`venn-c`, appState.c],
+        [`venn-ab`, appState.ab],
+        [`venn-ac`, appState.ac],
+        [`venn-bc`, appState.bc],
+        [`venn-abc`, appState.abc],
+        [`dedup-r`, appState.dedupR],
+        [`dedup-n`, appState.dedupN],
+        [`dedup-d`, appState.dedupD],
+        [`trade-grps`, appState.tradeGrps],
+        [`trade-reach`, appState.tradeReach]
+      ];
+
+      mapPairs.forEach(function (pair) {
+        var sl = document.getElementById(pair[0] + `-slider`);
+        var nu = document.getElementById(pair[0] + `-num`);
+        if (sl) sl.value = pair[1];
+        if (nu) nu.value = pair[1];
+      });
+
+      var fnMap = [
+        [`fn-spend`, appState.fnSpend],
+        [`fn-cpm`, appState.fnCpm],
+        [`fn-ctr`, appState.fnCtr],
+        [`fn-cr`, appState.fnCr],
+        [`fn-price`, appState.fnPrice],
+        [`fn-varcost`, appState.fnVarCost]
+      ];
+      fnMap.forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (el) el.value = pair[1];
+      });
+
+      Object.keys(PRESETS).forEach(function (pid) {
+        var btn = document.getElementById(`preset-` + pid);
+        if (btn) btn.classList.toggle(`is-active`, appState.id === pid);
+      });
+    }
+
+    function renderAll() {
+      syncAllDomInputs();
+      renderVennModule();
+      renderDedupModule();
+      renderTradeoffModule();
+      renderFunnelModule();
+    }
+
+    function loadPreset(presetId) {
+      var p = PRESETS[presetId];
+      if (!p) return;
+      appState = JSON.parse(JSON.stringify(p));
+      inspectedSegment = null;
+      renderAll();
+      persistState();
+      showStatusBanner(`Cargado: ` + p.label + `. Todos los módulos y gráficos fueron actualizados.`, `positive`);
+    }
+
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        var sp = btn.querySelector(`span`);
+        if (sp) sp.textContent = `Confirmar restablecer`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            var s2 = btn.querySelector(`span`);
+            if (s2) s2.textContent = `Restablecer caso`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      var s3 = btn.querySelector(`span`);
+      if (s3) s3.textContent = `Restablecer caso`;
+      loadPreset(appState.id || `fancesa`);
+    }
+
+    function exportScenarioCSV() {
+      var venn = computeVennMetrics();
+      var fn = computeFunnel(appState.fnSpend, appState.fnCpm, appState.fnCtr, appState.fnCr, appState.fnPrice, appState.fnVarCost);
+      var rDec = appState.dedupR / 100;
+      var randR = computeRandomReach(rDec, appState.dedupN);
+      var agosR = computeAgostiniReach(rDec, appState.dedupN, appState.dedupD);
+
+      var rows = [
+        [`Seccion`, `Metrica`, `Valor`],
+        [`Caso`, `Escenario Activo`, appState.label || `Personalizado`],
+        [`Venn`, `Modo Medios`, String(appState.vennMode)],
+        [`Venn`, `Alcance Neto Desduplicado (%)`, fmtNum(venn.netReach, 2)],
+        [`Venn`, `Frecuencia Promedio (x)`, fmtNum(venn.avgFreq, 2)],
+        [`Venn`, `GRPs Brutos`, fmtNum(venn.grps, 1)],
+        [`Desduplicacion`, `Rating Unitario r (%)`, fmtNum(appState.dedupR, 1)],
+        [`Desduplicacion`, `Inserciones n`, String(appState.dedupN)],
+        [`Desduplicacion`, `Friccion Agostini D`, fmtNum(appState.dedupD, 2)],
+        [`Desduplicacion`, `Alcance Aleatorio (%)`, fmtNum(randR, 2)],
+        [`Desduplicacion`, `Alcance Agostini (%)`, fmtNum(agosR, 2)],
+        [`Trade-Off`, `GRPs Fijos`, fmtNum(appState.tradeGrps, 0)],
+        [`Trade-Off`, `Alcance Objetivo (%)`, fmtNum(appState.tradeReach, 1)],
+        [`Embudo`, `Gasto ($)`, fmtNum(appState.fnSpend, 2)],
+        [`Embudo`, `Impresiones`, fmtInt(fn.impressions)],
+        [`Embudo`, `Clics`, fmtInt(fn.clicks)],
+        [`Embudo`, `CPC ($)`, fmtNum(fn.cpc, 2)],
+        [`Embudo`, `Ordenes`, fmtNum(fn.orders, 2)],
+        [`Embudo`, `CPA ($)`, fmtNum(fn.cpa, 2)],
+        [`Embudo`, `CPA Equilibrio ($)`, fmtNum(fn.beCpa, 2)],
+        [`Embudo`, `ROAS (x)`, fmtNum(fn.roas, 2)],
+        [`Embudo`, `Contribucion Neta ($)`, fmtNum(fn.netProfit, 2)]
+      ];
+
+      var csvContent = rows.map(function (r) {
+        return r.map(function (c) { return `"` + String(c).replace(/"/g, `""`) + `"`; }).join(`,`);
+      }).join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `reporte-alcance-medios.csv`
+        });
+      } else {
+        var blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement(`a`);
+        link.href = url;
+        link.download = `reporte-alcance-medios.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+      showStatusBanner(`Reporte CSV exportado con los parámetros y métricas del escenario actual.`, `positive`);
+    }
+
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          var saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object` && typeof saved.a === `number`) {
+            appState = Object.assign(JSON.parse(JSON.stringify(PRESETS.fancesa)), saved);
+          }
+        } catch (err) {
+          // Proceed with default FANCESA state
+        }
+      }
+
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

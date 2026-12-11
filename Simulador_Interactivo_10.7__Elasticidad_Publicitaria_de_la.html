@@ -1,0 +1,2869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="charter">
+  <title>Simulador AED y Teorema de Dorfman–Steiner — Sección 10.7 (Farris et al.)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Charter style tokens */
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+
+      --on-surface: #1c1f26;
+      --on-surface-variant: #4f5360;
+
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+
+      --primary: #14213d;
+      --on-primary: #f7f4ec;
+      --primary-container: #e3e6ee;
+      --on-primary-container: #14213d;
+      --secondary: #2d5a4a;
+      --tertiary: #8a6a35;
+      --error: #9b2c2c;
+      --on-error: #f7f4ec;
+
+      --data-1: #14213d;
+      --data-2: #8a6a35;
+      --data-3: #2d5a4a;
+      --data-4: #5b7aa0;
+      --data-context: #c2bba9;
+
+      --font-headline: 'Libre Caslon Text', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-label: 'Inter', system-ui, -apple-system, sans-serif;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+
+      --brass-rule: 2px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+
+      /* 3. Shared design foundation tokens */
+      --positive: var(--secondary);
+      --warning: var(--tertiary);
+      --focus: var(--primary);
+
+      --band-brass-text: color-mix(in srgb, var(--outline) 75%, var(--on-primary));
+      --band-lede-text: color-mix(in srgb, var(--on-primary) 80%, var(--primary));
+      --plateau-fill: color-mix(in srgb, var(--secondary) 11%, transparent);
+      --plateau-stroke: color-mix(in srgb, var(--secondary) 55%, transparent);
+      --sub-zone-fill: color-mix(in srgb, var(--tertiary) 7%, transparent);
+      --over-zone-fill: color-mix(in srgb, var(--error) 7%, transparent);
+      --error-wash: color-mix(in srgb, var(--error) 9%, var(--surface-container-low));
+      --positive-wash: color-mix(in srgb, var(--secondary) 10%, var(--surface-container-low));
+      --warning-wash: color-mix(in srgb, var(--tertiary) 10%, var(--surface-container-low));
+      --canvas-bg: var(--surface-container-low);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Navy Title Band (Charter defining treatment #1 & #2) */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-xl) var(--space-lg) var(--space-lg);
+      border-bottom: 3px solid var(--outline);
+    }
+    .title-band-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--band-brass-text);
+      margin: 0 0 var(--space-xs);
+    }
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--display-size);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--on-primary);
+      margin: 0 0 var(--space-sm);
+    }
+    .title-band .lede {
+      color: var(--band-lede-text);
+      max-width: 72ch;
+      margin: 0;
+      font-size: var(--body-size);
+    }
+    .title-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid color-mix(in srgb, var(--outline) 40%, transparent);
+    }
+    .formula-pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      font-size: var(--label-size);
+      color: var(--band-brass-text);
+      letter-spacing: 0.03em;
+    }
+    .formula-pill-strip strong {
+      color: var(--on-primary);
+      font-weight: 500;
+    }
+
+    /* Preset & Global Action Bar */
+    .preset-bar {
+      background: var(--surface-container);
+      border-bottom: var(--hairline);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .preset-bar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .preset-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1 1 640px;
+    }
+    .field-label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .preset-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .preset-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .preset-btn:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .preset-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .preset-btn .preset-sub {
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      font-weight: 400;
+    }
+    .preset-btn.is-active .preset-sub {
+      color: var(--band-brass-text);
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-sm);
+    }
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+    }
+
+    select, input[type="number"] {
+      min-height: 44px;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-variant-numeric: tabular-nums;
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    select:focus, input[type="number"]:focus {
+      border-color: var(--primary);
+      outline: 2px solid var(--focus);
+      outline-offset: 1px;
+    }
+    input[type="number"].is-invalid {
+      border-color: var(--error);
+      background: var(--error-wash);
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary) 86%, var(--on-surface));
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+    }
+
+    /* Main Container */
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Scenario Context Note */
+    .scenario-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--outline);
+      border-bottom: var(--hairline);
+    }
+    .scenario-banner-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .scenario-banner-text strong {
+      color: var(--on-surface);
+    }
+    .stamp-tag {
+      display: inline-block;
+      padding: 2px var(--space-sm);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      background: transparent;
+      white-space: nowrap;
+    }
+    .stamp-tag.is-positive {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+    .stamp-tag.is-error {
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    /* Headline KPI Figure Row (Charter defining treatment #3 & #4) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: clamp(1.625rem, 1.3rem + 0.9vw, 2.125rem);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--on-surface);
+    }
+    .figure-delta {
+      font-size: 0.8125rem;
+      color: var(--tertiary);
+      font-weight: 600;
+      margin-top: var(--space-xs);
+      font-variant-numeric: tabular-nums;
+    }
+    .figure-delta.is-positive { color: var(--secondary); }
+    .figure-delta.is-error { color: var(--error); }
+    .figure-sub {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Asymmetric Two-Column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .panel-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .section-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    /* Section Head (Charter defining treatment #5) */
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .section-card .section-head {
+      border-top: none;
+      padding-top: 0;
+    }
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-head .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tertiary);
+    }
+
+    .section-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md);
+    }
+
+    /* Formula display box */
+    .math-box {
+      background: var(--background);
+      border: var(--hairline);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      margin-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+    }
+    .math-expr {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 0.82em;
+      line-height: 1.15;
+    }
+    .frac-num {
+      border-bottom: 1px solid var(--on-surface);
+      padding: 0 4px 2px;
+    }
+    .frac-den {
+      padding: 2px 4px 0;
+    }
+    .math-result-badge {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    /* Two-period input grid */
+    .period-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm) var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .input-block {
+      display: flex;
+      flex-direction: column;
+    }
+    .input-block label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      margin-bottom: 4px;
+    }
+    .input-with-unit {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .unit-prefix {
+      position: absolute;
+      left: 10px;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .input-with-unit input {
+      width: 100%;
+      padding-left: 34px;
+      text-align: right;
+    }
+
+    .aed-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+      margin-bottom: var(--space-md);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .aed-stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+    .aed-stat-val {
+      font-weight: 600;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    /* Inline status / error message */
+    .inline-msg {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.8125rem;
+      margin-bottom: var(--space-md);
+      display: none;
+    }
+    .inline-msg.is-visible { display: block; }
+    .inline-msg.is-error {
+      background: var(--error-wash);
+      border-left: 3px solid var(--error);
+      color: var(--error);
+    }
+    .inline-msg.is-warning {
+      background: var(--warning-wash);
+      border-left: 3px solid var(--tertiary);
+      color: var(--tertiary);
+    }
+    .inline-msg.is-positive {
+      background: var(--positive-wash);
+      border-left: 3px solid var(--secondary);
+      color: var(--secondary);
+    }
+
+    /* Slider + Number pairs */
+    .slider-group {
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+    .slider-group:last-of-type {
+      border-bottom: none;
+      margin-bottom: var(--space-sm);
+    }
+    .slider-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .slider-header label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+    .slider-num-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .slider-num-wrap span {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .slider-num-wrap input[type="number"] {
+      width: 124px;
+      min-height: 36px;
+      text-align: right;
+      padding: 4px 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: var(--space-xs) 0;
+    }
+    .slider-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Intermediate metrics list */
+    .derived-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      margin-top: var(--space-sm);
+    }
+    .derived-item-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+    }
+    .derived-item-val {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    /* Canvas Chart Section */
+    .chart-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .chart-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .toggle-check {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .toggle-check input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 410px;
+      height: 430px;
+      background: var(--canvas-bg);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    canvas#flatMaxCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .canvas-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 14px;
+      height: 3px;
+      display: inline-block;
+    }
+    .swatch-profit { background: var(--data-1); }
+    .swatch-marginal { background: var(--data-2); }
+    .swatch-opt { background: var(--data-3); height: 10px; width: 10px; border-radius: 50%; }
+    .swatch-plateau { background: var(--plateau-fill); border: 1px solid var(--plateau-stroke); height: 10px; width: 14px; }
+
+    /* Diagnostic Readout Panel under Canvas */
+    .diagnostic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+    }
+    .diag-box {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: 2px solid var(--outline);
+    }
+    .diag-box.is-optimal { border-left-color: var(--secondary); }
+    .diag-box.is-over { border-left-color: var(--error); }
+    .diag-title {
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      margin-bottom: 4px;
+    }
+    .diag-val {
+      font-family: var(--font-headline);
+      font-size: 1.15rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .diag-note {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      margin-top: 4px;
+    }
+
+    /* Marginal Audit Table Section */
+    .audit-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .marginal-proof-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .proof-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .proof-card-title {
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .proof-card-val {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0;
+      color: var(--primary);
+    }
+    .proof-card-sub {
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.audit-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: var(--space-sm) var(--space-sm);
+      text-align: right;
+      border-bottom: var(--brass-rule);
+      white-space: nowrap;
+    }
+    table.audit-table thead th:first-child {
+      text-align: left;
+    }
+    table.audit-table tbody td {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline);
+      text-align: right;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+    table.audit-table tbody td:first-child {
+      text-align: left;
+      font-weight: 500;
+    }
+    table.audit-table tbody tr:hover {
+      background: var(--surface-container);
+    }
+    table.audit-table tbody tr.row-optimal {
+      background: var(--positive-wash);
+      border-top: var(--brass-rule);
+      border-bottom: var(--brass-rule);
+      font-weight: 600;
+    }
+    table.audit-table tbody tr.row-current {
+      background: var(--primary-container);
+      font-weight: 600;
+    }
+    .badge-inline {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-opt {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+    .badge-curr {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .cell-positive { color: var(--secondary); font-weight: 600; }
+    .cell-error { color: var(--error); font-weight: 600; }
+    .cell-warning { color: var(--tertiary); font-weight: 600; }
+
+    /* Methodology & Sources Footer */
+    .sources-footer {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-md);
+      margin-top: var(--space-sm);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .sources-footer h3 {
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+    .sources-footer p {
+      margin: 0 0 var(--space-xs);
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .title-band {
+        padding: var(--space-lg) var(--space-md);
+      }
+      .preset-bar {
+        padding: var(--space-md);
+      }
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .period-grid {
+        grid-template-columns: 1fr;
+      }
+      .aed-breakdown {
+        grid-template-columns: 1fr;
+      }
+      .derived-list {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrapper {
+        height: 340px;
+        min-height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="title-band">
+    <div class="title-band-inner">
+      <p class="kicker">Métricas de Marketing · Sección 10.7 (Farris, Bendle, Pfeifer &amp; Reibstein)</p>
+      <h1>Simulador de Elasticidad Publicitaria (AED) y Teorema de Dorfman–Steiner</h1>
+      <p class="lede">Modelado econométrico log–log de sensibilidad de ventas ante pauta publicitaria, optimización en tiempo real del presupuesto de marketing y verificación del Principio del Máximo Plano (Tull et al.).</p>
+      <div class="title-meta-row">
+        <div class="formula-pill-strip">
+          <span><strong>AED (I):</strong> ln(D₂/D₁) / ln(A₂/A₁)</span>
+          <span><strong>Dorfman–Steiner:</strong> A*/S* = [(P − VC)/P] · AED</span>
+          <span><strong>Óptimo Marginal:</strong> dCM/dA = 1.00</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="preset-bar" aria-label="Escenarios y configuración global">
+    <div class="preset-bar-inner">
+      <div class="preset-group">
+        <span class="field-label">Escenarios de referencia (presets interactivos)</span>
+        <div class="preset-buttons" id="preset-buttons">
+          <button type="button" class="preset-btn is-active" data-preset="mcs" onclick="loadPreset('mcs')">
+            <span>1. MCS Associates (Tabla 10.5)</span>
+            <span class="preset-sub">Canónico Farris · Sub-inversión (−41%)</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="fancesa" onclick="loadPreset('fancesa')">
+            <span>2. FANCESA — Cemento B2B</span>
+            <span class="preset-sub">Santa Cruz · Sobre-inversión en pauta</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="cbn" onclick="loadPreset('cbn')">
+            <span>3. CBN / Paceña — Bebidas</span>
+            <span class="preset-sub">Consumo masivo · Sub-inversión moderada</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="pharma" onclick="loadPreset('pharma')">
+            <span>4. Farmacéutica OTC / Cosméticos</span>
+            <span class="preset-sub">Alto margen (75%) · Sobre-inversión</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="control-stack">
+          <label class="field-label" for="currency-select">Moneda</label>
+          <select id="currency-select" onchange="changeCurrency(this.value)">
+            <option value="USD">USD ($)</option>
+            <option value="BOB">BOB (Bs)</option>
+          </select>
+        </div>
+        <button type="button" class="btn-secondary" id="reset-btn" onclick="resetCurrentPreset(this)">Restablecer escenario</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="page-grid">
+    <!-- Context banner -->
+    <div class="scenario-banner" id="scenario-banner">
+      <div class="scenario-banner-text" id="scenario-context-text">
+        <strong>MCS Associates (Caso Canónico, Tabla 10.5):</strong> Venta online de cartuchos de tinta reciclados. Margen de contribución 25% y AED = 0.204.
+      </div>
+      <span class="stamp-tag" id="diagnosis-stamp">Sub-inversión publicitaria</span>
+    </div>
+
+    <!-- Headline KPI Cards (Lead with the Answer) -->
+    <section class="kpi-grid" aria-label="Resultados clave de optimización">
+      <article class="figure-card">
+        <div class="figure-label">Ratio Óptimo Pauta / Ventas (A*/S*)</div>
+        <div class="figure-value" id="kpi-ratio-opt">5.10%</div>
+        <div class="figure-delta" id="kpi-ratio-delta">Actual: 3.33% (−1.77 pp)</div>
+        <div class="figure-sub" id="kpi-ratio-formula">CM% (25.0%) × AED (0.204)</div>
+      </article>
+
+      <article class="figure-card">
+        <div class="figure-label">Presupuesto Óptimo de Pauta (A*)</div>
+        <div class="figure-value" id="kpi-a-opt">$17,055</div>
+        <div class="figure-delta" id="kpi-a-delta">+$7,055 (+70.6%) vs pauta actual</div>
+        <div class="figure-sub" id="kpi-a-curr">Pauta actual: $10,000</div>
+      </article>
+
+      <article class="figure-card">
+        <div class="figure-label">Ventas Óptimas Esperadas (S*)</div>
+        <div class="figure-value" id="kpi-s-opt">$334,507</div>
+        <div class="figure-delta is-positive" id="kpi-s-delta">+$34,507 (+11.5%) vs actual</div>
+        <div class="figure-sub" id="kpi-s-curr">Ventas estimadas actuales: $300,000</div>
+      </article>
+
+      <article class="figure-card">
+        <div class="figure-label">Beneficio Operativo Neto Máximo (Π*)</div>
+        <div class="figure-value" id="kpi-pi-opt">$66,572</div>
+        <div class="figure-delta is-positive" id="kpi-pi-delta">+$1,572 (+2.42%) ganancia potencial</div>
+        <div class="figure-sub" id="kpi-pi-curr">Beneficio operativo actual: $65,000</div>
+      </article>
+    </section>
+
+    <!-- Main Asymmetric Workspace -->
+    <div class="workspace-grid">
+      <!-- Left Column: Empirical AED Calculator + Dorfman-Steiner Optimizer -->
+      <div class="panel-column">
+        <!-- Module 1: Empirical AED Calculator -->
+        <section class="section-card" aria-labelledby="h-aed-calc">
+          <div class="section-head">
+            <h2 id="h-aed-calc">1. Estimación Empírica de AED</h2>
+            <span class="section-kicker">Modelo Log–Log</span>
+          </div>
+          <p class="section-desc">Estima la elasticidad constante a partir de dos períodos comparables de prueba (<em>A₁, D₁</em> y <em>A₂, D₂</em>).</p>
+
+          <div class="math-box" aria-label="Fórmula de elasticidad publicitaria">
+            <div class="math-expr">
+              <span>AED (I) =</span>
+              <span class="frac">
+                <span class="frac-num">ln(D₂ / D₁)</span>
+                <span class="frac-den">ln(A₂ / A₁)</span>
+              </span>
+            </div>
+            <div class="math-result-badge" id="aed-calc-result">0.2039</div>
+          </div>
+
+          <div class="period-grid">
+            <div class="input-block">
+              <label for="inp-a1">Pauta Período 1 (A₁)</label>
+              <div class="input-with-unit">
+                <span class="unit-prefix curr-symbol">$</span>
+                <input type="number" id="inp-a1" min="1" step="any" value="10000" oninput="computeEmpiricalAED()">
+              </div>
+            </div>
+            <div class="input-block">
+              <label for="inp-d1">Ventas Período 1 (D₁)</label>
+              <div class="input-with-unit">
+                <span class="unit-prefix curr-symbol">$</span>
+                <input type="number" id="inp-d1" min="1" step="any" value="300000" oninput="computeEmpiricalAED()">
+              </div>
+            </div>
+            <div class="input-block">
+              <label for="inp-a2">Pauta Período 2 (A₂)</label>
+              <div class="input-with-unit">
+                <span class="unit-prefix curr-symbol">$</span>
+                <input type="number" id="inp-a2" min="1" step="any" value="10500" oninput="computeEmpiricalAED()">
+              </div>
+            </div>
+            <div class="input-block">
+              <label for="inp-d2">Ventas Período 2 (D₂)</label>
+              <div class="input-with-unit">
+                <span class="unit-prefix curr-symbol">$</span>
+                <input type="number" id="inp-d2" min="1" step="any" value="303000" oninput="computeEmpiricalAED()">
+              </div>
+            </div>
+          </div>
+
+          <div class="aed-breakdown">
+            <div>
+              <div class="aed-stat-label">ln(D₂ / D₁)</div>
+              <div class="aed-stat-val" id="aed-ln-d">+0.00995</div>
+            </div>
+            <div>
+              <div class="aed-stat-label">ln(A₂ / A₁)</div>
+              <div class="aed-stat-val" id="aed-ln-a">+0.04879</div>
+            </div>
+            <div>
+              <div class="aed-stat-label">Interpretación</div>
+              <div class="aed-stat-val" id="aed-interp">Inelástica (+)</div>
+            </div>
+          </div>
+
+          <div class="inline-msg" id="aed-msg" role="status"></div>
+
+          <button type="button" class="btn-primary" id="btn-apply-aed" style="width: 100%;" onclick="applyEmpiricalToOptimizer()">
+            Aplicar AED y Período 1 (A₁, D₁) al Optimizador
+          </button>
+        </section>
+
+        <!-- Module 2: Dorfman-Steiner Real-Time Optimizer -->
+        <section class="section-card" aria-labelledby="h-ds-opt">
+          <div class="section-head">
+            <h2 id="h-ds-opt">2. Optimizador Dorfman–Steiner</h2>
+            <span class="section-kicker">Tiempo Real</span>
+          </div>
+
+          <div class="inline-msg" id="opt-warning" role="alert"></div>
+
+          <!-- Price P -->
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="num-price">Precio Unitario (P)</label>
+              <div class="slider-num-wrap">
+                <span class="curr-symbol">$</span>
+                <input type="number" id="num-price" min="0.5" step="0.5" value="10" oninput="syncFromNumberPrice(this.value)">
+              </div>
+            </div>
+            <input type="range" id="slider-price" min="2" max="50" step="0.5" value="10" oninput="syncFromSliderPrice(this.value)" aria-label="Control deslizante de Precio Unitario">
+            <div class="slider-bounds"><span id="bound-p-min">$2</span><span id="bound-p-max">$50</span></div>
+          </div>
+
+          <!-- Variable Cost VC -->
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="num-vc">Costo Variable Unitario (VC)</label>
+              <div class="slider-num-wrap">
+                <span class="curr-symbol">$</span>
+                <input type="number" id="num-vc" min="0" step="0.25" value="7.5" oninput="syncFromNumberVC(this.value)">
+              </div>
+            </div>
+            <input type="range" id="slider-vc" min="0" max="45" step="0.25" value="7.5" oninput="syncFromSliderVC(this.value)" aria-label="Control deslizante de Costo Variable Unitario">
+            <div class="slider-bounds"><span id="bound-vc-min">$0</span><span id="bound-vc-max">$45</span></div>
+          </div>
+
+          <!-- AED -->
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="num-aed">Elasticidad Publicitaria (AED)</label>
+              <div class="slider-num-wrap">
+                <span>I =</span>
+                <input type="number" id="num-aed" min="0.01" max="0.85" step="0.001" value="0.2039" oninput="syncFromNumberAED(this.value)">
+              </div>
+            </div>
+            <input type="range" id="slider-aed" min="0.01" max="0.85" step="0.001" value="0.2039" oninput="syncFromSliderAED(this.value)" aria-label="Control deslizante de Elasticidad Publicitaria">
+            <div class="slider-bounds"><span>0.010 (rígida)</span><span>0.850 (muy sensible)</span></div>
+          </div>
+
+          <!-- Current Ad Spend A -->
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="num-ad">Inversión Publicitaria Actual (A)</label>
+              <div class="slider-num-wrap">
+                <span class="curr-symbol">$</span>
+                <input type="number" id="num-ad" min="100" step="100" value="10000" oninput="syncFromNumberAd(this.value)">
+              </div>
+            </div>
+            <input type="range" id="slider-ad" min="2000" max="45000" step="100" value="10000" oninput="syncFromSliderAd(this.value)" aria-label="Control deslizante de Inversión Publicitaria Actual">
+            <div class="slider-bounds"><span id="bound-a-min">$2,000</span><span id="bound-a-max">$45,000</span></div>
+          </div>
+
+          <!-- Quick snap buttons & derived metrics -->
+          <div style="display: flex; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <button type="button" class="btn-secondary" style="flex: 1; font-size: 0.8125rem;" onclick="snapAdToOptimal()">Fijar A = A* (Óptimo)</button>
+            <button type="button" class="btn-secondary" style="flex: 1; font-size: 0.8125rem;" onclick="snapAdToBaseline()">Fijar A = A₀ (Base)</button>
+          </div>
+
+          <div class="derived-list">
+            <div>
+              <div class="derived-item-label">Margen de Contribución</div>
+              <div class="derived-item-val" id="der-cm-pct">25.00%</div>
+            </div>
+            <div>
+              <div class="derived-item-label">Contribución Unitaria (P−VC)</div>
+              <div class="derived-item-val" id="der-cm-unit">$2.50</div>
+            </div>
+            <div>
+              <div class="derived-item-label">ROAS Actual (S / A)</div>
+              <div class="derived-item-val" id="der-roas">30.00x</div>
+            </div>
+            <div>
+              <div class="derived-item-label">Ancla Demanda (A₀ → S₀)</div>
+              <div class="derived-item-val" id="der-anchor" style="font-size: 0.88rem;">$10k → $300k</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Flat-Maximum Principle Canvas + Scenario Diagnostics -->
+      <div class="panel-column">
+        <section class="section-card" aria-labelledby="h-canvas">
+          <div class="section-head">
+            <h2 id="h-canvas">3. Curva de Beneficio y Principio del Máximo Plano (Tull et al.)</h2>
+            <span class="section-kicker">Visualización Interactiva</span>
+          </div>
+          <p class="section-desc">
+            Observa la meseta de beneficio alrededor de <strong>A*</strong>. Arrastra o haz clic directamente sobre el gráfico para explorar escenarios de sub-inversión (izquierda) y sobre-inversión (derecha).
+          </p>
+
+          <div class="chart-toolbar">
+            <div class="chart-toggles">
+              <label class="toggle-check">
+                <input type="checkbox" id="chk-plateau" checked onchange="renderChart()">
+                <span>Resaltar meseta de beneficio (±2% de Π*)</span>
+              </label>
+              <label class="toggle-check">
+                <input type="checkbox" id="chk-marginal" checked onchange="renderChart()">
+                <span>Superponer Retorno Marginal dCM/dA</span>
+              </label>
+            </div>
+            <span class="stamp-tag" id="plateau-width-badge">Meseta ±2%: $10,590 – $25,840</span>
+          </div>
+
+          <div class="canvas-wrapper" id="canvas-wrapper">
+            <canvas id="flatMaxCanvas" aria-label="Gráfico interactivo del Principio del Máximo Plano mostrando el beneficio operativo neto frente a la inversión publicitaria"></canvas>
+          </div>
+
+          <div class="canvas-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-profit"></span> Beneficio Operativo Neto Π(A)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-marginal"></span> Ingreso Marginal por $1 de pauta (eje der.)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-opt"></span> Óptimo Dorfman–Steiner (A*, Π*)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-plateau"></span> Meseta plana (≥ 98% de Π*)</span>
+          </div>
+
+          <div class="diagnostic-grid">
+            <div class="diag-box" id="diag-position-box">
+              <div class="diag-title">Diagnóstico de Asignación Actual</div>
+              <div class="diag-val" id="diag-status-title">Sub-inversión (−41.4% vs A*)</div>
+              <div class="diag-note" id="diag-status-note">El gasto actual deja margen sin capturar: cada dólar adicional genera $1.53 en contribución bruta.</div>
+            </div>
+            <div class="diag-box is-optimal">
+              <div class="diag-title">Efecto Máximo Plano (Tull et al.)</div>
+              <div class="diag-val" id="diag-flat-val">−2.36% de Π*</div>
+              <div class="diag-note" id="diag-flat-note">Ajustar la pauta en +70.6% hacia el óptimo apenas eleva el beneficio neto en +2.42%, evidenciando la meseta plana.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Full-Width Section: Marginal Audit Table & Financial Evaluation -->
+    <section class="section-card" aria-labelledby="h-audit">
+      <div class="section-head">
+        <h2 id="h-audit">4. Tabla de Auditoría Marginal y Evaluación Financiera</h2>
+        <span class="section-kicker">Comprobación dCM / dA = 1.00</span>
+      </div>
+
+      <div class="audit-header-bar">
+        <p class="section-desc" style="margin: 0; max-width: 72ch;">
+          Verificación numérica de la condición de primer orden de Dorfman–Steiner: en el presupuesto óptimo <strong>A*</strong>, el último dólar (o unidad monetaria) invertido en pauta genera exactamente <strong>1.00</strong> en margen de contribución incremental.
+        </p>
+        <button type="button" class="btn-secondary" onclick="exportAuditCSV()">Exportar Auditoría CSV</button>
+      </div>
+
+      <div class="marginal-proof-strip">
+        <div class="proof-card">
+          <div class="proof-card-title">Margen Incremental en A* (+1 unidad pauta)</div>
+          <div class="proof-card-val" id="proof-opt-marginal">$1.0000</div>
+          <div class="proof-card-sub" id="proof-opt-sub">dCM/dA = CM% × AED × (S*/A*) = 1.0000 · Beneficio marginal: $0.00</div>
+        </div>
+        <div class="proof-card">
+          <div class="proof-card-title">Margen Incremental en A Actual (+1 unidad pauta)</div>
+          <div class="proof-card-val" id="proof-curr-marginal">$1.5296</div>
+          <div class="proof-card-sub" id="proof-curr-sub">Cada $1 extra en pauta aporta +$1.53 en contribución (+$0.53 netos)</div>
+        </div>
+        <div class="proof-card">
+          <div class="proof-card-title">Prueba Discreta en A* (ΔA = +100)</div>
+          <div class="proof-card-val" id="proof-discrete-val">+$99.77 CM vs +$100 Pauta</div>
+          <div class="proof-card-sub" id="proof-discrete-sub">Variación neta de beneficio ≈ −$0.23 (pendiente nula en la cima)</div>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Escenario de Pauta</th>
+              <th>Inversión (A)</th>
+              <th>Ratio A / S</th>
+              <th>Ventas S(A)</th>
+              <th>Contribución Bruta</th>
+              <th>Beneficio Neto (Π)</th>
+              <th>Brecha vs Π*</th>
+              <th>dCM / dA (Último $1)</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <div>
+        <h3>Fundamento Teórico y Referencias</h3>
+        <p><strong>Farris, P. W., Bendle, N. T., Pfeifer, P. E., &amp; Reibstein, D. J.</strong> — <em>Marketing Metrics: The Manager's Guide to Measuring Marketing Performance</em> (4.ª ed., Sección 10.7: Advertising Elasticity of Demand y Tabla 10.5 MCS Associates).</p>
+        <p><strong>Dorfman, R., &amp; Steiner, P. O. (1954).</strong> — <em>Optimal Advertising and Optimal Quality</em>, American Economic Review, 44, 826–836.</p>
+      </div>
+      <div>
+        <h3>Principio del Máximo Plano y Contexto Sectorial</h3>
+        <p><strong>Tull, D. S., Wood, V. R., Duhan, D., Gillpatrick, T., Robertson, K. R., &amp; Helgeson, J. G. (1986).</strong> — <em>'Leveraged' Decision Making in Advertising: The Flat Maximum Principle and Its Implications</em>, Journal of Marketing Research, 23(1), 25–32.</p>
+        <p>Los escenarios de FANCESA (Santa Cruz), CBN / Paceña y Farmacéutica OTC utilizan estructuras de margen y elasticidades calibradas con fines de modelado académico.</p>
+      </div>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================
+       Presets & Global Application State
+       ========================================================= */
+    const PRESETS = {
+      mcs: {
+        id: `mcs`,
+        name: `MCS Associates (Caso Canónico, Tabla 10.5)`,
+        description: `Venta online de cartuchos de tinta reciclados. Caso de referencia de Farris et al. (§10.7): muestra sub-inversión inicial (3.33% vs 5.10% óptimo) y el efecto del Máximo Plano.`,
+        currency: `USD`,
+        a1: 10000,
+        d1: 300000,
+        a2: 10500,
+        d2: 303000,
+        price: 10.0,
+        vc: 7.5,
+        aed: 0.2039405,
+        adCurrent: 10000,
+        refA: 10000,
+        refS: 300000,
+        pMin: 2, pMax: 40, pStep: 0.5,
+        vcStep: 0.25,
+        aMin: 2000, aMax: 45000, aStep: 100
+      },
+      fancesa: {
+        id: `fancesa`,
+        name: `FANCESA — Cemento B2B (Santa Cruz, Bolivia)`,
+        description: `Industria cementera B2B en Santa Cruz. Demanda poco sensible a pauta masiva (AED ≈ 0.087) y margen industrial del 38%. Escenario inicial de sobre-inversión publicitaria.`,
+        currency: `BOB`,
+        a1: 180000,
+        d1: 12500000,
+        a2: 225000,
+        d2: 12745000,
+        price: 52.0,
+        vc: 32.24,
+        aed: 0.087003,
+        adCurrent: 620000,
+        refA: 180000,
+        refS: 12500000,
+        pMin: 25, pMax: 95, pStep: 0.5,
+        vcStep: 0.5,
+        aMin: 50000, aMax: 1200000, aStep: 5000
+      },
+      cbn: {
+        id: `cbn`,
+        name: `CBN / Paceña — Cerveza y Bebidas (Consumo Masivo)`,
+        description: `Consumo masivo con fuerte construcción de marca y margen de contribución del 52%. Elasticidad publicitaria moderada (AED ≈ 0.165) y sub-inversión táctica actual.`,
+        currency: `BOB`,
+        a1: 1200000,
+        d1: 24000000,
+        a2: 1440000,
+        d2: 24732000,
+        price: 115.0,
+        vc: 55.20,
+        aed: 0.164785,
+        adCurrent: 1500000,
+        refA: 1200000,
+        refS: 24000000,
+        pMin: 50, pMax: 220, pStep: 1,
+        vcStep: 1,
+        aMin: 300000, aMax: 5500000, aStep: 25000
+      },
+      pharma: {
+        id: `pharma`,
+        name: `Farmacéutica OTC / Dermocosmética (Alto Margen)`,
+        description: `Categoría de alto margen bruto (75%) y alta respuesta publicitaria (AED ≈ 0.280), lo que eleva el ratio óptimo A*/S* a 21.0%. Escenario de sobre-inversión promocional.`,
+        currency: `USD`,
+        a1: 40000,
+        d1: 450000,
+        a2: 50000,
+        d2: 479000,
+        price: 40.0,
+        vc: 10.0,
+        aed: 0.279859,
+        adCurrent: 165000,
+        refA: 40000,
+        refS: 450000,
+        pMin: 15, pMax: 100, pStep: 0.5,
+        vcStep: 0.5,
+        aMin: 10000, aMax: 260000, aStep: 1000
+      }
+    };
+
+    const appState = {
+      presetId: `mcs`,
+      currency: `USD`,
+      a1: 10000,
+      d1: 300000,
+      a2: 10500,
+      d2: 303000,
+      price: 10.0,
+      vc: 7.5,
+      aed: 0.2039405,
+      adCurrent: 10000,
+      refA: 10000,
+      refS: 300000,
+      showPlateau: true,
+      showMarginal: true
+    };
+
+    let chartGeom = null;
+    let isDraggingCanvas = false;
+    let hoverCanvasX = null;
+
+    /* =========================================================
+       Formatting & Color Token Helpers
+       ========================================================= */
+    function getSym() {
+      return appState.currency === `BOB` ? `Bs ` : `$`;
+    }
+
+    function getPlainSym() {
+      return appState.currency === `BOB` ? `Bs` : `$`;
+    }
+
+    function fmtMoney(val, decimals) {
+      const dec = typeof decimals === `number` ? decimals : 0;
+      const abs = Math.abs(val);
+      const formatted = abs.toLocaleString(`en-US`, {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+      const sign = val < 0 ? `−` : ``;
+      return `${sign}${getSym()}${formatted}`;
+    }
+
+    function fmtSignedMoney(val, decimals) {
+      const dec = typeof decimals === `number` ? decimals : 0;
+      const abs = Math.abs(val);
+      const formatted = abs.toLocaleString(`en-US`, {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+      const sign = val > 0 ? `+` : (val < 0 ? `−` : ``);
+      return `${sign}${getSym()}${formatted}`;
+    }
+
+    function fmtCompactMoney(val) {
+      const abs = Math.abs(val);
+      const sign = val < 0 ? `−` : ``;
+      if (abs >= 1000000) {
+        return `${sign}${getSym()}${(abs / 1000000).toFixed(2)}M`;
+      }
+      if (abs >= 10000) {
+        return `${sign}${getSym()}${Math.round(abs / 1000)}k`;
+      }
+      if (abs >= 1000) {
+        return `${sign}${getSym()}${(abs / 1000).toFixed(1)}k`;
+      }
+      return `${sign}${getSym()}${Math.round(abs)}`;
+    }
+
+    function fmtPct(ratio, dec) {
+      const d = typeof dec === `number` ? dec : 2;
+      return `${(ratio * 100).toFixed(d)}%`;
+    }
+
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    /* =========================================================
+       Econometric & Dorfman-Steiner Model
+       ========================================================= */
+    function computeModel() {
+      const P = Number(appState.price);
+      const VC = Number(appState.vc);
+      const I = Number(appState.aed);
+      const A = Math.max(1, Number(appState.adCurrent));
+      const A0 = Math.max(1, Number(appState.refA));
+      const S0 = Math.max(1, Number(appState.refS));
+
+      const unitCM = P - VC;
+      const cmPct = P > 0 ? unitCM / P : 0;
+      const validMargin = cmPct > 0 && I > 0 && I < 1;
+
+      function salesAt(ad) {
+        if (ad <= 0) return 0;
+        return S0 * Math.pow(ad / A0, I);
+      }
+
+      function cmAt(ad) {
+        return cmPct * salesAt(ad);
+      }
+
+      function profitAt(ad) {
+        return cmAt(ad) - ad;
+      }
+
+      function marginalCMAt(ad) {
+        if (ad <= 0) return 0;
+        return cmPct * I * (salesAt(ad) / ad);
+      }
+
+      let optRatio = 0;
+      let aOpt = 0;
+      let sOpt = 0;
+      let piOpt = 0;
+
+      if (validMargin) {
+        optRatio = cmPct * I;
+        const m0 = cmPct * I * (S0 / A0);
+        aOpt = A0 * Math.pow(m0, 1 / (1 - I));
+        sOpt = salesAt(aOpt);
+        piOpt = profitAt(aOpt);
+      }
+
+      const sCurr = salesAt(A);
+      const cmCurr = cmAt(A);
+      const piCurr = profitAt(A);
+      const currRatio = sCurr > 0 ? A / sCurr : 0;
+      const margCurr = marginalCMAt(A);
+      const margOpt = validMargin ? marginalCMAt(aOpt) : 0;
+
+      // Find Flat-Maximum plateau bounds (where profit >= 98% of piOpt)
+      let plateauLow = aOpt;
+      let plateauHigh = aOpt;
+      if (validMargin && piOpt > 0) {
+        const targetPi = 0.98 * piOpt;
+        // Left bound on [0.01 * aOpt, aOpt]
+        let lo = 0.01 * aOpt;
+        let hi = aOpt;
+        if (profitAt(lo) < targetPi) {
+          for (let step = 0; step < 48; step++) {
+            const mid = 0.5 * (lo + hi);
+            if (profitAt(mid) >= targetPi) hi = mid;
+            else lo = mid;
+          }
+          plateauLow = 0.5 * (lo + hi);
+        } else {
+          plateauLow = lo;
+        }
+        // Right bound on [aOpt, 6 * aOpt]
+        lo = aOpt;
+        hi = 6 * aOpt;
+        while (profitAt(hi) >= targetPi && hi < 50 * aOpt) {
+          hi *= 2;
+        }
+        for (let step = 0; step < 48; step++) {
+          const mid = 0.5 * (lo + hi);
+          if (profitAt(mid) >= targetPi) lo = mid;
+          else hi = mid;
+        }
+        plateauHigh = 0.5 * (lo + hi);
+      }
+
+      return {
+        P, VC, I, A, A0, S0,
+        unitCM, cmPct, validMargin,
+        optRatio, aOpt, sOpt, piOpt,
+        sCurr, cmCurr, piCurr, currRatio,
+        margCurr, margOpt,
+        plateauLow, plateauHigh,
+        salesAt, cmAt, profitAt, marginalCMAt
+      };
+    }
+
+    /* =========================================================
+       Empirical AED Calculator (Log-Log)
+       ========================================================= */
+    function computeEmpiricalAED() {
+      const inpA1 = document.getElementById(`inp-a1`);
+      const inpD1 = document.getElementById(`inp-d1`);
+      const inpA2 = document.getElementById(`inp-a2`);
+      const inpD2 = document.getElementById(`inp-d2`);
+      const resEl = document.getElementById(`aed-calc-result`);
+      const lnDEl = document.getElementById(`aed-ln-d`);
+      const lnAEl = document.getElementById(`aed-ln-a`);
+      const interpEl = document.getElementById(`aed-interp`);
+      const msgEl = document.getElementById(`aed-msg`);
+      const applyBtn = document.getElementById(`btn-apply-aed`);
+
+      if (!inpA1 || !inpD1 || !inpA2 || !inpD2 || !resEl) return null;
+
+      const a1 = Number(inpA1.value);
+      const d1 = Number(inpD1.value);
+      const a2 = Number(inpA2.value);
+      const d2 = Number(inpD2.value);
+
+      appState.a1 = a1;
+      appState.d1 = d1;
+      appState.a2 = a2;
+      appState.d2 = d2;
+
+      [inpA1, inpD1, inpA2, inpD2].forEach(function (el) { el.classList.remove(`is-invalid`); });
+      if (msgEl) {
+        msgEl.className = `inline-msg`;
+        msgEl.textContent = ``;
+      }
+
+      if (!(a1 > 0 && d1 > 0 && a2 > 0 && d2 > 0)) {
+        if (a1 <= 0) inpA1.classList.add(`is-invalid`);
+        if (d1 <= 0) inpD1.classList.add(`is-invalid`);
+        if (a2 <= 0) inpA2.classList.add(`is-invalid`);
+        if (d2 <= 0) inpD2.classList.add(`is-invalid`);
+        resEl.textContent = `—`;
+        if (lnDEl) lnDEl.textContent = `—`;
+        if (lnAEl) lnAEl.textContent = `—`;
+        if (interpEl) interpEl.textContent = `Inválido`;
+        if (msgEl) {
+          msgEl.className = `inline-msg is-visible is-error`;
+          msgEl.textContent = `Error de dominio: A₁, D₁, A₂ y D₂ deben ser mayores que cero para calcular logaritmos.`;
+        }
+        if (applyBtn) applyBtn.disabled = true;
+        persistState();
+        return null;
+      }
+
+      if (Math.abs(a2 - a1) < 1e-9) {
+        inpA2.classList.add(`is-invalid`);
+        resEl.textContent = `∞`;
+        if (lnDEl) lnDEl.textContent = Math.log(d2 / d1).toFixed(5);
+        if (lnAEl) lnAEl.textContent = `0.00000`;
+        if (interpEl) interpEl.textContent = `Sin variación A`;
+        if (msgEl) {
+          msgEl.className = `inline-msg is-visible is-error`;
+          msgEl.textContent = `División por cero: A₂ no puede ser igual a A₁ porque ln(A₂/A₁) = 0. Modifica la pauta del período 2.`;
+        }
+        if (applyBtn) applyBtn.disabled = true;
+        persistState();
+        return null;
+      }
+
+      const lnD = Math.log(d2 / d1);
+      const lnA = Math.log(a2 / a1);
+      const aed = lnD / lnA;
+
+      resEl.textContent = aed.toFixed(4);
+      if (lnDEl) lnDEl.textContent = (lnD >= 0 ? `+` : ``) + lnD.toFixed(5);
+      if (lnAEl) lnAEl.textContent = (lnA >= 0 ? `+` : ``) + lnA.toFixed(5);
+
+      if (aed <= 0) {
+        if (interpEl) interpEl.textContent = `Negativa / Nula`;
+        if (msgEl) {
+          msgEl.className = `inline-msg is-visible is-warning`;
+          msgEl.textContent = `AED ≤ 0: las ventas no respondieron positivamente al incremento de pauta; el óptimo teórico de pauta es 0.`;
+        }
+        if (applyBtn) applyBtn.disabled = true;
+      } else if (aed >= 1) {
+        if (interpEl) interpEl.textContent = `Elástica (≥ 1)`;
+        if (msgEl) {
+          msgEl.className = `inline-msg is-visible is-warning`;
+          msgEl.textContent = `AED ≥ 1.0: implica rendimientos crecientes sin límite interior (Farris et al. señalan que en la práctica AED < 1.0). Al aplicar, se acotará a 0.85.`;
+        }
+        if (applyBtn) applyBtn.disabled = false;
+      } else {
+        if (interpEl) interpEl.textContent = `Inelástica (+, < 1)`;
+        if (applyBtn) applyBtn.disabled = false;
+      }
+
+      persistState();
+      return aed;
+    }
+
+    function applyEmpiricalToOptimizer() {
+      const aed = computeEmpiricalAED();
+      const msgEl = document.getElementById(`aed-msg`);
+      if (aed === null || aed <= 0) return;
+
+      const clampedAED = Math.min(0.85, Math.max(0.01, aed));
+      appState.aed = clampedAED;
+      appState.refA = appState.a1;
+      appState.refS = appState.d1;
+      appState.adCurrent = appState.a1;
+
+      updateSliderBoundsFromState();
+      syncAllInputsFromState();
+      updateAllViews();
+
+      if (msgEl) {
+        msgEl.className = `inline-msg is-visible is-positive`;
+        msgEl.textContent = `Parámetros transferidos: AED = ${clampedAED.toFixed(4)} y ancla en (${fmtCompactMoney(appState.a1)}, ${fmtCompactMoney(appState.d1)}).`;
+      }
+      persistState();
+    }
+
+    /* =========================================================
+       Dual-Input Slider / Number Sync (Dedicated Handlers)
+       ========================================================= */
+    function syncFromSliderPrice(val) {
+      const v = Number(val);
+      appState.price = v;
+      const numEl = document.getElementById(`num-price`);
+      if (numEl) numEl.value = v;
+      updateAllViews();
+      persistState();
+    }
+    function syncFromNumberPrice(val) {
+      const v = Number(val);
+      if (!isFinite(v) || v <= 0) return;
+      appState.price = v;
+      const slEl = document.getElementById(`slider-price`);
+      if (slEl) {
+        if (v > Number(slEl.max)) slEl.max = Math.ceil(v * 1.3);
+        if (v < Number(slEl.min)) slEl.min = Math.max(0.5, Math.floor(v * 0.5));
+        slEl.value = v;
+      }
+      updateAllViews();
+      persistState();
+    }
+
+    function syncFromSliderVC(val) {
+      const v = Number(val);
+      appState.vc = v;
+      const numEl = document.getElementById(`num-vc`);
+      if (numEl) numEl.value = v;
+      updateAllViews();
+      persistState();
+    }
+    function syncFromNumberVC(val) {
+      const v = Number(val);
+      if (!isFinite(v) || v < 0) return;
+      appState.vc = v;
+      const slEl = document.getElementById(`slider-vc`);
+      if (slEl) {
+        if (v > Number(slEl.max)) slEl.max = Math.ceil(v * 1.3);
+        slEl.value = v;
+      }
+      updateAllViews();
+      persistState();
+    }
+
+    function syncFromSliderAED(val) {
+      const v = Number(val);
+      appState.aed = v;
+      const numEl = document.getElementById(`num-aed`);
+      if (numEl) numEl.value = v.toFixed(4);
+      updateAllViews();
+      persistState();
+    }
+    function syncFromNumberAED(val) {
+      let v = Number(val);
+      if (!isFinite(v)) return;
+      v = Math.min(0.85, Math.max(0.01, v));
+      appState.aed = v;
+      const slEl = document.getElementById(`slider-aed`);
+      if (slEl) slEl.value = v;
+      updateAllViews();
+      persistState();
+    }
+
+    function syncFromSliderAd(val) {
+      const v = Number(val);
+      appState.adCurrent = v;
+      const numEl = document.getElementById(`num-ad`);
+      if (numEl) numEl.value = Math.round(v);
+      updateAllViews();
+      persistState();
+    }
+    function syncFromNumberAd(val) {
+      const v = Number(val);
+      if (!isFinite(v) || v <= 0) return;
+      appState.adCurrent = v;
+      const slEl = document.getElementById(`slider-ad`);
+      if (slEl) {
+        if (v > Number(slEl.max)) slEl.max = Math.ceil(v * 1.4);
+        if (v < Number(slEl.min)) slEl.min = Math.max(10, Math.floor(v * 0.5));
+        slEl.value = v;
+      }
+      updateAllViews();
+      persistState();
+    }
+
+    function snapAdToOptimal() {
+      const m = computeModel();
+      if (!m.validMargin || m.aOpt <= 0) return;
+      appState.adCurrent = Math.round(m.aOpt);
+      updateSliderBoundsFromState();
+      syncAllInputsFromState();
+      updateAllViews();
+      persistState();
+    }
+
+    function snapAdToBaseline() {
+      appState.adCurrent = appState.refA;
+      updateSliderBoundsFromState();
+      syncAllInputsFromState();
+      updateAllViews();
+      persistState();
+    }
+
+    /* =========================================================
+       Presets & Currency Handling
+       ========================================================= */
+    function loadPreset(presetId) {
+      const p = PRESETS[presetId];
+      if (!p) return;
+
+      appState.presetId = p.id;
+      appState.currency = p.currency;
+      appState.a1 = p.a1;
+      appState.d1 = p.d1;
+      appState.a2 = p.a2;
+      appState.d2 = p.d2;
+      appState.price = p.price;
+      appState.vc = p.vc;
+      appState.aed = p.aed;
+      appState.adCurrent = p.adCurrent;
+      appState.refA = p.refA;
+      appState.refS = p.refS;
+
+      updatePresetButtonsUI();
+      updateSliderBoundsFromPreset(p);
+      syncAllInputsFromState();
+      computeEmpiricalAED();
+      updateAllViews();
+      persistState();
+    }
+
+    function resetCurrentPreset(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar restablecer`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Restablecer escenario`;
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Restablecer escenario`;
+      }
+      loadPreset(appState.presetId);
+    }
+
+    function changeCurrency(curr) {
+      appState.currency = curr === `BOB` ? `BOB` : `USD`;
+      updateCurrencyLabels();
+      updateAllViews();
+      persistState();
+    }
+
+    function updateCurrencyLabels() {
+      const sym = getPlainSym();
+      const els = document.querySelectorAll(`.curr-symbol`);
+      els.forEach(function (el) { el.textContent = sym; });
+      const sel = document.getElementById(`currency-select`);
+      if (sel) sel.value = appState.currency;
+    }
+
+    function updatePresetButtonsUI() {
+      const btns = document.querySelectorAll(`.preset-btn`);
+      btns.forEach(function (b) {
+        if (b.dataset.preset === appState.presetId) b.classList.add(`is-active`);
+        else b.classList.remove(`is-active`);
+      });
+    }
+
+    function updateSliderBoundsFromPreset(p) {
+      const slP = document.getElementById(`slider-price`);
+      const numP = document.getElementById(`num-price`);
+      const slVC = document.getElementById(`slider-vc`);
+      const numVC = document.getElementById(`num-vc`);
+      const slA = document.getElementById(`slider-ad`);
+      const numA = document.getElementById(`num-ad`);
+
+      if (slP && numP) {
+        slP.min = p.pMin; slP.max = p.pMax; slP.step = p.pStep;
+        numP.step = p.pStep;
+      }
+      if (slVC && numVC) {
+        slVC.min = 0; slVC.max = p.pMax; slVC.step = p.vcStep;
+        numVC.step = p.vcStep;
+      }
+      if (slA && numA) {
+        slA.min = p.aMin; slA.max = p.aMax; slA.step = p.aStep;
+        numA.step = p.aStep;
+      }
+    }
+
+    function updateSliderBoundsFromState() {
+      const m = computeModel();
+      const slA = document.getElementById(`slider-ad`);
+      const numA = document.getElementById(`num-ad`);
+      if (slA && numA) {
+        const pivot = Math.max(appState.adCurrent, m.aOpt || appState.refA, appState.refA);
+        const minA = Math.max(100, Math.round(Math.min(appState.adCurrent, m.aOpt || appState.refA) * 0.25));
+        const maxA = Math.round(pivot * 2.4);
+        const stepA = Math.max(10, Math.pow(10, Math.max(1, Math.floor(Math.log10(maxA)) - 2)));
+        slA.min = minA;
+        slA.max = maxA;
+        slA.step = stepA;
+        numA.step = stepA;
+      }
+      const slP = document.getElementById(`slider-price`);
+      if (slP) {
+        if (appState.price > Number(slP.max)) slP.max = Math.ceil(appState.price * 1.4);
+      }
+      const slVC = document.getElementById(`slider-vc`);
+      if (slVC) {
+        if (appState.vc > Number(slVC.max)) slVC.max = Math.ceil(appState.vc * 1.4);
+      }
+    }
+
+    function syncAllInputsFromState() {
+      const map = [
+        [`inp-a1`, appState.a1],
+        [`inp-d1`, appState.d1],
+        [`inp-a2`, appState.a2],
+        [`inp-d2`, appState.d2],
+        [`num-price`, appState.price],
+        [`slider-price`, appState.price],
+        [`num-vc`, appState.vc],
+        [`slider-vc`, appState.vc],
+        [`num-aed`, Number(appState.aed).toFixed(4)],
+        [`slider-aed`, appState.aed],
+        [`num-ad`, Math.round(appState.adCurrent)],
+        [`slider-ad`, appState.adCurrent]
+      ];
+      map.forEach(function (pair) {
+        const el = document.getElementById(pair[0]);
+        if (el) el.value = pair[1];
+      });
+      const chkP = document.getElementById(`chk-plateau`);
+      const chkM = document.getElementById(`chk-marginal`);
+      if (chkP) chkP.checked = !!appState.showPlateau;
+      if (chkM) chkM.checked = !!appState.showMarginal;
+      updateCurrencyLabels();
+    }
+
+    /* =========================================================
+       UI & KPI Updates
+       ========================================================= */
+    function updateAllViews() {
+      const m = computeModel();
+      updateSliderBoundLabels(m);
+      updateKPIs(m);
+      updateDiagnostics(m);
+      updateAuditSection(m);
+      renderChart(m);
+    }
+
+    function updateSliderBoundLabels(m) {
+      const slP = document.getElementById(`slider-price`);
+      const slVC = document.getElementById(`slider-vc`);
+      const slA = document.getElementById(`slider-ad`);
+
+      const bPMin = document.getElementById(`bound-p-min`);
+      const bPMax = document.getElementById(`bound-p-max`);
+      const bVMin = document.getElementById(`bound-vc-min`);
+      const bVMax = document.getElementById(`bound-vc-max`);
+      const bAMin = document.getElementById(`bound-a-min`);
+      const bAMax = document.getElementById(`bound-a-max`);
+
+      if (slP && bPMin && bPMax) {
+        bPMin.textContent = fmtMoney(Number(slP.min), 0);
+        bPMax.textContent = fmtMoney(Number(slP.max), 0);
+      }
+      if (slVC && bVMin && bVMax) {
+        bVMin.textContent = fmtMoney(Number(slVC.min), 0);
+        bVMax.textContent = fmtMoney(Number(slVC.max), 0);
+      }
+      if (slA && bAMin && bAMax) {
+        bAMin.textContent = fmtCompactMoney(Number(slA.min));
+        bAMax.textContent = fmtCompactMoney(Number(slA.max));
+      }
+
+      const derCmPct = document.getElementById(`der-cm-pct`);
+      const derCmUnit = document.getElementById(`der-cm-unit`);
+      const derRoas = document.getElementById(`der-roas`);
+      const derAnchor = document.getElementById(`der-anchor`);
+
+      if (derCmPct) derCmPct.textContent = fmtPct(m.cmPct, 2);
+      if (derCmUnit) derCmUnit.textContent = fmtMoney(m.unitCM, 2);
+      if (derRoas) derRoas.textContent = m.A > 0 ? `${(m.sCurr / m.A).toFixed(2)}x` : `—`;
+      if (derAnchor) derAnchor.textContent = `${fmtCompactMoney(m.A0)} → ${fmtCompactMoney(m.S0)}`;
+    }
+
+    function updateKPIs(m) {
+      const preset = PRESETS[appState.presetId] || PRESETS.mcs;
+      const ctxEl = document.getElementById(`scenario-context-text`);
+      if (ctxEl) {
+        ctxEl.innerHTML = `<strong>${preset.name}:</strong> ${preset.description}`;
+      }
+
+      const warnEl = document.getElementById(`opt-warning`);
+      if (warnEl) {
+        if (m.cmPct <= 0) {
+          warnEl.className = `inline-msg is-visible is-error`;
+          warnEl.textContent = `Margen de contribución nulo o negativo (VC ≥ P). Reduce el costo variable o aumenta el precio para que la inversión publicitaria sea viable.`;
+        } else {
+          warnEl.className = `inline-msg`;
+          warnEl.textContent = ``;
+        }
+      }
+
+      const stampEl = document.getElementById(`diagnosis-stamp`);
+      const rOptEl = document.getElementById(`kpi-ratio-opt`);
+      const rDelEl = document.getElementById(`kpi-ratio-delta`);
+      const rFormEl = document.getElementById(`kpi-ratio-formula`);
+
+      const aOptEl = document.getElementById(`kpi-a-opt`);
+      const aDelEl = document.getElementById(`kpi-a-delta`);
+      const aCurrEl = document.getElementById(`kpi-a-curr`);
+
+      const sOptEl = document.getElementById(`kpi-s-opt`);
+      const sDelEl = document.getElementById(`kpi-s-delta`);
+      const sCurrEl = document.getElementById(`kpi-s-curr`);
+
+      const piOptEl = document.getElementById(`kpi-pi-opt`);
+      const piDelEl = document.getElementById(`kpi-pi-delta`);
+      const piCurrEl = document.getElementById(`kpi-pi-curr`);
+
+      if (!m.validMargin) {
+        if (rOptEl) rOptEl.textContent = `0.00%`;
+        if (aOptEl) aOptEl.textContent = fmtMoney(0, 0);
+        if (sOptEl) sOptEl.textContent = `—`;
+        if (piOptEl) piOptEl.textContent = fmtMoney(m.piCurr, 0);
+        if (stampEl) {
+          stampEl.textContent = `Margen no viable`;
+          stampEl.className = `stamp-tag is-error`;
+        }
+        return;
+      }
+
+      const relGapA = (m.A - m.aOpt) / m.aOpt;
+      let regime = `En el óptimo`;
+      let stampClass = `stamp-tag is-positive`;
+      if (relGapA < -0.025) {
+        regime = `Sub-inversión (${(relGapA * 100).toFixed(1)}% vs A*)`;
+        stampClass = `stamp-tag`;
+      } else if (relGapA > 0.025) {
+        regime = `Sobre-inversión (+${(relGapA * 100).toFixed(1)}% vs A*)`;
+        stampClass = `stamp-tag is-error`;
+      }
+      if (stampEl) {
+        stampEl.textContent = regime;
+        stampEl.className = stampClass;
+      }
+
+      if (rOptEl) rOptEl.textContent = fmtPct(m.optRatio, 2);
+      if (rDelEl) {
+        const ppDiff = (m.currRatio - m.optRatio) * 100;
+        rDelEl.textContent = `Actual: ${fmtPct(m.currRatio, 2)} (${ppDiff >= 0 ? `+` : ``}${ppDiff.toFixed(2)} pp)`;
+        rDelEl.className = `figure-delta ${Math.abs(ppDiff) < 0.15 ? `is-positive` : ``}`;
+      }
+      if (rFormEl) rFormEl.textContent = `CM% (${fmtPct(m.cmPct, 1)}) × AED (${m.I.toFixed(3)})`;
+
+      const diffA = m.aOpt - m.A;
+      const pctA = (diffA / m.A) * 100;
+      if (aOptEl) aOptEl.textContent = fmtMoney(m.aOpt, 0);
+      if (aDelEl) {
+        if (Math.abs(diffA) < 1) {
+          aDelEl.textContent = `Presupuesto actual coincide con el óptimo`;
+          aDelEl.className = `figure-delta is-positive`;
+        } else {
+          aDelEl.textContent = `${fmtSignedMoney(diffA, 0)} (${pctA >= 0 ? `+` : ``}${pctA.toFixed(1)}%) hacia A*`;
+          aDelEl.className = `figure-delta ${diffA < 0 ? `is-error` : ``}`;
+        }
+      }
+      if (aCurrEl) aCurrEl.textContent = `Pauta actual: ${fmtMoney(m.A, 0)}`;
+
+      const diffS = m.sOpt - m.sCurr;
+      const pctS = m.sCurr > 0 ? (diffS / m.sCurr) * 100 : 0;
+      if (sOptEl) sOptEl.textContent = fmtMoney(m.sOpt, 0);
+      if (sDelEl) {
+        sDelEl.textContent = `${fmtSignedMoney(diffS, 0)} (${pctS >= 0 ? `+` : ``}${pctS.toFixed(1)}%) vs ventas actuales`;
+        sDelEl.className = `figure-delta ${diffS >= 0 ? `is-positive` : ``}`;
+      }
+      if (sCurrEl) sCurrEl.textContent = `Ventas estimadas actuales: ${fmtMoney(m.sCurr, 0)}`;
+
+      const diffPi = m.piOpt - m.piCurr;
+      const pctPi = m.piCurr !== 0 ? (diffPi / Math.abs(m.piCurr)) * 100 : 0;
+      if (piOptEl) piOptEl.textContent = fmtMoney(m.piOpt, 0);
+      if (piDelEl) {
+        piDelEl.textContent = `+${fmtMoney(Math.max(0, diffPi), 0)} (+${Math.max(0, pctPi).toFixed(2)}%) ganancia potencial`;
+        piDelEl.className = `figure-delta is-positive`;
+      }
+      if (piCurrEl) piCurrEl.textContent = `Beneficio operativo actual: ${fmtMoney(m.piCurr, 0)}`;
+    }
+
+    function updateDiagnostics(m) {
+      const box = document.getElementById(`diag-position-box`);
+      const title = document.getElementById(`diag-status-title`);
+      const note = document.getElementById(`diag-status-note`);
+      const flatVal = document.getElementById(`diag-flat-val`);
+      const flatNote = document.getElementById(`diag-flat-note`);
+      const badge = document.getElementById(`plateau-width-badge`);
+
+      if (!m.validMargin) return;
+
+      if (badge) {
+        badge.textContent = `Meseta ±2%: ${fmtCompactMoney(m.plateauLow)} – ${fmtCompactMoney(m.plateauHigh)}`;
+      }
+
+      const relA = ((m.A - m.aOpt) / m.aOpt) * 100;
+      const piGapPct = m.piOpt > 0 ? ((m.piCurr - m.piOpt) / m.piOpt) * 100 : 0;
+      const piGainPct = m.piCurr > 0 ? ((m.piOpt - m.piCurr) / m.piCurr) * 100 : 0;
+      const reqDeltaAPct = ((m.aOpt - m.A) / m.A) * 100;
+
+      if (box && title && note) {
+        if (Math.abs(relA) <= 2.5) {
+          box.className = `diag-box is-optimal`;
+          title.textContent = `Zona Óptima (${relA >= 0 ? `+` : ``}${relA.toFixed(1)}% vs A*)`;
+          note.textContent = `El retorno marginal del último ${getPlainSym()} 1 invertido es ${getSym()}${m.margCurr.toFixed(2)}, prácticamente en equilibrio exacto de Dorfman–Steiner.`;
+        } else if (relA < -2.5) {
+          box.className = `diag-box`;
+          title.textContent = `Sub-inversión (${relA.toFixed(1)}% vs A*)`;
+          note.textContent = `Cada ${getPlainSym()} 1 adicional en pauta genera ${getSym()}${m.margCurr.toFixed(2)} de margen bruto (> 1.00): conviene ampliar la pauta hacia ${fmtMoney(m.aOpt, 0)}.`;
+        } else {
+          box.className = `diag-box is-over`;
+          title.textContent = `Sobre-inversión (+${relA.toFixed(1)}% vs A*)`;
+          note.textContent = `Cada ${getPlainSym()} 1 adicional solo recupera ${getSym()}${m.margCurr.toFixed(2)} de margen bruto (< 1.00): el gasto excedente destruye beneficio neto.`;
+        }
+      }
+
+      if (flatVal && flatNote) {
+        const insidePlateau = m.A >= m.plateauLow && m.A <= m.plateauHigh;
+        flatVal.textContent = `${piGapPct.toFixed(2)}% respecto a Π*`;
+        if (insidePlateau) {
+          flatNote.textContent = `Dentro de la meseta plana (≥ 98% de Π*). Mover el presupuesto en ${reqDeltaAPct >= 0 ? `+` : ``}${reqDeltaAPct.toFixed(1)}% hacia A* solo cambia el beneficio en +${piGainPct.toFixed(2)}%.`;
+        } else {
+          flatNote.textContent = `Fuera de la meseta ±2% (${fmtCompactMoney(m.plateauLow)}–${fmtCompactMoney(m.plateauHigh)}). Ajustar hacia A* recupera +${fmtMoney(m.piOpt - m.piCurr, 0)} (+${piGainPct.toFixed(2)}%) en beneficio neto.`;
+        }
+      }
+    }
+
+    /* =========================================================
+       Module 5: Marginal Audit Table & Proof Cards
+       ========================================================= */
+    function buildAuditRows(m) {
+      if (!m.validMargin) return [];
+      const factors = [
+        { label: `25% de A* (Sub-inversión severa)`, mult: 0.25, type: `grid` },
+        { label: `50% de A* (Sub-inversión alta)`, mult: 0.50, type: `grid` },
+        { label: `75% de A* (Sub-inversión moderada)`, mult: 0.75, type: `grid` },
+        { label: `90% de A* (Borde inferior meseta)`, mult: 0.90, type: `grid` },
+        { label: `100% de A* (Óptimo Dorfman–Steiner)`, mult: 1.00, type: `optimal` },
+        { label: `110% de A* (Borde superior meseta)`, mult: 1.10, type: `grid` },
+        { label: `125% de A* (Sobre-inversión leve)`, mult: 1.25, type: `grid` },
+        { label: `150% de A* (Sobre-inversión moderada)`, mult: 1.50, type: `grid` },
+        { label: `200% de A* (Sobre-inversión severa)`, mult: 2.00, type: `grid` }
+      ];
+
+      const rows = factors.map(function (f) {
+        const ad = m.aOpt * f.mult;
+        const s = m.salesAt(ad);
+        const cm = m.cmAt(ad);
+        const pi = m.profitAt(ad);
+        const gapPct = m.piOpt > 0 ? ((pi - m.piOpt) / m.piOpt) * 100 : 0;
+        const dcm = m.marginalCMAt(ad);
+        return {
+          label: f.label,
+          ad: ad,
+          ratio: s > 0 ? ad / s : 0,
+          s: s,
+          cm: cm,
+          pi: pi,
+          gapPct: gapPct,
+          dcm: dcm,
+          type: f.type
+        };
+      });
+
+      // Insert current scenario row sorted by Ad spend (unless practically identical to A*)
+      const currRow = {
+        label: `Escenario Actual (Slider A)`,
+        ad: m.A,
+        ratio: m.currRatio,
+        s: m.sCurr,
+        cm: m.cmCurr,
+        pi: m.piCurr,
+        gapPct: m.piOpt > 0 ? ((m.piCurr - m.piOpt) / m.piOpt) * 100 : 0,
+        dcm: m.margCurr,
+        type: `current`
+      };
+      rows.push(currRow);
+      rows.sort(function (a, b) { return a.ad - b.ad; });
+      return rows;
+    }
+
+    function updateAuditSection(m) {
+      const optMargEl = document.getElementById(`proof-opt-marginal`);
+      const optSubEl = document.getElementById(`proof-opt-sub`);
+      const currMargEl = document.getElementById(`proof-curr-marginal`);
+      const currSubEl = document.getElementById(`proof-curr-sub`);
+      const discValEl = document.getElementById(`proof-discrete-val`);
+      const discSubEl = document.getElementById(`proof-discrete-sub`);
+      const tbody = document.getElementById(`audit-tbody`);
+
+      if (!m.validMargin) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Ajusta P &gt; VC para generar la auditoría marginal.</td></tr>`;
+        return;
+      }
+
+      if (optMargEl) optMargEl.textContent = `${getSym()}${m.margOpt.toFixed(4)}`;
+      if (optSubEl) {
+        optSubEl.textContent = `dCM/dA = ${fmtPct(m.cmPct, 1)} × ${m.I.toFixed(4)} × (${fmtCompactMoney(m.sOpt)} / ${fmtCompactMoney(m.aOpt)}) = 1.0000`;
+      }
+
+      if (currMargEl) {
+        currMargEl.textContent = `${getSym()}${m.margCurr.toFixed(4)}`;
+        currMargEl.style.color = m.margCurr > 1.02 ? `var(--secondary)` : (m.margCurr < 0.98 ? `var(--error)` : `var(--primary)`);
+      }
+      if (currSubEl) {
+        const netUnit = m.margCurr - 1;
+        currSubEl.textContent = `Cada ${getPlainSym()} 1 extra genera ${getSym()}${m.margCurr.toFixed(2)} en CM (${netUnit >= 0 ? `+` : `−`}${getSym()}${Math.abs(netUnit).toFixed(2)} neto)`;
+      }
+
+      // Discrete finite-difference proof around A*
+      const stepTest = Math.max(1, Math.round(m.aOpt * 0.005));
+      const dCM = m.cmAt(m.aOpt + stepTest) - m.cmAt(m.aOpt);
+      const dPi = dCM - stepTest;
+      if (discValEl) discValEl.textContent = `+${fmtMoney(dCM, 2)} CM vs +${fmtMoney(stepTest, 0)} Pauta`;
+      if (discSubEl) discSubEl.textContent = `Variación neta en Π*: ${fmtSignedMoney(dPi, 2)} (pendiente virtualmente plana en el máximo)`;
+
+      const rows = buildAuditRows(m);
+      if (tbody) {
+        tbody.innerHTML = rows.map(function (r) {
+          const rowClass = r.type === `optimal` ? `row-optimal` : (r.type === `current` ? `row-current` : ``);
+          const badge = r.type === `optimal`
+            ? `<span class="badge-inline badge-opt">Óptimo</span>`
+            : (r.type === `current` ? `<span class="badge-inline badge-curr">Actual</span>` : ``);
+          const dcmClass = r.dcm > 1.02 ? `cell-positive` : (r.dcm < 0.98 ? `cell-error` : ``);
+          const gapText = Math.abs(r.gapPct) < 0.005 ? `0.00%` : `${r.gapPct.toFixed(2)}%`;
+
+          return `<tr class="${rowClass}">
+            <td>${r.label}${badge}</td>
+            <td>${fmtMoney(r.ad, 0)}</td>
+            <td>${fmtPct(r.ratio, 2)}</td>
+            <td>${fmtMoney(r.s, 0)}</td>
+            <td>${fmtMoney(r.cm, 0)}</td>
+            <td>${fmtMoney(r.pi, 0)}</td>
+            <td>${gapText}</td>
+            <td class="${dcmClass}">${getSym()}${r.dcm.toFixed(4)}</td>
+          </tr>`;
+        }).join(``);
+      }
+    }
+
+    function exportAuditCSV() {
+      const m = computeModel();
+      if (!m.validMargin) return;
+      const rows = buildAuditRows(m);
+      const headers = [
+        `Escenario`,
+        `Inversion_Pauta_A`,
+        `Ratio_A_S_Pct`,
+        `Ventas_S`,
+        `Contribucion_Bruta_CM`,
+        `Beneficio_Neto_Pi`,
+        `Brecha_vs_Pi_Opt_Pct`,
+        `CM_Marginal_dCM_dA`
+      ];
+      const lines = [headers.join(`,`)];
+      rows.forEach(function (r) {
+        lines.push([
+          `"${r.label}"`,
+          r.ad.toFixed(2),
+          (r.ratio * 100).toFixed(4),
+          r.s.toFixed(2),
+          r.cm.toFixed(2),
+          r.pi.toFixed(2),
+          r.gapPct.toFixed(4),
+          r.dcm.toFixed(6)
+        ].join(`,`));
+      });
+      const csvContent = lines.join(`\n`);
+      const filename = `auditoria_dorfman_steiner_${appState.presetId}.csv`;
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    /* =========================================================
+       Canvas: Flat-Maximum Principle Interactive Plot
+       ========================================================= */
+    function renderChart(modelOpt) {
+      const canvas = document.getElementById(`flatMaxCanvas`);
+      const wrapper = document.getElementById(`canvas-wrapper`);
+      if (!canvas || !wrapper) return;
+
+      const chkP = document.getElementById(`chk-plateau`);
+      const chkM = document.getElementById(`chk-marginal`);
+      appState.showPlateau = chkP ? chkP.checked : true;
+      appState.showMarginal = chkM ? chkM.checked : true;
+
+      const m = modelOpt || computeModel();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = wrapper.clientWidth || 700;
+      const height = wrapper.clientHeight || 420;
+
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+
+      const ctx = canvas.getContext(`2d`);
+      if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Read all colors exclusively from CSS :root tokens
+      const cBg = getCssToken(`--canvas-bg`);
+      const cInk = getCssToken(`--on-surface`);
+      const cMuted = getCssToken(`--on-surface-variant`);
+      const cGrid = getCssToken(`--outline-variant`);
+      const cBrass = getCssToken(`--outline`);
+      const cNavy = getCssToken(`--data-1`);
+      const cDarkBrass = getCssToken(`--data-2`);
+      const cGreen = getCssToken(`--data-3`);
+      const cError = getCssToken(`--error`);
+      const cPlateau = getCssToken(`--plateau-fill`);
+      const cPlateauStroke = getCssToken(`--plateau-stroke`);
+      const cSubZone = getCssToken(`--sub-zone-fill`);
+      const cOverZone = getCssToken(`--over-zone-fill`);
+      const cPaper = getCssToken(`--background`);
+
+      ctx.fillStyle = cBg;
+      ctx.fillRect(0, 0, width, height);
+
+      const pad = { top: 34, right: appState.showMarginal ? 68 : 26, bottom: 48, left: 76 };
+      const plotW = Math.max(120, width - pad.left - pad.right);
+      const plotH = Math.max(120, height - pad.top - pad.bottom);
+
+      if (!m.validMargin || m.aOpt <= 0) {
+        ctx.fillStyle = cError;
+        ctx.font = `600 14px Inter, sans-serif`;
+        ctx.textAlign = `center`;
+        ctx.fillText(`Margen de contribución ≤ 0 o AED fuera de rango: no existe curva cóncava de beneficio óptimo.`, width / 2, height / 2);
+        ctx.restore();
+        return;
+      }
+
+      // X domain spans comfortably around A* and current A
+      const xMin = Math.max(1, Math.min(m.aOpt * 0.12, m.A * 0.65));
+      const xMax = Math.max(m.aOpt * 2.25, m.A * 1.18);
+
+      const samples = 160;
+      const pts = [];
+      let yMin = Infinity;
+      let yMax = -Infinity;
+      let mMax = 2.0;
+
+      for (let i = 0; i <= samples; i++) {
+        const x = xMin + (xMax - xMin) * (i / samples);
+        const y = m.profitAt(x);
+        const mc = m.marginalCMAt(x);
+        pts.push({ x: x, y: y, mc: mc });
+        if (y < yMin) yMin = y;
+        if (y > yMax) yMax = y;
+        if (i > 4 && mc > mMax) mMax = Math.min(4.0, mc);
+      }
+
+      // Pad Y domain nicely around profit curve
+      const ySpan = Math.max(1, yMax - yMin);
+      const yFloor = yMin - ySpan * 0.14;
+      const yCeil = yMax + ySpan * 0.14;
+      const mCeil = Math.max(2.2, Math.min(3.5, Math.ceil(mMax * 2) / 2));
+
+      function xToPx(x) {
+        return pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      }
+      function pxToX(px) {
+        const t = (px - pad.left) / plotW;
+        return xMin + Math.max(0, Math.min(1, t)) * (xMax - xMin);
+      }
+      function yToPx(y) {
+        return pad.top + plotH - ((y - yFloor) / (yCeil - yFloor)) * plotH;
+      }
+      function mToPx(mc) {
+        const clamped = Math.max(0, Math.min(mCeil, mc));
+        return pad.top + plotH - (clamped / mCeil) * plotH;
+      }
+
+      chartGeom = { pad, plotW, plotH, xMin, xMax, yFloor, yCeil, xToPx, pxToX, yToPx, mToPx };
+
+      // 1. Sub-investment vs Over-investment subtle background zones
+      const optPx = xToPx(m.aOpt);
+      ctx.fillStyle = cSubZone;
+      ctx.fillRect(pad.left, pad.top, Math.max(0, optPx - pad.left), plotH);
+      ctx.fillStyle = cOverZone;
+      ctx.fillRect(optPx, pad.top, Math.max(0, pad.left + plotW - optPx), plotH);
+
+      // Zone labels at top
+      ctx.font = `600 10px Inter, sans-serif`;
+      ctx.textAlign = `left`;
+      ctx.fillStyle = cDarkBrass;
+      if (optPx - pad.left > 110) {
+        ctx.fillText(`ZONA SUB-INVERSIÓN`, pad.left + 8, pad.top + 14);
+      }
+      ctx.textAlign = `right`;
+      ctx.fillStyle = cError;
+      if (pad.left + plotW - optPx > 110) {
+        ctx.fillText(`ZONA SOBRE-INVERSIÓN`, pad.left + plotW - 8, pad.top + 14);
+      }
+
+      // 2. Flat-Maximum Plateau Shading (±2% of piOpt)
+      if (appState.showPlateau) {
+        const pLowX = Math.max(pad.left, xToPx(m.plateauLow));
+        const pHighX = Math.min(pad.left + plotW, xToPx(m.plateauHigh));
+        if (pHighX > pLowX) {
+          ctx.fillStyle = cPlateau;
+          ctx.fillRect(pLowX, pad.top, pHighX - pLowX, plotH);
+
+          ctx.strokeStyle = cPlateauStroke;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pLowX, pad.top);
+          ctx.lineTo(pLowX, pad.top + plotH);
+          ctx.moveTo(pHighX, pad.top);
+          ctx.lineTo(pHighX, pad.top + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 98% Pi* horizontal reference
+          const y98Px = yToPx(0.98 * m.piOpt);
+          ctx.strokeStyle = cPlateauStroke;
+          ctx.setLineDash([2, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pLowX, y98Px);
+          ctx.lineTo(pHighX, y98Px);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // 3. Horizontal Gridlines & Left Y-Axis (Profit)
+      const yTicks = 5;
+      ctx.font = `400 11px Inter, sans-serif`;
+      for (let t = 0; t <= yTicks; t++) {
+        const val = yFloor + (yCeil - yFloor) * (t / yTicks);
+        const py = yToPx(val);
+        ctx.strokeStyle = cGrid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+
+        ctx.fillStyle = cMuted;
+        ctx.textAlign = `right`;
+        ctx.textBaseline = `middle`;
+        ctx.fillText(fmtCompactMoney(val), pad.left - 8, py);
+      }
+
+      // Brass baseline at bottom of plot
+      ctx.strokeStyle = cBrass;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top + plotH);
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.stroke();
+
+      // X-Axis ticks (Advertising Spend)
+      const xTicks = 5;
+      for (let t = 0; t <= xTicks; t++) {
+        const val = xMin + (xMax - xMin) * (t / xTicks);
+        const px = xToPx(val);
+        ctx.strokeStyle = cGrid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top + plotH);
+        ctx.lineTo(px, pad.top + plotH + 5);
+        ctx.stroke();
+
+        ctx.fillStyle = cMuted;
+        ctx.textAlign = `center`;
+        ctx.textBaseline = `top`;
+        ctx.fillText(fmtCompactMoney(val), px, pad.top + plotH + 8);
+      }
+
+      // Axis Titles
+      ctx.fillStyle = cInk;
+      ctx.font = `600 11px Inter, sans-serif`;
+      ctx.textAlign = `center`;
+      ctx.fillText(`Inversión Publicitaria (A)`, pad.left + plotW / 2, height - 16);
+
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = `center`;
+      ctx.fillText(`Beneficio Operativo Neto Π(A)`, 0, 0);
+      ctx.restore();
+
+      // 4. Optional Marginal Return Curve (Right Y-Axis)
+      if (appState.showMarginal) {
+        // 1.00 Breakeven line for dCM/dA
+        const yOnePx = mToPx(1.0);
+        ctx.strokeStyle = cDarkBrass;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, yOnePx);
+        ctx.lineTo(pad.left + plotW, yOnePx);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Marginal curve
+        ctx.strokeStyle = cDarkBrass;
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        let started = false;
+        pts.forEach(function (pt) {
+          if (pt.mc <= mCeil * 1.05) {
+            const px = xToPx(pt.x);
+            const py = mToPx(pt.mc);
+            if (!started) { ctx.moveTo(px, py); started = true; }
+            else ctx.lineTo(px, py);
+          }
+        });
+        ctx.stroke();
+
+        // Right axis ticks
+        ctx.fillStyle = cDarkBrass;
+        ctx.font = `500 10.5px Inter, sans-serif`;
+        ctx.textAlign = `left`;
+        ctx.textBaseline = `middle`;
+        const mTicks = [0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0].filter(function (v) { return v <= mCeil + 0.01; });
+        mTicks.forEach(function (mv) {
+          const py = mToPx(mv);
+          ctx.fillText(`${getPlainSym()} ${mv.toFixed(1)}`, pad.left + plotW + 8, py);
+        });
+
+        ctx.save();
+        ctx.translate(width - 14, pad.top + plotH / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.textAlign = `center`;
+        ctx.font = `600 10.5px Inter, sans-serif`;
+        ctx.fillText(`dCM / dA (Último ${getPlainSym()} 1)`, 0, 0);
+        ctx.restore();
+      }
+
+      // 5. Primary Profit Curve Π(A)
+      ctx.strokeStyle = cNavy;
+      ctx.lineWidth = 2.75;
+      ctx.lineJoin = `round`;
+      ctx.beginPath();
+      pts.forEach(function (pt, idx) {
+        const px = xToPx(pt.x);
+        const py = yToPx(pt.y);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // 6. Optimal Point A*, Pi*
+      const optY = yToPx(m.piOpt);
+      ctx.strokeStyle = cGreen;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(optPx, pad.top + plotH);
+      ctx.lineTo(optPx, optY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = cGreen;
+      ctx.beginPath();
+      ctx.arc(optPx, optY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = cPaper;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Direct label for A*
+      ctx.fillStyle = cGreen;
+      ctx.font = `700 11px Inter, sans-serif`;
+      ctx.textAlign = optPx > pad.left + plotW * 0.72 ? `right` : `left`;
+      const optLblX = optPx > pad.left + plotW * 0.72 ? optPx - 10 : optPx + 10;
+      ctx.textBaseline = `bottom`;
+      ctx.fillText(`A* = ${fmtCompactMoney(m.aOpt)}`, optLblX, Math.max(pad.top + 24, optY - 8));
+      ctx.font = `500 10.5px Inter, sans-serif`;
+      ctx.fillText(`Π* = ${fmtCompactMoney(m.piOpt)}`, optLblX, Math.max(pad.top + 36, optY + 4));
+
+      // 7. Current Point A, Pi(A)
+      const currPx = Math.max(pad.left, Math.min(pad.left + plotW, xToPx(m.A)));
+      const currPy = yToPx(m.piCurr);
+      const isOver = m.A > m.aOpt * 1.025;
+      const isOptZone = Math.abs(m.A - m.aOpt) <= m.aOpt * 0.025;
+      const currColor = isOptZone ? cGreen : (isOver ? cError : cNavy);
+
+      ctx.strokeStyle = currColor;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(currPx, pad.top + plotH);
+      ctx.lineTo(currPx, currPy);
+      ctx.stroke();
+
+      // Diamond marker for current A
+      ctx.fillStyle = currColor;
+      ctx.beginPath();
+      ctx.moveTo(currPx, currPy - 7);
+      ctx.lineTo(currPx + 7, currPy);
+      ctx.lineTo(currPx, currPy + 7);
+      ctx.lineTo(currPx - 7, currPy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = cPaper;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Current label
+      if (Math.abs(currPx - optPx) > 18) {
+        ctx.fillStyle = currColor;
+        ctx.font = `700 11px Inter, sans-serif`;
+        ctx.textAlign = currPx < optPx ? `right` : `left`;
+        const cLblX = currPx < optPx ? currPx - 10 : currPx + 10;
+        const clampedCLblX = Math.max(pad.left + 8, Math.min(pad.left + plotW - 8, cLblX));
+        if (currPx < optPx && cLblX < pad.left + 60) ctx.textAlign = `left`;
+        if (currPx >= optPx && cLblX > pad.left + plotW - 60) ctx.textAlign = `right`;
+        ctx.textBaseline = `top`;
+        ctx.fillText(`Actual: ${fmtCompactMoney(m.A)}`, clampedCLblX, Math.min(pad.top + plotH - 22, currPy + 10));
+      }
+
+      // 8. Hover Crosshair & Floating Inspection Readout
+      if (hoverCanvasX !== null && hoverCanvasX >= pad.left && hoverCanvasX <= pad.left + plotW) {
+        const hx = pxToX(hoverCanvasX);
+        const hy = m.profitAt(hx);
+        const hmc = m.marginalCMAt(hx);
+        const hs = m.salesAt(hx);
+        const hPy = yToPx(hy);
+
+        ctx.strokeStyle = cInk;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(hoverCanvasX, pad.top);
+        ctx.lineTo(hoverCanvasX, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = cInk;
+        ctx.beginPath();
+        ctx.arc(hoverCanvasX, hPy, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        const boxW = 196;
+        const boxH = 74;
+        const boxX = hoverCanvasX + 12 + boxW > pad.left + plotW ? hoverCanvasX - boxW - 12 : hoverCanvasX + 12;
+        const boxY = Math.max(pad.top + 6, Math.min(pad.top + plotH - boxH - 6, hPy - boxH / 2));
+
+        ctx.fillStyle = cPaper;
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = cBrass;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+        ctx.fillStyle = cInk;
+        ctx.font = `600 11px Inter, sans-serif`;
+        ctx.textAlign = `left`;
+        ctx.textBaseline = `top`;
+        ctx.fillText(`Pauta A: ${fmtMoney(hx, 0)}`, boxX + 8, boxY + 8);
+        ctx.font = `400 11px Inter, sans-serif`;
+        ctx.fillText(`Ventas S(A): ${fmtMoney(hs, 0)}`, boxX + 8, boxY + 24);
+        ctx.fillText(`Beneficio Π: ${fmtMoney(hy, 0)} (${((hy / m.piOpt - 1) * 100).toFixed(2)}%)`, boxX + 8, boxY + 40);
+        ctx.fillStyle = cDarkBrass;
+        ctx.fillText(`dCM/dA: ${getSym()}${hmc.toFixed(3)}`, boxX + 8, boxY + 56);
+      }
+
+      ctx.restore();
+    }
+
+    function bindCanvasInteractions() {
+      const canvas = document.getElementById(`flatMaxCanvas`);
+      if (!canvas) return;
+
+      function getCanvasX(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches && evt.touches.length ? evt.touches[0].clientX : evt.clientX;
+        return clientX - rect.left;
+      }
+
+      function applyCanvasDrag(px) {
+        if (!chartGeom) return;
+        const newAd = Math.round(chartGeom.pxToX(px));
+        if (newAd > 0) {
+          appState.adCurrent = newAd;
+          const slA = document.getElementById(`slider-ad`);
+          const numA = document.getElementById(`num-ad`);
+          if (slA) {
+            if (newAd > Number(slA.max)) slA.max = Math.ceil(newAd * 1.2);
+            if (newAd < Number(slA.min)) slA.min = Math.max(10, Math.floor(newAd * 0.5));
+            slA.value = newAd;
+          }
+          if (numA) numA.value = newAd;
+          updateAllViews();
+        }
+      }
+
+      canvas.addEventListener(`pointerdown`, function (evt) {
+        isDraggingCanvas = true;
+        canvas.setPointerCapture(evt.pointerId);
+        const px = getCanvasX(evt);
+        hoverCanvasX = px;
+        applyCanvasDrag(px);
+      });
+
+      canvas.addEventListener(`pointermove`, function (evt) {
+        const px = getCanvasX(evt);
+        hoverCanvasX = px;
+        if (isDraggingCanvas) {
+          applyCanvasDrag(px);
+        } else {
+          renderChart();
+        }
+      });
+
+      canvas.addEventListener(`pointerup`, function () {
+        if (isDraggingCanvas) {
+          isDraggingCanvas = false;
+          persistState();
+        }
+      });
+
+      canvas.addEventListener(`pointerleave`, function () {
+        hoverCanvasX = null;
+        if (!isDraggingCanvas) renderChart();
+      });
+
+      window.addEventListener(`resize`, function () {
+        renderChart();
+      });
+    }
+
+    /* =========================================================
+       NotebookLM Shim State Persistence & Initialization
+       ========================================================= */
+    let saveTimer = null;
+    function persistState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        window.notebookAppApi.setAppState({
+          presetId: appState.presetId,
+          currency: appState.currency,
+          a1: appState.a1,
+          d1: appState.d1,
+          a2: appState.a2,
+          d2: appState.d2,
+          price: appState.price,
+          vc: appState.vc,
+          aed: appState.aed,
+          adCurrent: appState.adCurrent,
+          refA: appState.refA,
+          refS: appState.refS,
+          showPlateau: appState.showPlateau,
+          showMarginal: appState.showMarginal
+        }).catch(function () {});
+      }, 150);
+    }
+
+    async function initApp() {
+      let restored = false;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object` && saved.presetId) {
+            appState.presetId = PRESETS[saved.presetId] ? saved.presetId : `mcs`;
+            appState.currency = saved.currency === `BOB` ? `BOB` : `USD`;
+            if (isFinite(saved.a1) && saved.a1 > 0) appState.a1 = Number(saved.a1);
+            if (isFinite(saved.d1) && saved.d1 > 0) appState.d1 = Number(saved.d1);
+            if (isFinite(saved.a2) && saved.a2 > 0) appState.a2 = Number(saved.a2);
+            if (isFinite(saved.d2) && saved.d2 > 0) appState.d2 = Number(saved.d2);
+            if (isFinite(saved.price) && saved.price > 0) appState.price = Number(saved.price);
+            if (isFinite(saved.vc) && saved.vc >= 0) appState.vc = Number(saved.vc);
+            if (isFinite(saved.aed) && saved.aed > 0 && saved.aed < 1) appState.aed = Number(saved.aed);
+            if (isFinite(saved.adCurrent) && saved.adCurrent > 0) appState.adCurrent = Number(saved.adCurrent);
+            if (isFinite(saved.refA) && saved.refA > 0) appState.refA = Number(saved.refA);
+            if (isFinite(saved.refS) && saved.refS > 0) appState.refS = Number(saved.refS);
+            appState.showPlateau = saved.showPlateau !== false;
+            appState.showMarginal = saved.showMarginal !== false;
+            restored = true;
+          }
+        } catch (e) {
+          restored = false;
+        }
+      }
+
+      if (!restored) {
+        loadPreset(`mcs`);
+      } else {
+        const p = PRESETS[appState.presetId] || PRESETS.mcs;
+        updatePresetButtonsUI();
+        updateSliderBoundsFromPreset(p);
+        updateSliderBoundsFromState();
+        syncAllInputsFromState();
+        computeEmpiricalAED();
+        updateAllViews();
+      }
+
+      bindCanvasInteractions();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

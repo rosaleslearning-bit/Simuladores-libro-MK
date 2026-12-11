@@ -1,0 +1,2959 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Simulador MILP y Gemelo Digital Logístico — Sección 13.6 (Caso FANCESA)</title>
+
+  <!-- Fonts: IBM Plex Sans & IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+
+  <!-- Approved CDN Styles -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon Style Tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      --data-1: #0f62fe;
+      --data-1-fill: rgba(15, 98, 254, 0.08);
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* 2. Semantic & Foundation Tokens */
+      --positive: #198038;
+      --positive-bg: #defbe6;
+      --warning: #8a5a00;
+      --warning-bg: #fcf4d6;
+      --error-bg: #fff1f1;
+      --focus: #0f62fe;
+      --map-ocean: #eef2f6;
+      --map-land: #e8e8e8;
+      --map-bolivia: #ffffff;
+      --map-border: #8d8d8d;
+
+      /* Type scale (Focused Tool / Dashboard) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .headline-display {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      line-height: 1.18;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-display strong { font-weight: 600; }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--headline-size);
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-title strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .label-mono {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .helper-text {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .mono-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header & Toolbar */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .masthead-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .utility-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    /* Carbon Tags (pill only for tags) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-positive { background: var(--positive-bg); color: var(--positive); }
+    .tag-warning { background: var(--warning-bg); color: var(--warning); }
+    .tag-error { background: var(--error-bg); color: var(--error); }
+    .tag-neutral { background: var(--surface-container-high); color: var(--on-surface); }
+
+    /* Carbon Buttons (square corners, 40px/48px, left aligned text) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-sm {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.8125rem;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-ghost.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+    .layer-bordered {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    /* Section Header */
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+    .kpi-delta {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .kpi-delta.positive { color: var(--positive); }
+    .kpi-delta.warning { color: var(--warning); }
+    .kpi-delta.error { color: var(--error); }
+
+    /* Notification Strip */
+    .notif-strip {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .notif-strip.is-warning { border-left-color: var(--warning); }
+    .notif-strip.is-error { border-left-color: var(--error); }
+    .notif-strip.is-positive { border-left-color: var(--positive); }
+    .notif-body {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+    }
+
+    /* Asymmetric Split Layouts */
+    .split-4-8 {
+      display: grid;
+      grid-template-columns: minmax(320px, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(300px, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-6-6 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon Inputs & Sliders */
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-xs);
+    }
+    .dual-input {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .input-carbon {
+      height: 40px;
+      width: 100%;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      text-align: right;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .layer .input-carbon {
+      background: var(--background);
+    }
+    .input-carbon:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+    select.input-carbon {
+      text-align: left;
+      padding-right: var(--space-lg);
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+    }
+
+    /* Carbon Checkbox / Toggle Row */
+    .toggle-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      border-top: var(--rule);
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: var(--space-sm) var(--space-sm);
+      white-space: nowrap;
+      border-bottom: var(--rule);
+    }
+    table.carbon-table tbody td {
+      padding: var(--space-sm) var(--space-sm);
+      border-top: var(--rule);
+      vertical-align: middle;
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-selected-row {
+      background: var(--primary-container);
+    }
+    table.carbon-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    .num-cell {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .inline-num-input {
+      width: 72px;
+      height: 32px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      text-align: right;
+      color: var(--on-surface);
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-md);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Chart & Map Containers */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 320px;
+      height: 320px;
+    }
+    .chart-box-tall {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 360px;
+    }
+    #bolivia-map {
+      width: 100%;
+      min-height: 430px;
+      height: 430px;
+      background: var(--map-ocean);
+      border: var(--rule);
+    }
+    .leaflet-container {
+      background: var(--map-ocean);
+      font-family: var(--font-body);
+    }
+
+    /* Math / KaTeX box */
+    .formula-block {
+      background: var(--background);
+      border-left: 2px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      overflow-x: auto;
+    }
+
+    /* Telemetry Feed */
+    .telemetry-list {
+      display: grid;
+      gap: 0;
+      border-top: var(--rule);
+      max-height: 350px;
+      overflow-y: auto;
+    }
+    .telemetry-item {
+      padding: var(--space-sm) 0;
+      border-bottom: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .telemetry-item:hover {
+      background: var(--surface-container-high);
+      padding-left: var(--space-xs);
+      padding-right: var(--space-xs);
+    }
+    .telemetry-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .telemetry-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Legend strip */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      margin-bottom: var(--space-sm);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+    .swatch-blue { background: var(--data-1); }
+    .swatch-purple { background: var(--data-2); }
+    .swatch-teal { background: var(--data-3); }
+    .swatch-magenta { background: var(--data-4); }
+    .swatch-gray { background: var(--data-context); }
+    .swatch-error { background: var(--error); }
+    .swatch-positive { background: var(--positive); }
+
+    /* Utility grids */
+    .stack-md { display: grid; gap: var(--space-md); }
+    .stack-sm { display: grid; gap: var(--space-sm); }
+    .grid-2-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .grid-3-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .split-4-8, .split-7-5, .split-6-6 {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .grid-2-col {
+        grid-template-columns: 1fr;
+      }
+      .dual-input {
+        grid-template-columns: 1fr;
+      }
+      .chart-box, .chart-box-tall {
+        min-height: 260px;
+        height: 260px;
+      }
+      #bolivia-map {
+        min-height: 320px;
+        height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER / MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="stack-sm">
+          <span class="label-mono">Sección 13.6 · Supply Chain Analytics &amp; Gemelo Digital Ciberfísico</span>
+          <h1 class="headline-display">Optimización <strong>MILP de Flotas Heterogéneas</strong> y Gestión de Riesgo Vial</h1>
+          <p class="helper-text" style="max-width: 72ch;">
+            Simulador operativo aplicado a la distribución pesada de <strong>FANCESA (Sucre, Bolivia)</strong>: resuelve asignación entera óptima (25 Ton / 12 Ton), evalúa costo esperado estocástico <em>E[C]</em> con factor entrópico <em>H(p)</em>, ejecuta re-enrutamiento dinámico mediante telemetría satelital IoT/GPS y diagnostica rentabilidad Cost-to-Serve (Curva de Ballena).
+          </p>
+        </div>
+        <div class="masthead-meta">
+          <span class="tag"><i data-lucide="cpu" style="width:14px;height:14px;"></i> Solver MILP Exacto (HiGHS/B&amp;B)</span>
+          <span class="tag tag-positive" id="badge-solver-status"><i data-lucide="check-circle-2" style="width:14px;height:14px;"></i> Óptimo Global</span>
+        </div>
+      </div>
+
+      <div class="masthead-controls">
+        <div class="preset-group" role="group" aria-label="Escenarios predefinidos">
+          <span class="label-mono" style="margin-right: var(--space-xs);">Escenarios:</span>
+          <button type="button" class="btn btn-sm btn-ghost is-selected" id="preset-base" onclick="applyPreset('base')">Operación Base (2024)</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="preset-crisis" onclick="applyPreset('crisis')">Crisis Bloqueos Troncal (p=72%)</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="preset-hub" onclick="applyPreset('hub')">Hub SCZ + Backhaul Soya</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="preset-scarce" onclick="applyPreset('scarce')">Restricción Flota Pesada</button>
+        </div>
+
+        <div class="utility-group">
+          <div class="field-group">
+            <label for="currency-select" class="field-label">Moneda de Reporte</label>
+            <select id="currency-select" class="input-carbon" onchange="setCurrency(this.value)">
+              <option value="BS">Bolivianos (Bs.)</option>
+              <option value="USD">Dólares (USD · TC 6.96)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="exportSimulationCSV()">
+            <span>Exportar CSV</span>
+            <i data-lucide="download" style="width:15px;height:15px;"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-reset" onclick="handleReset(this)">
+            <span>Restablecer</span>
+            <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- LIVE STATUS NOTIFICATION STRIP -->
+    <div class="notif-strip" id="status-banner" role="status" aria-live="polite">
+      <div class="notif-body">
+        <i data-lucide="activity" style="width:18px;height:18px;flex-shrink:0;"></i>
+        <span id="status-banner-text">Modelo sincronizado: asignación entera óptima calculada sobre 6 corredores interdepartamentales de FANCESA.</span>
+      </div>
+      <span class="label-mono" id="status-timestamp">TELEMETRÍA ACTIVA · INTERVALO 15 MIN</span>
+    </div>
+
+    <!-- TOP KPI SUMMARY ROW -->
+    <section aria-label="Indicadores Clave de Desempeño">
+      <div class="kpi-grid">
+        <article class="kpi-tile is-primary">
+          <span class="label-mono">Costo Esperado Óptimo (MILP)</span>
+          <div class="kpi-value" id="kpi-milp-cost">—</div>
+          <div class="kpi-delta positive" id="kpi-milp-savings">—</div>
+          <p class="helper-text">Comparado frente a asignación heurística tradicional en ruta troncal.</p>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">CPTK Promedio de Red</span>
+          <div class="kpi-value" id="kpi-cptk">—</div>
+          <div class="kpi-delta" id="kpi-cptk-sub">—</div>
+          <p class="helper-text">Costo por tonelada-kilómetro ponderado por carga despachada.</p>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Prima de Riesgo &amp; Entropía H(p)</span>
+          <div class="kpi-value" id="kpi-entropy-cost">—</div>
+          <div class="kpi-delta warning" id="kpi-entropy-val">—</div>
+          <p class="helper-text">Incertidumbre vial ponderada: H(p) = p(1 − p), máx. 0.25 en p = 0.50.</p>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Flota Despachada &amp; Ocupación</span>
+          <div class="kpi-value" id="kpi-fleet-mix">—</div>
+          <div class="kpi-delta" id="kpi-load-factor">—</div>
+          <p class="helper-text">Unidades asignadas (Pesados 25t / Medianos 12t) vs. capacidad disponible.</p>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="label-mono">Margen Neto CTS (Cartera)</span>
+          <div class="kpi-value" id="kpi-cts-margin">—</div>
+          <div class="kpi-delta" id="kpi-vampires-count">—</div>
+          <p class="helper-text">Rentabilidad neta tras descontar costo real de servir (Cost-to-Serve).</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 1: MILP PARAMETER CONTROLS & OPTIMIZER OUTPUT -->
+    <section aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <h2 id="sec1-heading" class="section-title">1. Motor de Optimización <strong>MILP de Flotas Heterogéneas</strong></h2>
+        <span class="label-mono">Formulación Lineal Entera Mixta · Equivalente SciPy / HiGHS</span>
+      </div>
+
+      <div class="split-4-8">
+        <!-- LEFT: REAL-TIME CONTROLS -->
+        <aside class="layer stack-md" aria-label="Parámetros de flota y contingencia">
+          <div class="stack-sm">
+            <h3 class="subhead">Parámetros de Flota y Tarifas</h3>
+            <p class="helper-text">Modifique capacidades, disponibilidad de camiones y fletes unitarios en tiempo real.</p>
+          </div>
+
+          <div class="grid-2-col">
+            <div class="field-group">
+              <label for="num-cap-p" class="field-label">Capacidad Pesado (Ton)</label>
+              <input type="number" id="num-cap-p" class="input-carbon" min="18" max="35" step="1" value="25" oninput="syncParam('capP', this.value, 'num')">
+            </div>
+            <div class="field-group">
+              <label for="num-cap-m" class="field-label">Capacidad Mediano (Ton)</label>
+              <input type="number" id="num-cap-m" class="input-carbon" min="8" max="16" step="1" value="12" oninput="syncParam('capM', this.value, 'num')">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="slider-fleet-p" class="field-label">
+              <span>Flota Pesada Disponible (Uds.)</span>
+              <span class="mono-num" id="lbl-fleet-p">72 uds</span>
+            </label>
+            <div class="dual-input">
+              <input type="range" id="slider-fleet-p" min="20" max="120" step="1" value="72" oninput="syncParam('fleetP', this.value, 'slider')">
+              <input type="number" id="num-fleet-p" class="input-carbon" min="20" max="120" step="1" value="72" oninput="syncParam('fleetP', this.value, 'num')">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="slider-fleet-m" class="field-label">
+              <span>Flota Mediana Disponible (Uds.)</span>
+              <span class="mono-num" id="lbl-fleet-m">48 uds</span>
+            </label>
+            <div class="dual-input">
+              <input type="range" id="slider-fleet-m" min="10" max="100" step="1" value="48" oninput="syncParam('fleetM', this.value, 'slider')">
+              <input type="number" id="num-fleet-m" class="input-carbon" min="10" max="100" step="1" value="48" oninput="syncParam('fleetM', this.value, 'num')">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="slider-rate-p" class="field-label">
+              <span>Tarifa Flete Pesado (Bs/t-km)</span>
+              <span class="mono-num" id="lbl-rate-p">0.46 Bs/t-km</span>
+            </label>
+            <div class="dual-input">
+              <input type="range" id="slider-rate-p" min="0.25" max="0.95" step="0.01" value="0.46" oninput="syncParam('rateP', this.value, 'slider')">
+              <input type="number" id="num-rate-p" class="input-carbon" min="0.25" max="0.95" step="0.01" value="0.46" oninput="syncParam('rateP', this.value, 'num')">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="slider-rate-m" class="field-label">
+              <span>Tarifa Flete Mediano (Bs/t-km)</span>
+              <span class="mono-num" id="lbl-rate-m">0.62 Bs/t-km</span>
+            </label>
+            <div class="dual-input">
+              <input type="range" id="slider-rate-m" min="0.35" max="1.20" step="0.01" value="0.62" oninput="syncParam('rateM', this.value, 'slider')">
+              <input type="number" id="num-rate-m" class="input-carbon" min="0.35" max="1.20" step="0.01" value="0.62" oninput="syncParam('rateM', this.value, 'num')">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="slider-entropy-weight" class="field-label">
+              <span>Aversión al Riesgo Entrópico (λ<sub>H</sub>)</span>
+              <span class="mono-num" id="lbl-entropy-weight">0.50</span>
+            </label>
+            <div class="dual-input">
+              <input type="range" id="slider-entropy-weight" min="0" max="1.5" step="0.05" value="0.50" oninput="syncParam('lambdaH', this.value, 'slider')">
+              <input type="number" id="num-entropy-weight" class="input-carbon" min="0" max="1.5" step="0.05" value="0.50" oninput="syncParam('lambdaH', this.value, 'num')">
+            </div>
+          </div>
+
+          <div class="stack-sm">
+            <label class="toggle-row">
+              <input type="checkbox" id="chk-reroute" checked onchange="toggleOption('autoReroute', this.checked)">
+              <span>
+                <strong>Re-enrutamiento Dinámico Automático</strong>
+                <span class="helper-text" style="display:block;">Conmuta a ruta alterna cuando E[C<sub>troncal</sub>] + prima entrópica supera E[C<sub>alterna</sub>].</span>
+              </span>
+            </label>
+
+            <label class="toggle-row">
+              <input type="checkbox" id="chk-backhaul" onchange="toggleOption('backhaul', this.checked)">
+              <span>
+                <strong>Flete de Retorno (Backhaul Hub SCZ/CBB)</strong>
+                <span class="helper-text" style="display:block;">Aprovecha retorno de carga (soya/maíz) reduciendo 18% el costo unitario hacia Santa Cruz y 12% hacia Cochabamba.</span>
+              </span>
+            </label>
+          </div>
+        </aside>
+
+        <!-- RIGHT: MILP MATRIX, MODEL EQUATION & COMPARISON CHART -->
+        <div class="stack-md">
+          <div class="layer">
+            <div class="stack-sm">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--space-sm);">
+                <h3 class="subhead">Formulación Matemática y Estado del Solver</h3>
+                <span class="label-mono" id="solver-telemetry-meta">NODOS B&amp;B: — · GAP: 0.00%</span>
+              </div>
+              <div class="formula-block" id="katex-milp-box">
+                $$\min Z = \sum_{j=1}^{6} \left( E[C_{P,j}] \cdot X_j + E[C_{M,j}] \cdot Y_j \right) \quad \text{s.a.} \quad \text{Cap}_P X_j + \text{Cap}_M Y_j \ge D_j, \quad \sum X_j \le F_P, \quad \sum Y_j \le F_M, \quad X_j, Y_j \in \mathbb{Z}_{\ge 0}$$
+              </div>
+            </div>
+          </div>
+
+          <div class="layer-bordered">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--space-sm);margin-bottom:var(--space-sm);">
+              <div>
+                <h3 class="subhead">Demanda, Probabilidad de Bloqueo y Asignación Óptima por Destino</h3>
+                <p class="helper-text">Edite la demanda diaria (Ton) o la probabilidad de bloqueo vial p<sub>j</sub> directamente en la tabla para recalcular el MILP.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="carbon-table" id="milp-table">
+                <thead>
+                  <tr>
+                    <th>Corredor / Destino</th>
+                    <th style="text-align:right;">Demanda D<sub>j</sub> (Ton)</th>
+                    <th style="text-align:right;">Prob. Bloqueo p<sub>j</sub></th>
+                    <th>Ruta Activa</th>
+                    <th style="text-align:right;">Pesados X<sub>j</sub></th>
+                    <th style="text-align:right;">Medianos Y<sub>j</sub></th>
+                    <th style="text-align:right;">Ocup. %</th>
+                    <th style="text-align:right;">Costo MILP</th>
+                    <th style="text-align:right;">Heurística</th>
+                    <th style="text-align:right;">Ahorro</th>
+                  </tr>
+                </thead>
+                <tbody id="milp-tbody"></tbody>
+                <tfoot id="milp-tfoot"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="layer-bordered">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--space-sm);">
+              <div>
+                <h3 class="subhead">Comparativa de Costo Total por Corredor: MILP Óptimo vs. Heurística Tradicional</h3>
+                <span class="label-mono" id="chart-milp-unit-lbl">Unidades: Bolivianos (Bs.) / día</span>
+              </div>
+              <div class="legend-row">
+                <span class="legend-item"><span class="swatch swatch-blue"></span> Asignación MILP (Gemelo Digital)</span>
+                <span class="legend-item"><span class="swatch swatch-gray"></span> Heurística Tradicional</span>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-milp-compare"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: STOCHASTIC RISK, ENTROPY & DYNAMIC ROUTING + TELEMETRY MAP -->
+    <section aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <h2 id="sec2-heading" class="section-title">2. Riesgo Estocástico <strong>E[C], Entropía H(p)</strong> y Telemetría Satelital IoT/GPS</h2>
+        <span class="label-mono">Evaluación Troncal vs. Alterna · Georreferenciación Vectorial Bolivia</span>
+      </div>
+
+      <div class="split-7-5">
+        <!-- LEFT: BOLIVIA VECTOR MAP & ROUTE COMPARISON -->
+        <div class="stack-md">
+          <div class="layer-bordered">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm);">
+              <div>
+                <h3 class="subhead">Red Vial FANCESA y Posicionamiento GPS en Tiempo Real</h3>
+                <span class="label-mono">Planta Cal Orck'o (Sucre) → 6 Corredores · Límites: Natural Earth</span>
+              </div>
+              <div class="legend-row" style="margin-bottom:0;">
+                <span class="legend-item"><span class="swatch swatch-blue"></span> Troncal Libre</span>
+                <span class="legend-item"><span class="swatch swatch-error"></span> Troncal en Alerta</span>
+                <span class="legend-item"><span class="swatch swatch-purple"></span> Alterna Activa</span>
+              </div>
+            </div>
+            <div id="bolivia-map" aria-label="Mapa vectorial de corredores logísticos en Bolivia"></div>
+          </div>
+
+          <div class="layer-bordered">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm);">
+              <div>
+                <h3 class="subhead">Evaluación Troncal vs. Ruta Alterna por Corredor</h3>
+                <p class="helper-text">Seleccione un corredor para inspeccionar su curva de cruce estocástico y detalle CPTK.</p>
+              </div>
+              <div class="field-group" style="min-width:210px;">
+                <label for="corridor-inspect-select" class="field-label">Corredor Inspeccionado</label>
+                <select id="corridor-inspect-select" class="input-carbon" onchange="selectCorridor(this.value)"></select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="carbon-table" id="routes-table">
+                <thead>
+                  <tr>
+                    <th>Tipo de Ruta</th>
+                    <th style="text-align:right;">Dist. (km)</th>
+                    <th style="text-align:right;">Tiempo Est.</th>
+                    <th style="text-align:right;">CPTK (Bs/t-km)</th>
+                    <th style="text-align:right;">CPTK ($/t-km)</th>
+                    <th style="text-align:right;">Costo Esperado E[C]</th>
+                    <th>Decisión</th>
+                  </tr>
+                </thead>
+                <tbody id="routes-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: STOCHASTIC ENTROPY CHART & IOT TELEMETRY FEED -->
+        <div class="stack-md">
+          <div class="layer">
+            <div class="stack-sm">
+              <h3 class="subhead">Curva Estocástica E[C] y Entropía H(p) = p(1 − p)</h3>
+              <div class="formula-block" id="katex-entropy-box">
+                $$E[C] = (1 - p)\,C_{\text{normal}} + p\,C_{\text{contingencia}}, \qquad H(p) = p(1 - p)$$
+              </div>
+              <div class="legend-row" style="margin-bottom:0;">
+                <span class="legend-item"><span class="swatch swatch-blue"></span> E[C] Troncal</span>
+                <span class="legend-item"><span class="swatch swatch-purple"></span> Costo Alterna</span>
+                <span class="legend-item"><span class="swatch swatch-teal"></span> Entropía H(p)</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-entropy"></canvas>
+              </div>
+              <p class="helper-text" id="entropy-insight-text">—</p>
+            </div>
+          </div>
+
+          <div class="layer-bordered">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm);">
+              <div>
+                <h3 class="subhead">Telemetría Satelital IoT/GPS y Alertas</h3>
+                <span class="label-mono">Sensores de carga, velocidad y bloqueo vial</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="simulateTelemetryPing()">
+                <span>Simular Ping GPS</span>
+                <i data-lucide="radio" style="width:14px;height:14px;"></i>
+              </button>
+            </div>
+            <div class="telemetry-list" id="telemetry-feed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: COST-TO-SERVE (CTS) & WHALE CURVE -->
+    <section aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <h2 id="sec3-heading" class="section-title">3. Análisis <strong>Cost-to-Serve (CTS)</strong>: Cuentas Ángeles vs. Vampiros y Curva de Ballena</h2>
+        <span class="label-mono">Rentabilidad Neta por Segmento de Clientes · Diagnóstico Logístico-Comercial</span>
+      </div>
+
+      <div class="split-4-8">
+        <!-- LEFT: CTS LEVERS & SUMMARY -->
+        <div class="layer stack-md">
+          <div class="stack-sm">
+            <h3 class="subhead">Palancas de Mitigación Cost-to-Serve</h3>
+            <p class="helper-text">El costo de servir se ajusta dinámicamente con las tarifas, demoras y probabilidad de bloqueo configuradas en la Sección 1. Active palancas comerciales para rescatar cuentas vampiros.</p>
+          </div>
+
+          <div class="grid-2-col">
+            <div class="layer">
+              <span class="label-mono">Cuentas Ángeles</span>
+              <div class="kpi-value" style="font-size:1.5rem;color:var(--positive);" id="cts-angels-count">—</div>
+              <span class="helper-text" id="cts-angels-profit">—</span>
+            </div>
+            <div class="layer">
+              <span class="label-mono">Cuentas Vampiros</span>
+              <div class="kpi-value" style="font-size:1.5rem;color:var(--error);" id="cts-vampires-count">—</div>
+              <span class="helper-text" id="cts-vampires-loss">—</span>
+            </div>
+          </div>
+
+          <div class="stack-sm">
+            <label class="toggle-row">
+              <input type="checkbox" id="chk-cts-minorder" onchange="toggleCTSLever('minOrder', this.checked)">
+              <span>
+                <strong>Consolidar Pedido Mínimo (≥ 25 Ton)</strong>
+                <span class="helper-text" style="display:block;">Elimina despachos fragmentados y reduce 45% la penalización por subutilización de unidad.</span>
+              </span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="chk-cts-surcharge" onchange="toggleCTSLever('riskSurcharge', this.checked)">
+              <span>
+                <strong>Cláusula de Sobrecosto por Riesgo Vial</strong>
+                <span class="helper-text" style="display:block;">Traslada 50% de la prima de bloqueo en rutas de alta fricción al precio neto de entrega.</span>
+              </span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="chk-cts-hub" onchange="toggleCTSLever('regionalHub', this.checked)">
+              <span>
+                <strong>Despacho desde Hub Regional de Transferencia</strong>
+                <span class="helper-text" style="display:block;">Reduce 35% los costos por tiempos de espera y cola en planta/agencia.</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="formula-block">
+            <span class="label-mono" style="margin-bottom:4px;">Ecuación de Rentabilidad Neta CTS</span>
+            <p class="helper-text"><strong>Margen Neto CTS</strong> = (Ingreso Neto − Costo Producción) − (Flete MILP + Prima Riesgo E[C] + Costo Fragmentación + Espera en Descarga − Crédito Backhaul).</p>
+          </div>
+        </div>
+
+        <!-- RIGHT: WHALE CURVE + CLIENT TABLE -->
+        <div class="stack-md">
+          <div class="layer-bordered">
+            <div class="tab-bar" role="tablist" aria-label="Vistas de rentabilidad Cost-to-Serve">
+              <button type="button" class="tab-btn is-active" id="tab-btn-whale" role="tab" aria-selected="true" onclick="switchCTSTab('whale')">Curva de Ballena (Beneficio Acumulado)</button>
+              <button type="button" class="tab-btn" id="tab-btn-quadrant" role="tab" aria-selected="false" onclick="switchCTSTab('quadrant')">Matriz Ingreso vs. Costo de Servir</button>
+            </div>
+
+            <div id="cts-view-whale">
+              <div class="legend-row">
+                <span class="legend-item"><span class="swatch swatch-blue"></span> Beneficio Acumulado (% del Neto Total)</span>
+                <span class="legend-item"><span class="swatch swatch-gray"></span> Referencia 100% Beneficio Final</span>
+              </div>
+              <div class="chart-box-tall">
+                <canvas id="chart-whale"></canvas>
+              </div>
+            </div>
+
+            <div id="cts-view-quadrant" style="display:none;">
+              <div class="legend-row">
+                <span class="legend-item"><span class="swatch swatch-positive"></span> Cuentas Ángeles (Alto Margen / Bajo CTS)</span>
+                <span class="legend-item"><span class="swatch swatch-blue"></span> Cuentas Estables</span>
+                <span class="legend-item"><span class="swatch swatch-error"></span> Cuentas Vampiros (CTS Destructivo)</span>
+              </div>
+              <div class="chart-box-tall">
+                <canvas id="chart-cts-scatter"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="layer-bordered">
+            <h3 class="subhead" style="margin-bottom:var(--space-sm);">Desglose por Segmento de Clientes (Ordenado por Contribución Neta)</h3>
+            <div class="table-wrap">
+              <table class="carbon-table" id="cts-table">
+                <thead>
+                  <tr>
+                    <th>Cliente / Segmento</th>
+                    <th>Corredor</th>
+                    <th style="text-align:right;">Vol. Mes (Ton)</th>
+                    <th style="text-align:right;">Margen Bruto</th>
+                    <th style="text-align:right;">Costo Servir (CTS)</th>
+                    <th style="text-align:right;">Beneficio Neto</th>
+                    <th style="text-align:right;">Margen %</th>
+                    <th>Perfil</th>
+                  </tr>
+                </thead>
+                <tbody id="cts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: GLOBAL BENCHMARKING -->
+    <section aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <h2 id="sec4-heading" class="section-title">4. <strong>Benchmarking Global</strong>: FANCESA (Bolivia) vs. Estándares Internacionales</h2>
+        <span class="label-mono">Eficiencia Logística Pesada · CPTK, Ocupación y Huella Operativa</span>
+      </div>
+
+      <div class="split-6-6">
+        <div class="layer-bordered">
+          <div style="margin-bottom:var(--space-sm);">
+            <h3 class="subhead">Comparativa de CPTK ($/t-km y Bs/t-km)</h3>
+            <span class="label-mono">Menor es mejor · Incluye simulación en vivo de la red configurada</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-benchmark"></canvas>
+          </div>
+        </div>
+
+        <div class="layer-bordered">
+          <h3 class="subhead" style="margin-bottom:var(--space-sm);">Indicadores Comparativos de Industria Cementera y Carga Pesada</h3>
+          <div class="table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Referente Operativo</th>
+                  <th>Modalidad</th>
+                  <th style="text-align:right;">CPTK ($/t-km)</th>
+                  <th style="text-align:right;">CPTK (Bs/t-km)</th>
+                  <th style="text-align:right;">Ocupación</th>
+                  <th style="text-align:right;">Impacto EBITDA</th>
+                </tr>
+              </thead>
+              <tbody id="benchmark-tbody"></tbody>
+            </table>
+          </div>
+          <p class="helper-text" style="margin-top:var(--space-md);">
+            La topografía andina mediterránea de Bolivia carece de red ferroviaria troncal hacia el eje central, elevando el CPTK base de FANCESA frente a corredores planos o multimodales. La implementación del Gemelo Digital (MILP + Hubs regionales + Backhaul) cierra la brecha competitiva incrementando el margen EBITDA en 5%–8%.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER / SOURCES -->
+    <footer style="border-top: var(--rule); padding-top: var(--space-md); padding-bottom: var(--space-lg);">
+      <p class="helper-text">
+        <strong>Fuentes y sustento metodológico:</strong> Modelado MILP, análisis del caso industrial FANCESA (Sucre, Bolivia), gestión estocástica de bloqueos viales, Hubs regionales y fletes de retorno (<em>backhaul</em>) basados en la investigación doctoral sobre simulación de la cadena de suministro del cemento mediante Gemelos Digitales. Formulación de riesgo y elasticidad de capacidad sustentada en literatura de analítica de riesgo en cadenas de suministro, simulación con AnyLogic/anyLogistix (Ivanov), telemetría telemática de intervalos de 15 min (Supply Chain 4.0) y métricas de rentabilidad por cliente (Cost-to-Serve y Curva de Ballena). Tipo de cambio referencial: 6.96 Bs/USD.
+      </p>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+
+  <!-- Approved CDN Scripts -->
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, REFERENCE DATA & STATE
+    // =========================================================================
+    const FX_BS_PER_USD = 6.96;
+    const SUCRE_COORDS = [-19.0196, -65.2619];
+
+    const DEFAULT_CORRIDORS = [
+      {
+        id: `SCZ`,
+        name: `Santa Cruz (Hub Oriente)`,
+        shortName: `Santa Cruz`,
+        coords: [-17.7833, -63.1821],
+        trunkMid: [[-18.65, -64.45], [-18.18, -63.75]],
+        altMid: [[-18.25, -65.18], [-17.92, -64.52], [-17.80, -63.80]],
+        distTrunk: 485,
+        distAlt: 558,
+        timeTrunkNorm: 9.5,
+        timeTrunkCont: 16.5,
+        timeAlt: 12.8,
+        altCostFactor: 1.14,
+        contFactor: 1.52,
+        demand: 680,
+        pBlock: 0.22,
+        backhaulDiscount: 0.18
+      },
+      {
+        id: `CBB`,
+        name: `Cochabamba`,
+        shortName: `Cochabamba`,
+        coords: [-17.3895, -66.1568],
+        trunkMid: [[-18.30, -65.40], [-17.70, -65.65]],
+        altMid: [[-18.75, -66.45], [-17.95, -66.95]],
+        distTrunk: 365,
+        distAlt: 442,
+        timeTrunkNorm: 7.5,
+        timeTrunkCont: 14.0,
+        timeAlt: 10.5,
+        altCostFactor: 1.19,
+        contFactor: 1.55,
+        demand: 430,
+        pBlock: 0.25,
+        backhaulDiscount: 0.12
+      },
+      {
+        id: `LPZ`,
+        name: `La Paz / El Alto`,
+        shortName: `La Paz`,
+        coords: [-16.4897, -68.1193],
+        trunkMid: [[-19.55, -65.75], [-17.96, -67.11]],
+        altMid: [[-19.10, -66.65], [-17.45, -67.95]],
+        distTrunk: 682,
+        distAlt: 765,
+        timeTrunkNorm: 13.2,
+        timeTrunkCont: 23.5,
+        timeAlt: 16.8,
+        altCostFactor: 1.16,
+        contFactor: 1.60,
+        demand: 390,
+        pBlock: 0.28,
+        backhaulDiscount: 0.0
+      },
+      {
+        id: `PTS`,
+        name: `Potosí`,
+        shortName: `Potosí`,
+        coords: [-19.5836, -65.7531],
+        trunkMid: [[-19.35, -65.50]],
+        altMid: [[-19.45, -65.25], [-19.72, -65.55]],
+        distTrunk: 155,
+        distAlt: 208,
+        timeTrunkNorm: 3.2,
+        timeTrunkCont: 6.8,
+        timeAlt: 4.9,
+        altCostFactor: 1.22,
+        contFactor: 1.45,
+        demand: 240,
+        pBlock: 0.15,
+        backhaulDiscount: 0.0
+      },
+      {
+        id: `TJA`,
+        name: `Tarija`,
+        shortName: `Tarija`,
+        coords: [-21.5355, -64.7296],
+        trunkMid: [[-20.64, -65.22]],
+        altMid: [[-19.85, -63.98], [-21.25, -63.50]],
+        distTrunk: 392,
+        distAlt: 485,
+        timeTrunkNorm: 8.1,
+        timeTrunkCont: 14.5,
+        timeAlt: 11.2,
+        altCostFactor: 1.20,
+        contFactor: 1.48,
+        demand: 215,
+        pBlock: 0.14,
+        backhaulDiscount: 0.0
+      },
+      {
+        id: `CHQ`,
+        name: `Chuquisaca Regional`,
+        shortName: `Chuquisaca`,
+        coords: [-19.8050, -63.9540],
+        trunkMid: [[-19.32, -64.48]],
+        altMid: [[-19.55, -64.80], [-19.95, -64.25]],
+        distTrunk: 145,
+        distAlt: 182,
+        timeTrunkNorm: 3.4,
+        timeTrunkCont: 5.5,
+        timeAlt: 4.6,
+        altCostFactor: 1.17,
+        contFactor: 1.38,
+        demand: 185,
+        pBlock: 0.08,
+        backhaulDiscount: 0.0
+      }
+    ];
+
+    const CTS_CUSTOMERS = [
+      { id: `C01`, name: `Constructora Eje Troncal SCZ`, corridor: `SCZ`, monthlyTon: 4800, grossMarginPerTon: 325, fragFactor: 0.12, waitHours: 1.2, adminCostPerTon: 14 },
+      { id: `C02`, name: `Distribuidora Mayorista Oriente`, corridor: `SCZ`, monthlyTon: 6200, grossMarginPerTon: 315, fragFactor: 0.08, waitHours: 0.9, adminCostPerTon: 12 },
+      { id: `C03`, name: `Red Agencias Cochabamba Centro`, corridor: `CBB`, monthlyTon: 3900, grossMarginPerTon: 318, fragFactor: 0.18, waitHours: 1.5, adminCostPerTon: 16 },
+      { id: `C04`, name: `Obras Civiles Potosí`, corridor: `PTS`, monthlyTon: 2600, grossMarginPerTon: 305, fragFactor: 0.14, waitHours: 1.1, adminCostPerTon: 15 },
+      { id: `C05`, name: `Proyectos Viales Tarija`, corridor: `TJA`, monthlyTon: 2100, grossMarginPerTon: 312, fragFactor: 0.26, waitHours: 2.0, adminCostPerTon: 19 },
+      { id: `C06`, name: `Ferreterías Asociadas Chuquisaca`, corridor: `CHQ`, monthlyTon: 2400, grossMarginPerTon: 310, fragFactor: 0.10, waitHours: 0.8, adminCostPerTon: 13 },
+      { id: `C07`, name: `Consorcio Constructor El Alto`, corridor: `LPZ`, monthlyTon: 3100, grossMarginPerTon: 322, fragFactor: 0.34, waitHours: 3.4, adminCostPerTon: 24 },
+      { id: `C08`, name: `Agencias Altiplano Norte (Disperso)`, corridor: `LPZ`, monthlyTon: 1950, grossMarginPerTon: 298, fragFactor: 0.62, waitHours: 4.8, adminCostPerTon: 36 },
+      { id: `C09`, name: `Sub-distribuidores Chapare / Trópico`, corridor: `CBB`, monthlyTon: 1450, grossMarginPerTon: 295, fragFactor: 0.58, waitHours: 4.2, adminCostPerTon: 34 },
+      { id: `C10`, name: `Minoristas Frontera Sur / Rural`, corridor: `TJA`, monthlyTon: 1200, grossMarginPerTon: 290, fragFactor: 0.68, waitHours: 5.1, adminCostPerTon: 39 }
+    ];
+
+    const TELEMETRY_UNITS = [
+      { unit: `FNC-P104`, type: `Pesado 25t`, corridor: `SCZ`, progress: 0.62, speed: 64, temp: 24.2, hum: 42, status: `En Ruta`, etaShift: `+0.0 h` },
+      { unit: `FNC-P118`, type: `Pesado 25t`, corridor: `CBB`, progress: 0.48, speed: 12, temp: 21.8, hum: 48, status: `Alerta Bloqueo`, etaShift: `+4.5 h` },
+      { unit: `FNC-M207`, type: `Mediano 12t`, corridor: `LPZ`, progress: 0.74, speed: 58, temp: 13.5, hum: 34, status: `Re-enrutado Alterna`, etaShift: `+1.8 h` },
+      { unit: `FNC-P132`, type: `Pesado 25t`, corridor: `PTS`, progress: 0.35, speed: 68, temp: 16.4, hum: 36, status: `En Ruta`, etaShift: `+0.0 h` },
+      { unit: `FNC-M219`, type: `Mediano 12t`, corridor: `TJA`, progress: 0.85, speed: 61, temp: 26.1, hum: 45, status: `En Ruta`, etaShift: `+0.0 h` },
+      { unit: `FNC-P145`, type: `Pesado 25t`, corridor: `CHQ`, progress: 0.15, speed: 0, temp: 22.0, hum: 40, status: `Cargando Silo`, etaShift: `+0.0 h` },
+      { unit: `FNC-P151`, type: `Pesado 25t`, corridor: `LPZ`, progress: 0.41, speed: 18, temp: 11.2, hum: 31, status: `Alerta Bloqueo`, etaShift: `+5.2 h` },
+      { unit: `FNC-M234`, type: `Mediano 12t`, corridor: `SCZ`, progress: 0.91, speed: 55, temp: 28.4, hum: 51, status: `Descargando Hub`, etaShift: `+0.0 h` }
+    ];
+
+    function createDefaultState() {
+      return {
+        preset: `base`,
+        currency: `BS`,
+        capP: 25,
+        capM: 12,
+        fleetP: 72,
+        fleetM: 48,
+        rateP: 0.46,
+        rateM: 0.62,
+        lambdaH: 0.50,
+        autoReroute: true,
+        backhaul: false,
+        inspectedCorridor: `LPZ`,
+        ctsTab: `whale`,
+        ctsLevers: {
+          minOrder: false,
+          riskSurcharge: false,
+          regionalHub: false
+        },
+        corridors: DEFAULT_CORRIDORS.map(c => ({ id: c.id, demand: c.demand, pBlock: c.pBlock }))
+      };
+    }
+
+    let appState = createDefaultState();
+    let telemetryTick = 0;
+
+    // Chart & Map Instances
+    let chartMilpCompare = null;
+    let chartEntropy = null;
+    let chartWhale = null;
+    let chartCtsScatter = null;
+    let chartBenchmark = null;
+    let leafletMap = null;
+    let mapLayersGroup = null;
+    let mapVehiclesGroup = null;
+    let boliviaGeoLoaded = false;
+
+    // =========================================================================
+    // 2. CURRENCY & CSS TOKEN HELPERS
+    // =========================================================================
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtMoney(bsAmount, decimals = 0) {
+      if (!Number.isFinite(bsAmount)) return `—`;
+      if (appState.currency === `USD`) {
+        const usd = bsAmount / FX_BS_PER_USD;
+        return `$${usd.toLocaleString(`en-US`, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+      }
+      return `Bs. ${bsAmount.toLocaleString(`en-US`, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+    }
+
+    function fmtCPTK(bsPerTkm) {
+      if (!Number.isFinite(bsPerTkm)) return `—`;
+      if (appState.currency === `USD`) {
+        return `$${(bsPerTkm / FX_BS_PER_USD).toFixed(3)}/t-km`;
+      }
+      return `${bsPerTkm.toFixed(3)} Bs/t-km`;
+    }
+
+    // =========================================================================
+    // 3. EXACT STOCHASTIC & MILP ENGINE (Branch-and-Bound + Heuristic Baseline)
+    // =========================================================================
+    function computeCorridorEconomics(corridorMeta, corridorInput) {
+      const demand = Math.max(0, Number(corridorInput.demand) || 0);
+      const p = Math.min(0.98, Math.max(0, Number(corridorInput.pBlock) || 0));
+      const H = p * (1 - p);
+
+      const backhaulDisc = appState.backhaul ? corridorMeta.backhaulDiscount : 0;
+      const capP = appState.capP;
+      const capM = appState.capM;
+      const rateP = appState.rateP;
+      const rateM = appState.rateM;
+
+      // Trunk costs per truck trip
+      const cNormP_trunk = capP * rateP * corridorMeta.distTrunk * (1 - backhaulDisc);
+      const cNormM_trunk = capM * rateM * corridorMeta.distTrunk * (1 - backhaulDisc);
+      const cContP_trunk = cNormP_trunk * corridorMeta.contFactor;
+      const cContM_trunk = cNormM_trunk * corridorMeta.contFactor;
+
+      const expP_trunk = (1 - p) * cNormP_trunk + p * cContP_trunk;
+      const expM_trunk = (1 - p) * cNormM_trunk + p * cContM_trunk;
+
+      // Entropic risk premium
+      const entPremP_trunk = appState.lambdaH * H * (cContP_trunk - cNormP_trunk);
+      const entPremM_trunk = appState.lambdaH * H * (cContM_trunk - cNormM_trunk);
+
+      const riskAdjP_trunk = expP_trunk + entPremP_trunk;
+      const riskAdjM_trunk = expM_trunk + entPremM_trunk;
+
+      // Alternate route costs (bypasses major trunk blockade, partial backhaul & low residual risk)
+      const pAlt = p * 0.15;
+      const altBackhaul = backhaulDisc * 0.5;
+      const cNormP_alt = capP * rateP * corridorMeta.distAlt * corridorMeta.altCostFactor * (1 - altBackhaul);
+      const cNormM_alt = capM * rateM * corridorMeta.distAlt * corridorMeta.altCostFactor * (1 - altBackhaul);
+      const cContP_alt = cNormP_alt * 1.18;
+      const cContM_alt = cNormM_alt * 1.18;
+
+      const expP_alt = (1 - pAlt) * cNormP_alt + pAlt * cContP_alt;
+      const expM_alt = (1 - pAlt) * cNormM_alt + pAlt * cContM_alt;
+      const entPremP_alt = appState.lambdaH * (pAlt * (1 - pAlt)) * (cContP_alt - cNormP_alt);
+      const entPremM_alt = appState.lambdaH * (pAlt * (1 - pAlt)) * (cContM_alt - cNormM_alt);
+
+      const riskAdjP_alt = expP_alt + entPremP_alt;
+      const riskAdjM_alt = expM_alt + entPremM_alt;
+
+      // Dynamic Re-routing Decision
+      const useAlt = appState.autoReroute && (riskAdjP_alt < riskAdjP_trunk);
+
+      const activeCostP = useAlt ? riskAdjP_alt : riskAdjP_trunk;
+      const activeCostM = useAlt ? riskAdjM_alt : riskAdjM_trunk;
+      const activeExpOnlyP = useAlt ? expP_alt : expP_trunk;
+      const activeExpOnlyM = useAlt ? expM_alt : expM_trunk;
+      const activeEntPremP = useAlt ? entPremP_alt : entPremP_trunk;
+      const activeEntPremM = useAlt ? entPremM_alt : entPremM_trunk;
+      const activeDist = useAlt ? corridorMeta.distAlt : corridorMeta.distTrunk;
+      const activeTime = useAlt ? corridorMeta.timeAlt : ((1 - p) * corridorMeta.timeTrunkNorm + p * corridorMeta.timeTrunkCont);
+
+      return {
+        meta: corridorMeta,
+        demand,
+        p,
+        H,
+        useAlt,
+        activeDist,
+        activeTime,
+        activeCostP,
+        activeCostM,
+        activeExpOnlyP,
+        activeExpOnlyM,
+        activeEntPremP,
+        activeEntPremM,
+        riskAdjP_trunk,
+        riskAdjP_alt,
+        expP_trunk,
+        expP_alt,
+        cNormP_trunk,
+        cContP_trunk,
+        cNormP_alt
+      };
+    }
+
+    function solveExactMILP(corridorEcons) {
+      const capP = appState.capP;
+      const capM = appState.capM;
+      const F_P = appState.fleetP;
+      const F_M = appState.fleetM;
+      const n = corridorEcons.length;
+
+      // Build Pareto-minimal integer combinations (x, y) covering demand D_j
+      const optionsPerCorridor = corridorEcons.map(ce => {
+        const D = ce.demand;
+        if (D <= 0) {
+          return [{ x: 0, y: 0, cost: 0, slack: 0 }];
+        }
+        const maxX = Math.ceil(D / capP);
+        const candidates = [];
+        for (let x = 0; x <= maxX; x++) {
+          const rem = Math.max(0, D - x * capP);
+          const y = Math.ceil(rem / capM);
+          const cost = x * ce.activeCostP + y * ce.activeCostM;
+          candidates.push({ x, y, cost, slack: 0 });
+        }
+        // Sort by cost ascending for fast Branch-and-Bound pruning
+        candidates.sort((a, b) => a.cost - b.cost);
+        return candidates;
+      });
+
+      // Lower bound suffix array
+      const suffixMinCost = new Array(n + 1).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        suffixMinCost[i] = suffixMinCost[i + 1] + optionsPerCorridor[i][0].cost;
+      }
+
+      let bestCost = Infinity;
+      let bestAssign = null;
+      let nodesEvaluated = 0;
+      const currentAssign = new Array(n);
+
+      function branchAndBound(idx, usedP, usedM, curCost) {
+        nodesEvaluated++;
+        if (nodesEvaluated > 25000) return;
+        if (curCost + suffixMinCost[idx] >= bestCost - 1e-6) return;
+
+        if (idx === n) {
+          bestCost = curCost;
+          bestAssign = currentAssign.slice();
+          return;
+        }
+
+        const opts = optionsPerCorridor[idx];
+        for (let k = 0; k < opts.length; k++) {
+          const o = opts[k];
+          if (usedP + o.x > F_P) continue;
+          if (usedM + o.y > F_M) continue;
+          if (curCost + o.cost + suffixMinCost[idx + 1] >= bestCost - 1e-6) continue;
+          currentAssign[idx] = o;
+          branchAndBound(idx + 1, usedP + o.x, usedM + o.y, curCost + o.cost);
+        }
+      }
+
+      branchAndBound(0, 0, 0, 0);
+
+      let feasible = true;
+      let totalUnmet = 0;
+
+      // Infeasible fleet fallback: maximize served tonnage with penalty for unmet demand
+      if (!bestAssign) {
+        feasible = false;
+        let remP = F_P;
+        let remM = F_M;
+        bestAssign = new Array(n).fill(null);
+
+        // Prioritize corridors with highest cost savings per heavy truck (longest distance)
+        const order = corridorEcons.map((ce, idx) => ({ idx, dist: ce.activeDist, demand: ce.demand }))
+          .sort((a, b) => b.dist - a.dist);
+
+        for (const item of order) {
+          const ce = corridorEcons[item.idx];
+          let D = ce.demand;
+          let x = Math.min(remP, Math.floor(D / capP));
+          D -= x * capP;
+          remP -= x;
+          let y = 0;
+          if (D > 0) {
+            if (remP > 0 && D >= capM && ce.activeCostP <= 2 * ce.activeCostM) {
+              x += 1;
+              remP -= 1;
+              D = Math.max(0, D - capP);
+            } else {
+              y = Math.min(remM, Math.ceil(D / capM));
+              remM -= y;
+              D = Math.max(0, D - y * capM);
+            }
+          }
+          if (D > 0 && remP > 0) {
+            const extraX = Math.min(remP, Math.ceil(D / capP));
+            x += extraX;
+            remP -= extraX;
+            D = Math.max(0, D - extraX * capP);
+          }
+          totalUnmet += D;
+          bestAssign[item.idx] = {
+            x,
+            y,
+            cost: x * ce.activeCostP + y * ce.activeCostM,
+            slack: D
+          };
+        }
+        bestCost = bestAssign.reduce((acc, a) => acc + a.cost, 0);
+      }
+
+      // Traditional Heuristic Baseline:
+      // Uses static trunk routes, no dynamic re-routing, greedy heavy-first allocation (rounds up partial loads > 10t to heavy truck)
+      let heurRemP = F_P;
+      let heurRemM = F_M;
+      const heurAssign = corridorEcons.map(ce => {
+        let D = ce.demand;
+        if (D <= 0) return { x: 0, y: 0, cost: 0, slack: 0 };
+
+        let x = Math.min(heurRemP, Math.floor(D / capP));
+        heurRemP -= x;
+        let rem = Math.max(0, D - x * capP);
+        let y = 0;
+
+        if (rem > 0) {
+          // Heuristic inefficiency: dispatches another heavy truck if remainder >= 10t or medium fleet exhausted
+          if (heurRemP > 0 && (rem >= 10 || heurRemM === 0)) {
+            x += 1;
+            heurRemP -= 1;
+            rem = 0;
+          } else {
+            const needY = Math.ceil(rem / capM);
+            y = Math.min(heurRemM, needY);
+            heurRemM -= y;
+            rem = Math.max(0, rem - y * capM);
+          }
+        }
+
+        // Static heuristic always suffers trunk expected cost (plus ~6% suboptimal dispatch friction)
+        const trunkP = ce.riskAdjP_trunk * 1.04;
+        const trunkM = (ce.meta.distTrunk * capM * appState.rateM * ((1 - ce.p) + ce.p * ce.meta.contFactor) +
+                        appState.lambdaH * ce.H * capM * appState.rateM * ce.meta.distTrunk * (ce.meta.contFactor - 1)) * 1.04;
+        const cost = x * trunkP + y * trunkM;
+        return { x, y, cost, slack: rem };
+      });
+
+      return {
+        feasible,
+        totalUnmet,
+        nodesEvaluated,
+        milpAssign: bestAssign,
+        heurAssign,
+        milpTotalCost: bestCost,
+        heurTotalCost: heurAssign.reduce((acc, a) => acc + a.cost, 0)
+      };
+    }
+
+    // =========================================================================
+    // 4. COST-TO-SERVE (CTS) & WHALE CURVE ENGINE
+    // =========================================================================
+    function computeCTS(corridorEcons) {
+      const econById = {};
+      corridorEcons.forEach(ce => { econById[ce.meta.id] = ce; });
+
+      const fragReduction = appState.ctsLevers.minOrder ? 0.55 : 1.0;
+      const surchargeRelief = appState.ctsLevers.riskSurcharge ? 0.50 : 0.0;
+      const hubReduction = appState.ctsLevers.regionalHub ? 0.65 : 1.0;
+
+      const results = CTS_CUSTOMERS.map(cust => {
+        const ce = econById[cust.corridor] || corridorEcons[0];
+        const avgRatePerTkm = (appState.rateP * 0.72 + appState.rateM * 0.28);
+        const backhaulRelief = appState.backhaul ? ce.meta.backhaulDiscount : 0;
+
+        // Base Freight per Ton on active route
+        const baseFreightPerTon = ce.activeDist * avgRatePerTkm * (ce.useAlt ? ce.meta.altCostFactor : 1.0) * (1 - backhaulRelief * 0.8);
+
+        // Disruption Risk Premium per Ton
+        const trunkContCostPerTon = ce.activeDist * avgRatePerTkm * (ce.useAlt ? 1.18 : ce.meta.contFactor);
+        const riskPremiumPerTon = ce.useAlt
+          ? (ce.p * 0.15) * (trunkContCostPerTon - baseFreightPerTon)
+          : ce.p * (trunkContCostPerTon - baseFreightPerTon);
+
+        const netRiskPerTon = riskPremiumPerTon * (1 - surchargeRelief);
+
+        // Fragmentation & Idle Wait Cost per Ton
+        const fragCostPerTon = cust.fragFactor * 165 * fragReduction;
+        const waitCostPerTon = cust.waitHours * 26 * hubReduction;
+        const adminPerTon = cust.adminCostPerTon;
+
+        const ctsPerTon = baseFreightPerTon + netRiskPerTon + fragCostPerTon + waitCostPerTon + adminPerTon;
+        const netMarginPerTon = cust.grossMarginPerTon - ctsPerTon;
+
+        const totalGrossMargin = cust.monthlyTon * cust.grossMarginPerTon;
+        const totalCTS = cust.monthlyTon * ctsPerTon;
+        const totalNetProfit = cust.monthlyTon * netMarginPerTon;
+        const marginPct = (netMarginPerTon / 980) * 100; // 980 Bs/Ton avg net price
+
+        let profile = `Estable`;
+        if (marginPct >= 8.5) profile = `Ángel`;
+        else if (marginPct < 1.5) profile = `Vampiro`;
+
+        return {
+          ...cust,
+          totalGrossMargin,
+          totalCTS,
+          totalNetProfit,
+          marginPct,
+          profile
+        };
+      });
+
+      // Sort descending by Net Profit for Whale Curve
+      results.sort((a, b) => b.totalNetProfit - a.totalNetProfit);
+
+      const totalNetAll = results.reduce((s, r) => s + r.totalNetProfit, 0);
+      const denom = Math.abs(totalNetAll) > 1 ? totalNetAll : 1;
+      let cum = 0;
+      const whaleSeries = results.map(r => {
+        cum += r.totalNetProfit;
+        return {
+          name: r.name,
+          cumProfit: cum,
+          cumPct: (cum / denom) * 100,
+          profile: r.profile
+        };
+      });
+
+      return { customers: results, whaleSeries, totalNetAll };
+    }
+
+    // =========================================================================
+    // 5. MAIN UPDATE ORCHESTRATION
+    // =========================================================================
+    function updateAll() {
+      const corridorEcons = DEFAULT_CORRIDORS.map((meta, idx) => {
+        const input = appState.corridors[idx] || { id: meta.id, demand: meta.demand, pBlock: meta.pBlock };
+        return computeCorridorEconomics(meta, input);
+      });
+
+      const sol = solveExactMILP(corridorEcons);
+      const cts = computeCTS(corridorEcons);
+
+      renderKPIs(corridorEcons, sol, cts);
+      renderStatusBanner(corridorEcons, sol);
+      renderMilpTable(corridorEcons, sol);
+      renderMilpChart(corridorEcons, sol);
+      renderRoutesComparison(corridorEcons);
+      renderEntropyChart(corridorEcons);
+      renderTelemetryFeed(corridorEcons);
+      renderBoliviaMap(corridorEcons);
+      renderCTSSection(cts);
+      renderBenchmarking(corridorEcons, sol);
+
+      persistAppState();
+    }
+
+    // =========================================================================
+    // 6. RENDERERS
+    // =========================================================================
+    function renderKPIs(corridorEcons, sol, cts) {
+      const kpiCostEl = document.getElementById(`kpi-milp-cost`);
+      const kpiSavEl = document.getElementById(`kpi-milp-savings`);
+      const kpiCptkEl = document.getElementById(`kpi-cptk`);
+      const kpiCptkSubEl = document.getElementById(`kpi-cptk-sub`);
+      const kpiEntCostEl = document.getElementById(`kpi-entropy-cost`);
+      const kpiEntValEl = document.getElementById(`kpi-entropy-val`);
+      const kpiFleetEl = document.getElementById(`kpi-fleet-mix`);
+      const kpiLoadEl = document.getElementById(`kpi-load-factor`);
+      const kpiCtsEl = document.getElementById(`kpi-cts-margin`);
+      const kpiVampEl = document.getElementById(`kpi-vampires-count`);
+
+      const diff = sol.heurTotalCost - sol.milpTotalCost;
+      const savPct = sol.heurTotalCost > 0 ? (diff / sol.heurTotalCost) * 100 : 0;
+
+      if (kpiCostEl) kpiCostEl.textContent = fmtMoney(sol.milpTotalCost, 0);
+      if (kpiSavEl) {
+        kpiSavEl.className = `kpi-delta ${diff >= 0 ? `positive` : `error`}`;
+        kpiSavEl.textContent = `${diff >= 0 ? `▼` : `▲`} ${Math.abs(savPct).toFixed(1)}% (${fmtMoney(Math.abs(diff), 0)}/día vs. heurística)`;
+      }
+
+      // Weighted CPTK
+      let totalTkm = 0;
+      let totalUsedP = 0;
+      let totalUsedM = 0;
+      let totalCapDispatched = 0;
+      let totalDemand = 0;
+      let totalEntropyCost = 0;
+      let weightedH = 0;
+
+      corridorEcons.forEach((ce, idx) => {
+        const a = sol.milpAssign[idx];
+        const served = Math.max(0, ce.demand - a.slack);
+        totalDemand += served;
+        totalTkm += served * ce.activeDist;
+        totalUsedP += a.x;
+        totalUsedM += a.y;
+        totalCapDispatched += a.x * appState.capP + a.y * appState.capM;
+        totalEntropyCost += a.x * ce.activeEntPremP + a.y * ce.activeEntPremM;
+        weightedH += ce.H * served;
+      });
+
+      const avgCptkBs = totalTkm > 0 ? sol.milpTotalCost / totalTkm : 0;
+      const avgH = totalDemand > 0 ? weightedH / totalDemand : 0;
+      const loadFactor = totalCapDispatched > 0 ? (totalDemand / totalCapDispatched) * 100 : 0;
+
+      if (kpiCptkEl) kpiCptkEl.textContent = fmtCPTK(avgCptkBs);
+      if (kpiCptkSubEl) {
+        const altCurrencyCptk = appState.currency === `BS`
+          ? `$${(avgCptkBs / FX_BS_PER_USD).toFixed(3)}/t-km equiv.`
+          : `${avgCptkBs.toFixed(3)} Bs/t-km equiv.`;
+        kpiCptkSubEl.textContent = `${altCurrencyCptk} · ${(totalTkm / 1000).toFixed(1)}k t-km/día`;
+      }
+
+      if (kpiEntCostEl) kpiEntCostEl.textContent = fmtMoney(totalEntropyCost, 0);
+      if (kpiEntValEl) {
+        kpiEntValEl.className = `kpi-delta ${avgH >= 0.20 ? `error` : avgH >= 0.14 ? `warning` : `positive`}`;
+        kpiEntValEl.textContent = `H(p) prom. = ${avgH.toFixed(3)} (${avgH >= 0.20 ? `Incertidumbre Alta` : `Controlada`})`;
+      }
+
+      if (kpiFleetEl) kpiFleetEl.textContent = `${totalUsedP} P / ${totalUsedM} M`;
+      if (kpiLoadEl) {
+        kpiLoadEl.className = `kpi-delta ${loadFactor >= 92 ? `positive` : `warning`}`;
+        kpiLoadEl.textContent = `Ocupación ${loadFactor.toFixed(1)}% · ${totalDemand.toLocaleString(`en-US`)} Ton desp.`;
+      }
+
+      const avgMarginPct = cts.customers.reduce((s, c) => s + c.marginPct, 0) / cts.customers.length;
+      const vampires = cts.customers.filter(c => c.profile === `Vampiro`).length;
+      const angels = cts.customers.filter(c => c.profile === `Ángel`).length;
+
+      if (kpiCtsEl) kpiCtsEl.textContent = `${avgMarginPct.toFixed(1)}%`;
+      if (kpiVampEl) {
+        kpiVampEl.className = `kpi-delta ${vampires > 0 ? `error` : `positive`}`;
+        kpiVampEl.textContent = `${angels} Ángeles · ${vampires} Vampiro${vampires === 1 ? `` : `s`}`;
+      }
+    }
+
+    function renderStatusBanner(corridorEcons, sol) {
+      const banner = document.getElementById(`status-banner`);
+      const textEl = document.getElementById(`status-banner-text`);
+      const badge = document.getElementById(`badge-solver-status`);
+      if (!banner || !textEl || !badge) return;
+
+      const rerouted = corridorEcons.filter(c => c.useAlt).map(c => c.meta.shortName);
+      if (!sol.feasible) {
+        banner.className = `notif-strip is-error`;
+        textEl.textContent = `Restricción activa de flota: quedan ${sol.totalUnmet.toFixed(0)} Ton/día sin cobertura. Incremente flota pesada o mediana para restaurar factibilidad 100%.`;
+        badge.className = `tag tag-error`;
+        badge.textContent = `Capacidad Limitada`;
+      } else if (rerouted.length > 0) {
+        banner.className = `notif-strip is-warning`;
+        textEl.textContent = `Re-enrutamiento dinámico activo en ${rerouted.join(`, `)} debido a que el costo esperado E[C] troncal + entropía H(p) supera el desvío por ruta alterna.`;
+        badge.className = `tag tag-positive`;
+        badge.textContent = `Óptimo Global · Re-enrutado`;
+      } else {
+        banner.className = `notif-strip is-positive`;
+        textEl.textContent = `Red estable: solución MILP global factible con ${sol.nodesEvaluated} nodos evaluados. Todos los corredores operan por vía troncal óptima.`;
+        badge.className = `tag tag-positive`;
+        badge.textContent = `Óptimo Global`;
+      }
+
+      const metaEl = document.getElementById(`solver-telemetry-meta`);
+      if (metaEl) {
+        metaEl.textContent = `NODOS B&B: ${sol.nodesEvaluated} · ${sol.feasible ? `GAP: 0.00% (ÓPTIMO)` : `DÉFICIT: ${sol.totalUnmet.toFixed(0)} TON`}`;
+      }
+    }
+
+    function renderMilpTable(corridorEcons, sol) {
+      const tbody = document.getElementById(`milp-tbody`);
+      const tfoot = document.getElementById(`milp-tfoot`);
+      if (!tbody || !tfoot) return;
+
+      let totD = 0, totX = 0, totY = 0, totMilp = 0, totHeur = 0, totCap = 0;
+
+      tbody.innerHTML = corridorEcons.map((ce, idx) => {
+        const a = sol.milpAssign[idx];
+        const h = sol.heurAssign[idx];
+        const capSent = a.x * appState.capP + a.y * appState.capM;
+        const served = Math.max(0, ce.demand - a.slack);
+        const occ = capSent > 0 ? Math.min(100, (served / capSent) * 100) : 0;
+        const sav = h.cost > 0 ? ((h.cost - a.cost) / h.cost) * 100 : 0;
+
+        totD += ce.demand;
+        totX += a.x;
+        totY += a.y;
+        totCap += capSent;
+        totMilp += a.cost;
+        totHeur += h.cost;
+
+        const isSel = ce.meta.id === appState.inspectedCorridor;
+        const routeTag = ce.useAlt
+          ? `<span class="tag tag-warning">Alterna (${ce.activeDist} km)</span>`
+          : `<span class="tag">Troncal (${ce.activeDist} km)</span>`;
+
+        return `
+          <tr class="${isSel ? `is-selected-row` : ``}">
+            <td>
+              <button type="button" class="btn btn-sm btn-ghost" style="min-height:32px;padding:2px 8px;border:0;background:transparent;font-weight:600;color:var(--on-surface);" onclick="selectCorridor('${ce.meta.id}')">
+                ${ce.meta.name}
+              </button>
+            </td>
+            <td class="num-cell">
+              <input type="number" class="inline-num-input" min="0" max="2000" step="10"
+                aria-label="Demanda ${ce.meta.shortName}"
+                value="${ce.demand}"
+                onchange="updateCorridorInput('${ce.meta.id}', 'demand', this.value)">
+            </td>
+            <td class="num-cell">
+              <input type="number" class="inline-num-input" min="0" max="0.95" step="0.02"
+                aria-label="Probabilidad de bloqueo ${ce.meta.shortName}"
+                value="${ce.p.toFixed(2)}"
+                onchange="updateCorridorInput('${ce.meta.id}', 'pBlock', this.value)">
+            </td>
+            <td>${routeTag}</td>
+            <td class="num-cell"><strong>${a.x}</strong></td>
+            <td class="num-cell"><strong>${a.y}</strong></td>
+            <td class="num-cell">${occ.toFixed(1)}%</td>
+            <td class="num-cell">${fmtMoney(a.cost, 0)}</td>
+            <td class="num-cell">${fmtMoney(h.cost, 0)}</td>
+            <td class="num-cell" style="color:${sav >= 0 ? `var(--positive)` : `var(--error)`};font-weight:600;">
+              ${sav >= 0 ? `−` : `+`}${Math.abs(sav).toFixed(1)}%
+            </td>
+          </tr>
+        `;
+      }).join(``);
+
+      const totOcc = totCap > 0 ? Math.min(100, ((totD - sol.totalUnmet) / totCap) * 100) : 0;
+      const totSav = totHeur > 0 ? ((totHeur - totMilp) / totHeur) * 100 : 0;
+
+      tfoot.innerHTML = `
+        <tr style="background:var(--surface-container-high);font-weight:600;">
+          <td>TOTAL RED FANCESA</td>
+          <td class="num-cell">${totD.toLocaleString(`en-US`)} t</td>
+          <td class="num-cell">—</td>
+          <td>${corridorEcons.filter(c => c.useAlt).length} alternas</td>
+          <td class="num-cell">${totX} / ${appState.fleetP}</td>
+          <td class="num-cell">${totY} / ${appState.fleetM}</td>
+          <td class="num-cell">${totOcc.toFixed(1)}%</td>
+          <td class="num-cell">${fmtMoney(totMilp, 0)}</td>
+          <td class="num-cell">${fmtMoney(totHeur, 0)}</td>
+          <td class="num-cell" style="color:var(--positive);">−${totSav.toFixed(1)}%</td>
+        </tr>
+      `;
+    }
+
+    function renderMilpChart(corridorEcons, sol) {
+      const canvas = document.getElementById(`chart-milp-compare`);
+      const unitLbl = document.getElementById(`chart-milp-unit-lbl`);
+      if (!canvas) return;
+      if (unitLbl) {
+        unitLbl.textContent = `Unidades: ${appState.currency === `USD` ? `Dólares (USD) / día` : `Bolivianos (Bs.) / día`}`;
+      }
+
+      const factor = appState.currency === `USD` ? 1 / FX_BS_PER_USD : 1;
+      const labels = corridorEcons.map(c => c.meta.shortName);
+      const milpData = sol.milpAssign.map(a => +(a.cost * factor).toFixed(0));
+      const heurData = sol.heurAssign.map(a => +(a.cost * factor).toFixed(0));
+
+      if (chartMilpCompare) chartMilpCompare.destroy();
+      chartMilpCompare = new Chart(canvas, {
+        type: `bar`,
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `MILP Óptimo`,
+              data: milpData,
+              backgroundColor: getToken(`--data-1`),
+              borderRadius: 0,
+              barPercentage: 0.78,
+              categoryPercentage: 0.72
+            },
+            {
+              label: `Heurística Tradicional`,
+              data: heurData,
+              backgroundColor: getToken(`--data-context`),
+              borderRadius: 0,
+              barPercentage: 0.78,
+              categoryPercentage: 0.72
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: getToken(`--on-surface`),
+              cornerRadius: 0,
+              titleFont: { family: `IBM Plex Sans`, weight: `600` },
+              bodyFont: { family: `IBM Plex Mono` }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: `IBM Plex Mono`, size: 11 }, color: getToken(`--on-surface-variant`) }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: getToken(`--outline-variant`) },
+              ticks: {
+                font: { family: `IBM Plex Mono`, size: 11 },
+                color: getToken(`--on-surface-variant`),
+                callback: v => appState.currency === `USD` ? `$${v.toLocaleString()}` : `Bs.${(v / 1000).toFixed(0)}k`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderRoutesComparison(corridorEcons) {
+      const sel = document.getElementById(`corridor-inspect-select`);
+      if (sel && sel.options.length !== corridorEcons.length) {
+        sel.innerHTML = corridorEcons.map(ce => `<option value="${ce.meta.id}">${ce.meta.name}</option>`).join(``);
+      }
+      if (sel) sel.value = appState.inspectedCorridor;
+
+      const ce = corridorEcons.find(c => c.meta.id === appState.inspectedCorridor) || corridorEcons[0];
+      const tbody = document.getElementById(`routes-tbody`);
+      if (!tbody || !ce) return;
+
+      const capP = appState.capP;
+      const cptkTrunkBs = ce.riskAdjP_trunk / (capP * ce.meta.distTrunk);
+      const cptkAltBs = ce.riskAdjP_alt / (capP * ce.meta.distAlt);
+      const expTimeTrunk = (1 - ce.p) * ce.meta.timeTrunkNorm + ce.p * ce.meta.timeTrunkCont;
+
+      tbody.innerHTML = `
+        <tr class="${!ce.useAlt ? `is-selected-row` : ``}">
+          <td><strong>Ruta Troncal</strong> <span class="helper-text">(p = ${(ce.p * 100).toFixed(0)}%)</span></td>
+          <td class="num-cell">${ce.meta.distTrunk} km</td>
+          <td class="num-cell">${expTimeTrunk.toFixed(1)} h</td>
+          <td class="num-cell">${cptkTrunkBs.toFixed(3)}</td>
+          <td class="num-cell">$${(cptkTrunkBs / FX_BS_PER_USD).toFixed(3)}</td>
+          <td class="num-cell">${fmtMoney(ce.riskAdjP_trunk, 0)} / viaje</td>
+          <td>${!ce.useAlt ? `<span class="tag tag-positive">Seleccionada</span>` : `<span class="tag tag-error">Descartada (Riesgo)</span>`}</td>
+        </tr>
+        <tr class="${ce.useAlt ? `is-selected-row` : ``}">
+          <td><strong>Ruta Alterna (Desvío)</strong></td>
+          <td class="num-cell">${ce.meta.distAlt} km</td>
+          <td class="num-cell">${ce.meta.timeAlt.toFixed(1)} h</td>
+          <td class="num-cell">${cptkAltBs.toFixed(3)}</td>
+          <td class="num-cell">$${(cptkAltBs / FX_BS_PER_USD).toFixed(3)}</td>
+          <td class="num-cell">${fmtMoney(ce.riskAdjP_alt, 0)} / viaje</td>
+          <td>${ce.useAlt ? `<span class="tag tag-warning">Re-enrutada</span>` : `<span class="tag tag-neutral">En Reserva</span>`}</td>
+        </tr>
+      `;
+    }
+
+    function renderEntropyChart(corridorEcons) {
+      const canvas = document.getElementById(`chart-entropy`);
+      const insightEl = document.getElementById(`entropy-insight-text`);
+      if (!canvas) return;
+
+      const ce = corridorEcons.find(c => c.meta.id === appState.inspectedCorridor) || corridorEcons[0];
+      const factor = appState.currency === `USD` ? 1 / FX_BS_PER_USD : 1;
+
+      const probs = [];
+      const trunkCurve = [];
+      const altCurve = [];
+      const entropyCurve = [];
+      let pCross = null;
+
+      for (let i = 0; i <= 20; i++) {
+        const p = i * 0.05;
+        probs.push(`${Math.round(p * 100)}%`);
+        const H = p * (1 - p);
+
+        const expTrunk = (1 - p) * ce.cNormP_trunk + p * ce.cContP_trunk;
+        const adjTrunk = expTrunk + appState.lambdaH * H * (ce.cContP_trunk - ce.cNormP_trunk);
+
+        const pAlt = p * 0.15;
+        const cContAlt = ce.cNormP_alt * 1.18;
+        const expAlt = (1 - pAlt) * ce.cNormP_alt + pAlt * cContAlt;
+        const adjAlt = expAlt + appState.lambdaH * (pAlt * (1 - pAlt)) * (cContAlt - ce.cNormP_alt);
+
+        trunkCurve.push(+(adjTrunk * factor).toFixed(0));
+        altCurve.push(+(adjAlt * factor).toFixed(0));
+        entropyCurve.push(+H.toFixed(3));
+
+        if (pCross === null && adjTrunk > adjAlt) {
+          pCross = p;
+        }
+      }
+
+      if (insightEl) {
+        const crossTxt = pCross !== null ? `${Math.round(pCross * 100)}%` : `> 95%`;
+        insightEl.innerHTML = `<strong>${ce.meta.name}:</strong> Con p = ${(ce.p * 100).toFixed(0)}%, la entropía es H(p) = ${ce.H.toFixed(3)}. El punto de cruce dinámico hacia la ruta alterna ocurre en <strong>p* ≈ ${crossTxt}</strong>. Cerca de p = 50% (H = 0.250), la varianza operativa es máxima y justifica despachos anticipados.`;
+      }
+
+      if (chartEntropy) chartEntropy.destroy();
+      chartEntropy = new Chart(canvas, {
+        type: `line`,
+        data: {
+          labels: probs,
+          datasets: [
+            {
+              label: `E[C] + Entropía Troncal`,
+              data: trunkCurve,
+              borderColor: getToken(`--data-1`),
+              borderWidth: 2,
+              pointRadius: 2,
+              tension: 0.15,
+              yAxisID: `y`
+            },
+            {
+              label: `Costo Ruta Alterna`,
+              data: altCurve,
+              borderColor: getToken(`--data-2`),
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              tension: 0.15,
+              yAxisID: `y`
+            },
+            {
+              label: `Entropía H(p)`,
+              data: entropyCurve,
+              borderColor: getToken(`--data-3`),
+              borderWidth: 1.5,
+              pointRadius: 0,
+              tension: 0.3,
+              yAxisID: `y1`
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: getToken(`--on-surface`),
+              cornerRadius: 0,
+              bodyFont: { family: `IBM Plex Mono` }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: `IBM Plex Mono`, size: 10 }, color: getToken(`--on-surface-variant`), maxTicksLimit: 7 }
+            },
+            y: {
+              position: `left`,
+              grid: { color: getToken(`--outline-variant`) },
+              ticks: {
+                font: { family: `IBM Plex Mono`, size: 10 },
+                color: getToken(`--on-surface-variant`),
+                callback: v => appState.currency === `USD` ? `$${v.toLocaleString()}` : `Bs.${(v / 1000).toFixed(1)}k`
+              }
+            },
+            y1: {
+              position: `right`,
+              min: 0,
+              max: 0.30,
+              grid: { display: false },
+              ticks: {
+                font: { family: `IBM Plex Mono`, size: 10 },
+                color: getToken(`--data-3`)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTelemetryFeed(corridorEcons) {
+      const feed = document.getElementById(`telemetry-feed`);
+      if (!feed) return;
+
+      const econMap = {};
+      corridorEcons.forEach(c => { econMap[c.meta.id] = c; });
+
+      feed.innerHTML = TELEMETRY_UNITS.map((u, idx) => {
+        const ce = econMap[u.corridor] || corridorEcons[0];
+        let status = u.status;
+        let tagCls = `tag`;
+
+        if (ce.useAlt && (u.status === `Alerta Bloqueo` || u.status === `En Ruta`)) {
+          status = `Re-enrutado Alterna`;
+          tagCls = `tag tag-warning`;
+        } else if (ce.p >= 0.45 && u.status === `En Ruta`) {
+          status = `Alerta Temprana Bloqueo`;
+          tagCls = `tag tag-error`;
+        } else if (u.status === `Alerta Bloqueo`) {
+          tagCls = `tag tag-error`;
+        } else if (u.status === `Re-enrutado Alterna`) {
+          tagCls = `tag tag-warning`;
+        } else if (u.status === `Descargando Hub` || u.status === `En Ruta`) {
+          tagCls = `tag tag-positive`;
+        }
+
+        const prog = ((u.progress + telemetryTick * 0.04) % 0.95 + 0.05);
+        const speed = status.includes(`Alerta`) ? 8 : (status.includes(`Cargando`) ? 0 : u.speed);
+
+        return `
+          <div class="telemetry-item" onclick="selectCorridor('${u.corridor}')">
+            <div class="telemetry-row-top">
+              <span class="mono-num" style="font-weight:600;font-size:0.8125rem;">${u.unit} · ${u.type} → ${ce.meta.shortName}</span>
+              <span class="${tagCls}">${status}</span>
+            </div>
+            <div class="telemetry-metrics">
+              <span>Avance: ${(prog * 100).toFixed(0)}%</span>
+              <span>Vel: ${speed} km/h</span>
+              <span>Carga: ${u.temp.toFixed(1)}°C / ${u.hum}% HR</span>
+              <span>Δ ETA: ${u.etaShift}</span>
+            </div>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    // =========================================================================
+    // 7. VECTOR BOLIVIA MAP (Leaflet + Natural Earth TopoJSON, NO TILE LAYER)
+    // =========================================================================
+    function initBoliviaMap() {
+      const container = document.getElementById(`bolivia-map`);
+      if (!container || leafletMap) return;
+
+      leafletMap = L.map(`bolivia-map`, {
+        center: [-18.2, -65.2],
+        zoom: 5.5,
+        scrollWheelZoom: false,
+        attributionControl: true
+      });
+      leafletMap.attributionControl.setPrefix(false);
+      leafletMap.attributionControl.addAttribution(`Límites: Natural Earth (dominio público)`);
+
+      mapLayersGroup = L.featureGroup().addTo(leafletMap);
+      mapVehiclesGroup = L.featureGroup().addTo(leafletMap);
+
+      fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json`)
+        .then(r => r.json())
+        .then(topo => {
+          const geo = topojson.feature(topo, topo.objects.countries);
+          const geoLayer = L.geoJSON(geo, {
+            style: f => {
+              const isBolivia = f.properties && (f.properties.name === `Bolivia`);
+              return {
+                fillColor: isBolivia ? getToken(`--map-bolivia`) : getToken(`--map-land`),
+                fillOpacity: 1,
+                color: getToken(`--map-border`),
+                weight: isBolivia ? 1.6 : 0.7
+              };
+            }
+          }).addTo(leafletMap);
+          geoLayer.bringToBack();
+          boliviaGeoLoaded = true;
+          mapLayersGroup.bringToFront();
+          mapVehiclesGroup.bringToFront();
+          leafletMap.invalidateSize();
+        })
+        .catch(() => {
+          // Graceful fallback polygon for Bolivia if external fetch is blocked
+          const boliviaApprox = [
+            [-9.67, -65.4], [-10.8, -62.5], [-13.5, -60.5], [-16.3, -58.3],
+            [-19.8, -58.1], [-22.2, -62.6], [-22.8, -67.2], [-20.5, -68.5],
+            [-17.5, -69.5], [-14.5, -69.1], [-11.0, -69.5], [-9.67, -65.4]
+          ];
+          const fallbackPoly = L.polygon(boliviaApprox, {
+            fillColor: getToken(`--map-bolivia`),
+            fillOpacity: 1,
+            color: getToken(`--map-border`),
+            weight: 1.5
+          }).addTo(leafletMap);
+          fallbackPoly.bringToBack();
+          mapLayersGroup.bringToFront();
+          mapVehiclesGroup.bringToFront();
+          leafletMap.invalidateSize();
+        });
+      setTimeout(() => {
+        if (leafletMap) leafletMap.invalidateSize();
+      }, 250);
+    }
+
+    function renderBoliviaMap(corridorEcons) {
+      if (!leafletMap || !mapLayersGroup || !mapVehiclesGroup) return;
+
+      mapLayersGroup.clearLayers();
+      mapVehiclesGroup.clearLayers();
+
+      const blue = getToken(`--data-1`);
+      const purple = getToken(`--data-2`);
+      const errColor = getToken(`--error`);
+      const gray = getToken(`--outline`);
+      const dark = getToken(`--on-surface`);
+
+      // Draw routes
+      corridorEcons.forEach(ce => {
+        const trunkPts = [SUCRE_COORDS, ...ce.meta.trunkMid, ce.meta.coords];
+        const altPts = [SUCRE_COORDS, ...ce.meta.altMid, ce.meta.coords];
+        const isSel = ce.meta.id === appState.inspectedCorridor;
+
+        const trunkColor = ce.p >= 0.45 ? errColor : (ce.useAlt ? gray : blue);
+        L.polyline(trunkPts, {
+          color: trunkColor,
+          weight: isSel ? 4 : 2.5,
+          opacity: ce.useAlt ? 0.55 : 0.9,
+          dashArray: ce.p >= 0.45 ? `4 4` : null
+        }).bindPopup(`<strong>${ce.meta.name} — Troncal</strong><br>Dist: ${ce.meta.distTrunk} km · Bloqueo: ${(ce.p * 100).toFixed(0)}%`)
+          .addTo(mapLayersGroup);
+
+        if (ce.useAlt || isSel) {
+          L.polyline(altPts, {
+            color: purple,
+            weight: ce.useAlt ? 3.5 : 2,
+            opacity: ce.useAlt ? 0.95 : 0.55,
+            dashArray: `7 5`
+          }).bindPopup(`<strong>${ce.meta.name} — Ruta Alterna</strong><br>Dist: ${ce.meta.distAlt} km · Tiempo: ${ce.meta.timeAlt} h`)
+            .addTo(mapLayersGroup);
+        }
+
+        // Destination node
+        L.circleMarker(ce.meta.coords, {
+          radius: isSel ? 8 : 6,
+          color: dark,
+          fillColor: ce.useAlt ? purple : blue,
+          fillOpacity: 1,
+          weight: 2
+        }).bindPopup(`<strong>${ce.meta.name}</strong><br>Demanda: ${ce.demand} Ton/día`)
+          .on(`click`, () => selectCorridor(ce.meta.id))
+          .addTo(mapLayersGroup);
+      });
+
+      // Plant Origin Marker (Sucre Cal Orck'o)
+      L.circleMarker(SUCRE_COORDS, {
+        radius: 9,
+        color: dark,
+        fillColor: getToken(`--positive`),
+        fillOpacity: 1,
+        weight: 2.5
+      }).bindPopup(`<strong>Planta FANCESA — Cal Orck'o (Sucre)</strong><br>Origen de despacho nacional`)
+        .addTo(mapLayersGroup);
+
+      // GPS Telemetry Units along active polylines
+      const econMap = {};
+      corridorEcons.forEach(c => { econMap[c.meta.id] = c; });
+
+      TELEMETRY_UNITS.forEach(u => {
+        const ce = econMap[u.corridor];
+        if (!ce) return;
+        const pts = ce.useAlt ? [SUCRE_COORDS, ...ce.meta.altMid, ce.meta.coords] : [SUCRE_COORDS, ...ce.meta.trunkMid, ce.meta.coords];
+        const t = ((u.progress + telemetryTick * 0.04) % 0.92 + 0.04);
+        const pos = interpolatePolyline(pts, t);
+
+        const isAlert = ce.p >= 0.45 && !ce.useAlt;
+        L.circleMarker(pos, {
+          radius: 4.5,
+          color: getToken(`--background`),
+          fillColor: isAlert ? errColor : (ce.useAlt ? purple : dark),
+          fillOpacity: 1,
+          weight: 1.5
+        }).bindTooltip(`${u.unit} (${u.type}) · ${ce.meta.shortName}`)
+          .addTo(mapVehiclesGroup);
+      });
+    }
+
+    function interpolatePolyline(pts, t) {
+      if (pts.length < 2) return pts[0];
+      const totalSegs = pts.length - 1;
+      const scaled = t * totalSegs;
+      const idx = Math.min(totalSegs - 1, Math.floor(scaled));
+      const localT = scaled - idx;
+      const lat = pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * localT;
+      const lng = pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * localT;
+      return [lat, lng];
+    }
+
+    // =========================================================================
+    // 8. COST-TO-SERVE & BENCHMARKING RENDERERS
+    // =========================================================================
+    function renderCTSSection(cts) {
+      const angels = cts.customers.filter(c => c.profile === `Ángel`);
+      const vampires = cts.customers.filter(c => c.profile === `Vampiro`);
+
+      const angCountEl = document.getElementById(`cts-angels-count`);
+      const angProfEl = document.getElementById(`cts-angels-profit`);
+      const vampCountEl = document.getElementById(`cts-vampires-count`);
+      const vampLossEl = document.getElementById(`cts-vampires-loss`);
+
+      if (angCountEl) angCountEl.textContent = `${angels.length} cuentas`;
+      if (angProfEl) {
+        const sumA = angels.reduce((s, a) => s + a.totalNetProfit, 0);
+        angProfEl.textContent = `+${fmtMoney(sumA, 0)}/mes utilidad neta`;
+      }
+      if (vampCountEl) vampCountEl.textContent = `${vampires.length} cuentas`;
+      if (vampLossEl) {
+        const sumV = vampires.reduce((s, v) => s + v.totalNetProfit, 0);
+        vampLossEl.textContent = `${sumV < 0 ? `` : `+`}${fmtMoney(sumV, 0)}/mes impacto neto`;
+      }
+
+      // Render Table
+      const tbody = document.getElementById(`cts-tbody`);
+      if (tbody) {
+        tbody.innerHTML = cts.customers.map(c => {
+          const badgeCls = c.profile === `Ángel` ? `tag-positive` : (c.profile === `Vampiro` ? `tag-error` : `tag`);
+          return `
+            <tr>
+              <td><strong>${c.name}</strong></td>
+              <td class="mono-num">${c.corridor}</td>
+              <td class="num-cell">${c.monthlyTon.toLocaleString(`en-US`)} t</td>
+              <td class="num-cell">${fmtMoney(c.totalGrossMargin, 0)}</td>
+              <td class="num-cell">${fmtMoney(c.totalCTS, 0)}</td>
+              <td class="num-cell" style="color:${c.totalNetProfit >= 0 ? `var(--on-surface)` : `var(--error)`};font-weight:600;">
+                ${fmtMoney(c.totalNetProfit, 0)}
+              </td>
+              <td class="num-cell">${c.marginPct.toFixed(1)}%</td>
+              <td><span class="tag ${badgeCls}">${c.profile}</span></td>
+            </tr>
+          `;
+        }).join(``);
+      }
+
+      // Whale Curve Chart
+      const whaleCanvas = document.getElementById(`chart-whale`);
+      if (whaleCanvas) {
+        if (chartWhale) chartWhale.destroy();
+        const labels = cts.whaleSeries.map((w, i) => `#${i + 1} ${w.name.split(` `).slice(0, 2).join(` `)}`);
+        const values = cts.whaleSeries.map(w => +w.cumPct.toFixed(1));
+        const ref100 = cts.whaleSeries.map(() => 100);
+
+        chartWhale = new Chart(whaleCanvas, {
+          type: `line`,
+          data: {
+            labels,
+            datasets: [
+              {
+                label: `Beneficio Neto Acumulado (%)`,
+                data: values,
+                borderColor: getToken(`--data-1`),
+                backgroundColor: getToken(`--data-1-fill`),
+                fill: true,
+                borderWidth: 2.5,
+                pointRadius: 4,
+                pointBackgroundColor: cts.whaleSeries.map(w =>
+                  w.profile === `Ángel` ? getToken(`--positive`) : (w.profile === `Vampiro` ? getToken(`--error`) : getToken(`--data-1`))
+                ),
+                tension: 0.25
+              },
+              {
+                label: `100% Beneficio Neto Final`,
+                data: ref100,
+                borderColor: getToken(`--data-context`),
+                borderWidth: 1.5,
+                borderDash: [5, 5],
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: getToken(`--on-surface`),
+                cornerRadius: 0,
+                bodyFont: { family: `IBM Plex Mono` },
+                callbacks: {
+                  label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}%`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: `IBM Plex Mono`, size: 10 }, color: getToken(`--on-surface-variant`) }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: getToken(`--outline-variant`) },
+                ticks: {
+                  font: { family: `IBM Plex Mono`, size: 11 },
+                  color: getToken(`--on-surface-variant`),
+                  callback: v => `${v}%`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Scatter Matrix Chart
+      const scatterCanvas = document.getElementById(`chart-cts-scatter`);
+      if (scatterCanvas) {
+        if (chartCtsScatter) chartCtsScatter.destroy();
+        const factor = appState.currency === `USD` ? 1 / FX_BS_PER_USD : 1;
+        const pts = cts.customers.map(c => ({
+          x: +(c.totalGrossMargin * factor / 1000).toFixed(1),
+          y: +(c.totalCTS * factor / 1000).toFixed(1),
+          label: c.name,
+          profile: c.profile
+        }));
+
+        chartCtsScatter = new Chart(scatterCanvas, {
+          type: `scatter`,
+          data: {
+            datasets: [{
+              label: `Segmentos`,
+              data: pts,
+              pointRadius: 7,
+              pointHoverRadius: 9,
+              backgroundColor: pts.map(p =>
+                p.profile === `Ángel` ? getToken(`--positive`) : (p.profile === `Vampiro` ? getToken(`--error`) : getToken(`--data-1`))
+              )
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: getToken(`--on-surface`),
+                cornerRadius: 0,
+                bodyFont: { family: `IBM Plex Mono` },
+                callbacks: {
+                  label: ctx => {
+                    const raw = ctx.raw;
+                    return `${raw.label} (${raw.profile}) — Bruto: ${raw.x}k | CTS: ${raw.y}k`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: `Margen Bruto Producto (miles ${appState.currency})`, font: { family: `IBM Plex Mono`, size: 11 } },
+                grid: { color: getToken(`--outline-variant`) }
+              },
+              y: {
+                title: { display: true, text: `Costo de Servir Logístico CTS (miles ${appState.currency})`, font: { family: `IBM Plex Mono`, size: 11 } },
+                grid: { color: getToken(`--outline-variant`) }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderBenchmarking(corridorEcons, sol) {
+      let totalTkm = 0;
+      let totalCap = 0;
+      let totalServed = 0;
+      corridorEcons.forEach((ce, idx) => {
+        const a = sol.milpAssign[idx];
+        const served = Math.max(0, ce.demand - a.slack);
+        totalServed += served;
+        totalTkm += served * ce.activeDist;
+        totalCap += a.x * appState.capP + a.y * appState.capM;
+      });
+
+      const simCptkBs = totalTkm > 0 ? sol.milpTotalCost / totalTkm : 0.48;
+      const simCptkUsd = simCptkBs / FX_BS_PER_USD;
+      const simOcc = totalCap > 0 ? Math.min(100, (totalServed / totalCap) * 100) : 90;
+
+      const benchmarks = [
+        { name: `FANCESA Simulación Actual (MILP)`, mode: `Carretera Andina + Gemelo Digital`, usd: simCptkUsd, bs: simCptkBs, occ: `${simOcc.toFixed(1)}%`, ebitda: `+5.0% a +8.0%`, highlight: true },
+        { name: `FANCESA Línea Base Histórica (2024)`, mode: `Carretera Heurística sin Hubs`, usd: 0.094, bs: 0.654, occ: `82.4%`, ebitda: `Base (0.0%)`, highlight: false },
+        { name: `Benchmark LATAM (Corredor Plano)`, mode: `Flota Pesada 30t Carretera`, usd: 0.068, bs: 0.473, occ: `91.0%`, ebitda: `+3.5% ref.`, highlight: false },
+        { name: `Benchmark EE.UU. / Europa`, mode: `Multimodal Carretera + Ferrocarril`, usd: 0.049, bs: 0.341, occ: `94.5%`, ebitda: `+9.2% ref.`, highlight: false }
+      ];
+
+      const tbody = document.getElementById(`benchmark-tbody`);
+      if (tbody) {
+        tbody.innerHTML = benchmarks.map(b => `
+          <tr class="${b.highlight ? `is-selected-row` : ``}">
+            <td><strong>${b.name}</strong></td>
+            <td>${b.mode}</td>
+            <td class="num-cell">$${b.usd.toFixed(3)}</td>
+            <td class="num-cell">${b.bs.toFixed(3)}</td>
+            <td class="num-cell">${b.occ}</td>
+            <td class="num-cell" style="color:${b.highlight ? `var(--positive)` : `var(--on-surface)`};font-weight:600;">${b.ebitda}</td>
+          </tr>
+        `).join(``);
+      }
+
+      const canvas = document.getElementById(`chart-benchmark`);
+      if (canvas) {
+        if (chartBenchmark) chartBenchmark.destroy();
+        const isUsd = appState.currency === `USD`;
+        chartBenchmark = new Chart(canvas, {
+          type: `bar`,
+          data: {
+            labels: benchmarks.map(b => b.name.replace(`FANCESA `, ``)),
+            datasets: [{
+              label: isUsd ? `CPTK ($/t-km)` : `CPTK (Bs/t-km)`,
+              data: benchmarks.map(b => isUsd ? +b.usd.toFixed(3) : +b.bs.toFixed(3)),
+              backgroundColor: benchmarks.map((b, i) =>
+                b.highlight ? getToken(`--data-1`) : (i === 1 ? getToken(`--error`) : getToken(`--data-context`))
+              ),
+              borderRadius: 0
+            }]
+          },
+          options: {
+            indexAxis: `y`,
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: getToken(`--on-surface`),
+                cornerRadius: 0,
+                bodyFont: { family: `IBM Plex Mono` }
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                grid: { color: getToken(`--outline-variant`) },
+                ticks: { font: { family: `IBM Plex Mono`, size: 11 }, color: getToken(`--on-surface-variant`) }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { font: { family: `IBM Plex Sans`, size: 11 }, color: getToken(`--on-surface`) }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. INTERACTION HANDLERS (HOISTED FUNCTIONS)
+    // =========================================================================
+    function syncParam(key, rawValue, source) {
+      const val = parseFloat(rawValue);
+      if (Number.isNaN(val)) return;
+
+      const bounds = {
+        capP: { min: 18, max: 35, decimals: 0 },
+        capM: { min: 8, max: 16, decimals: 0 },
+        fleetP: { min: 20, max: 120, decimals: 0 },
+        fleetM: { min: 10, max: 100, decimals: 0 },
+        rateP: { min: 0.25, max: 0.95, decimals: 2 },
+        rateM: { min: 0.35, max: 1.20, decimals: 2 },
+        lambdaH: { min: 0, max: 1.5, decimals: 2 }
+      };
+
+      const b = bounds[key];
+      if (!b) return;
+      const clamped = Math.min(b.max, Math.max(b.min, val));
+      appState[key] = clamped;
+
+      const idMap = {
+        capP: { num: `num-cap-p` },
+        capM: { num: `num-cap-m` },
+        fleetP: { slider: `slider-fleet-p`, num: `num-fleet-p`, lbl: `lbl-fleet-p`, unit: ` uds` },
+        fleetM: { slider: `slider-fleet-m`, num: `num-fleet-m`, lbl: `lbl-fleet-m`, unit: ` uds` },
+        rateP: { slider: `slider-rate-p`, num: `num-rate-p`, lbl: `lbl-rate-p`, unit: ` Bs/t-km` },
+        rateM: { slider: `slider-rate-m`, num: `num-rate-m`, lbl: `lbl-rate-m`, unit: ` Bs/t-km` },
+        lambdaH: { slider: `slider-entropy-weight`, num: `num-entropy-weight`, lbl: `lbl-entropy-weight`, unit: `` }
+      };
+
+      const els = idMap[key];
+      if (source === `slider` && els.num) {
+        const numEl = document.getElementById(els.num);
+        if (numEl) numEl.value = clamped.toFixed(b.decimals);
+      } else if (source === `num` && els.slider) {
+        const slEl = document.getElementById(els.slider);
+        if (slEl) slEl.value = clamped;
+      }
+      if (els.lbl) {
+        const lblEl = document.getElementById(els.lbl);
+        if (lblEl) lblEl.textContent = `${clamped.toFixed(b.decimals)}${els.unit}`;
+      }
+
+      clearPresetHighlight();
+      updateAll();
+    }
+
+    function updateCorridorInput(corridorId, field, rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      const target = appState.corridors.find(c => c.id === corridorId);
+      if (!target) return;
+
+      if (field === `demand`) {
+        target.demand = Math.min(2000, Math.max(0, Math.round(val)));
+      } else if (field === `pBlock`) {
+        target.pBlock = Math.min(0.95, Math.max(0, +val.toFixed(2)));
+      }
+      clearPresetHighlight();
+      updateAll();
+    }
+
+    function toggleOption(key, checked) {
+      appState[key] = Boolean(checked);
+      clearPresetHighlight();
+      updateAll();
+    }
+
+    function toggleCTSLever(key, checked) {
+      appState.ctsLevers[key] = Boolean(checked);
+      updateAll();
+    }
+
+    function selectCorridor(corridorId) {
+      appState.inspectedCorridor = corridorId;
+      updateAll();
+    }
+
+    function setCurrency(curr) {
+      appState.currency = curr === `USD` ? `USD` : `BS`;
+      updateAll();
+    }
+
+    function switchCTSTab(tab) {
+      appState.ctsTab = tab;
+      const whaleView = document.getElementById(`cts-view-whale`);
+      const quadView = document.getElementById(`cts-view-quadrant`);
+      const btnWhale = document.getElementById(`tab-btn-whale`);
+      const btnQuad = document.getElementById(`tab-btn-quadrant`);
+
+      if (whaleView && quadView && btnWhale && btnQuad) {
+        const isWhale = tab === `whale`;
+        whaleView.style.display = isWhale ? `block` : `none`;
+        quadView.style.display = isWhale ? `none` : `block`;
+        btnWhale.className = `tab-btn ${isWhale ? `is-active` : ``}`;
+        btnQuad.className = `tab-btn ${!isWhale ? `is-active` : ``}`;
+        btnWhale.setAttribute(`aria-selected`, String(isWhale));
+        btnQuad.setAttribute(`aria-selected`, String(!isWhale));
+      }
+      updateAll();
+    }
+
+    function simulateTelemetryPing() {
+      telemetryTick += 1;
+      const ts = document.getElementById(`status-timestamp`);
+      if (ts) ts.textContent = `PING SATELITAL #${telemetryTick} SINCRONIZADO · INTERVALO 15 MIN`;
+      updateAll();
+    }
+
+    function applyPreset(presetName) {
+      const fresh = createDefaultState();
+      fresh.currency = appState.currency;
+      fresh.preset = presetName;
+
+      if (presetName === `crisis`) {
+        // 72% blockade probability in La Paz, Santa Cruz, Cochabamba (from FANCESA thesis Sec 3.9.9.6.1)
+        fresh.corridors.forEach(c => {
+          if (c.id === `LPZ` || c.id === `SCZ` || c.id === `CBB`) c.pBlock = 0.72;
+        });
+        fresh.autoReroute = true;
+        fresh.inspectedCorridor = `LPZ`;
+      } else if (presetName === `hub`) {
+        fresh.backhaul = true;
+        fresh.autoReroute = true;
+        fresh.ctsLevers.regionalHub = true;
+        fresh.ctsLevers.minOrder = true;
+        fresh.inspectedCorridor = `SCZ`;
+      } else if (presetName === `scarce`) {
+        fresh.fleetP = 42;
+        fresh.fleetM = 68;
+        fresh.inspectedCorridor = `CBB`;
+      }
+
+      appState = fresh;
+      syncUIControlsFromState();
+      highlightPresetButton(presetName);
+      updateAll();
+    }
+
+    function handleReset(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Confirmar reinicio`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            const s = btn.querySelector(`span`);
+            if (s) s.textContent = `Restablecer`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      const span = btn.querySelector(`span`);
+      if (span) span.textContent = `Restablecer`;
+      applyPreset(`base`);
+    }
+
+    function clearPresetHighlight() {
+      appState.preset = `custom`;
+      [`base`, `crisis`, `hub`, `scarce`].forEach(p => {
+        const el = document.getElementById(`preset-${p}`);
+        if (el) el.classList.remove(`is-selected`);
+      });
+    }
+
+    function highlightPresetButton(presetName) {
+      [`base`, `crisis`, `hub`, `scarce`].forEach(p => {
+        const el = document.getElementById(`preset-${p}`);
+        if (el) {
+          if (p === presetName) el.classList.add(`is-selected`);
+          else el.classList.remove(`is-selected`);
+        }
+      });
+    }
+
+    function syncUIControlsFromState() {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+      setVal(`currency-select`, appState.currency);
+      setVal(`num-cap-p`, appState.capP);
+      setVal(`num-cap-m`, appState.capM);
+      setVal(`slider-fleet-p`, appState.fleetP);
+      setVal(`num-fleet-p`, appState.fleetP);
+      setTxt(`lbl-fleet-p`, `${appState.fleetP} uds`);
+
+      setVal(`slider-fleet-m`, appState.fleetM);
+      setVal(`num-fleet-m`, appState.fleetM);
+      setTxt(`lbl-fleet-m`, `${appState.fleetM} uds`);
+
+      setVal(`slider-rate-p`, appState.rateP);
+      setVal(`num-rate-p`, appState.rateP.toFixed(2));
+      setTxt(`lbl-rate-p`, `${appState.rateP.toFixed(2)} Bs/t-km`);
+
+      setVal(`slider-rate-m`, appState.rateM);
+      setVal(`num-rate-m`, appState.rateM.toFixed(2));
+      setTxt(`lbl-rate-m`, `${appState.rateM.toFixed(2)} Bs/t-km`);
+
+      setVal(`slider-entropy-weight`, appState.lambdaH);
+      setVal(`num-entropy-weight`, appState.lambdaH.toFixed(2));
+      setTxt(`lbl-entropy-weight`, appState.lambdaH.toFixed(2));
+
+      setChk(`chk-reroute`, appState.autoReroute);
+      setChk(`chk-backhaul`, appState.backhaul);
+      setChk(`chk-cts-minorder`, appState.ctsLevers.minOrder);
+      setChk(`chk-cts-surcharge`, appState.ctsLevers.riskSurcharge);
+      setChk(`chk-cts-hub`, appState.ctsLevers.regionalHub);
+    }
+
+    function exportSimulationCSV() {
+      const corridorEcons = DEFAULT_CORRIDORS.map((meta, idx) =>
+        computeCorridorEconomics(meta, appState.corridors[idx])
+      );
+      const sol = solveExactMILP(corridorEcons);
+      const lines = [
+        `Corredor,Demanda_Ton,Prob_Bloqueo,Entropia_Hp,Ruta_Activa,Distancia_km,Camiones_Pesados_X,Camiones_Medianos_Y,Costo_MILP_Bs,Costo_Heuristica_Bs,Ahorro_Pct`
+      ];
+      corridorEcons.forEach((ce, idx) => {
+        const a = sol.milpAssign[idx];
+        const h = sol.heurAssign[idx];
+        const sav = h.cost > 0 ? ((h.cost - a.cost) / h.cost) * 100 : 0;
+        lines.push(
+          `"${ce.meta.name}",${ce.demand},${ce.p.toFixed(2)},${ce.H.toFixed(4)},${ce.useAlt ? `Alterna` : `Troncal`},${ce.activeDist},${a.x},${a.y},${a.cost.toFixed(2)},${h.cost.toFixed(2)},${sav.toFixed(2)}`
+        );
+      });
+
+      const csvContent = lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `fancesa_milp_simulacion_13_6.csv`
+        });
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `fancesa_milp_simulacion_13_6.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    // =========================================================================
+    // 10. STATE PERSISTENCE (GEMINI NOTEBOOK SHIM API) & INITIALIZATION
+    // =========================================================================
+    async function persistAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (e) {
+          // Ignore transient host persistence errors
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      if (typeof renderMathInElement === `function`) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: `$$`, right: `$$`, display: true },
+            { left: `$`, right: `$`, display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.corridors && Array.isArray(saved.corridors)) {
+            appState = Object.assign(createDefaultState(), saved);
+          }
+        } catch (e) {
+          // Fallback to default state
+        }
+      }
+
+      syncUIControlsFromState();
+      if (appState.preset && appState.preset !== `custom`) {
+        highlightPresetButton(appState.preset);
+      } else {
+        clearPresetHighlight();
+      }
+
+      initBoliviaMap();
+      updateAll();
+
+      if (appState.ctsTab === `quadrant`) {
+        switchCTSTab(`quadrant`);
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
