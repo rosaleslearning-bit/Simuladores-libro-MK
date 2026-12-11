@@ -1,0 +1,3496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Simulador Empresarial Ciberfísico: Gemelos Digitales (DSCT) y Control DSF</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon palette & surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents & Semantic */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #8e5600;
+      --warning-container: #fcf4d6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+      --data-area-1: rgba(15, 98, 254, 0.12);
+      --data-area-3: rgba(0, 93, 93, 0.12);
+      --data-area-err: rgba(218, 30, 40, 0.12);
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Carbon Effects */
+      --shadow-1: 0 2px 6px rgba(0, 0, 0, 0.1);
+      --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-bar: 3px solid var(--primary);
+
+      /* Type Scale (Dashboard / Focused Tool) */
+      --display-size: clamp(1.75rem, 1.35rem + 1.25vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.08rem + 0.55vw, 1.55rem);
+      --subhead-size: clamp(1.02rem, 0.96rem + 0.25vw, 1.18rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+
+    h1.headline { font-size: var(--display-size); }
+    h2.headline { font-size: var(--headline-size); }
+    h3.subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      display: block;
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .mono-val {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .helper {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .prose {
+      max-width: 68ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer-nested {
+      background: var(--surface-container-high);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer-white {
+      background: var(--background);
+      border: var(--rule);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+
+    /* Header & KPI Strip */
+    .masthead {
+      display: grid;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+    }
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .masthead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .global-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid var(--outline-variant);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Jump Navigation */
+    .module-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border-bottom: var(--rule);
+      background: var(--background);
+    }
+    .nav-link {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      cursor: pointer;
+      background: transparent;
+      border-top: 0;
+      border-left: 0;
+      border-right: 0;
+    }
+    .nav-link:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .nav-link.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Sections */
+    .module-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    /* Asymmetric Grids */
+    .split-4-8 {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-6-6 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .card-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Buttons (Carbon sharp corners, left-aligned, 40px or 44px touch target) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn-sm {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.8125rem;
+    }
+
+    /* Tabs inside panels */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: 0;
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Form Controls */
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .control-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 104px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    label.field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    input[type="number"], input[type="text"], select {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      height: 40px;
+      width: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-sm);
+    }
+    select {
+      padding-right: var(--space-lg);
+      font-family: var(--font-body);
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 40px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+    .checkbox-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      background: var(--background);
+      border: var(--rule);
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .checkbox-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Tags & Status Notifications */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .tag-ok {
+      background: var(--positive-container);
+      color: var(--on-surface);
+      border: 1px solid var(--positive);
+    }
+    .tag-warn {
+      background: var(--warning-container);
+      color: var(--on-surface);
+      border: 1px solid var(--warning);
+    }
+    .tag-err {
+      background: var(--error-container);
+      color: var(--on-surface);
+      border: 1px solid var(--error);
+    }
+
+    .notice {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .notice-ok {
+      background: var(--positive-container);
+      border-left-color: var(--positive);
+    }
+    .notice-warn {
+      background: var(--warning-container);
+      border-left-color: var(--warning);
+    }
+    .notice-err {
+      background: var(--error-container);
+      border-left-color: var(--error);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-selected {
+      background: var(--primary-container);
+    }
+    table.carbon-table .num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ISA-95 Level Stack */
+    .isa-stack {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .isa-level-btn {
+      width: 100%;
+      background: var(--surface-container);
+      border: 0;
+      border-left: 4px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 54px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .isa-level-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .isa-level-btn.is-active {
+      background: var(--primary-container);
+      border-left: 4px solid var(--primary);
+    }
+
+    /* Grieves & Kritzinger interactive cards */
+    .select-card {
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .select-card:hover {
+      background: var(--surface-container-high);
+    }
+    .select-card.is-active {
+      background: var(--background);
+      border: var(--rule);
+      border-bottom: var(--indicator);
+    }
+
+    /* Pyramid DSF */
+    .dsf-pyramid {
+      display: grid;
+      gap: var(--space-xs);
+      justify-items: center;
+    }
+    .pyramid-tier {
+      border: 0;
+      background: var(--surface-container);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 48px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .pyramid-tier:hover { background: var(--surface-container-high); }
+    .pyramid-tier.is-active {
+      background: var(--primary-container);
+      border-left: 3px solid var(--primary);
+    }
+    .tier-1 { width: 54%; }
+    .tier-2 { width: 66%; }
+    .tier-3 { width: 78%; }
+    .tier-4 { width: 90%; }
+    .tier-5 { width: 100%; }
+
+    /* Chart containers */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 300px;
+      height: 310px;
+    }
+    .chart-box-sm {
+      position: relative;
+      width: 100%;
+      min-height: 240px;
+      height: 250px;
+    }
+
+    /* Gauge cards */
+    .gauge-card {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      justify-items: start;
+    }
+    .gauge-svg {
+      width: 100%;
+      max-width: 210px;
+      height: auto;
+      display: block;
+    }
+
+    /* Inline formula block */
+    .formula-box {
+      background: var(--background);
+      border: var(--rule);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      overflow-x: auto;
+    }
+
+    /* Submodule divider inside Section 2 */
+    .submodule {
+      display: grid;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+    }
+
+    .text-pos { color: var(--positive); }
+    .text-warn { color: var(--warning); }
+    .text-err { color: var(--error); }
+    .text-pri { color: var(--primary); }
+
+    @media (max-width: 960px) {
+      .global-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-4-8, .split-5-7, .split-6-6 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-sm); gap: var(--space-lg); }
+      .global-kpis { grid-template-columns: 1fr; }
+      .tier-1, .tier-2, .tier-3, .tier-4, .tier-5 { width: 100%; }
+      .control-row { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- MASTHEAD & LIVE KPI STRIP -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <div>
+          <span class="label">Tema 15 · Comportamiento Empresarial Ciberfísico</span>
+          <h1 class="headline">Simulador de <strong>Gemelos Digitales (DSCT)</strong> y Control Empresarial DSF</h1>
+          <p class="helper" style="margin-top: var(--space-xs);">
+            Modelado multimétodo (SD · DES · ABM), arquitectura ISA-95, resiliencia ante disrupciones (TTR/TTS) y tablero hospitalario en tiempo real.
+          </p>
+        </div>
+        <div class="masthead-actions">
+          <button type="button" class="btn btn-primary btn-sm" onclick="applyGlobalPreset('nominal')">
+            <i data-lucide="activity" aria-hidden="true" style="width:16px;height:16px;"></i>
+            Línea Base Nominal
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyGlobalPreset('stress')">
+            <i data-lucide="alert-triangle" aria-hidden="true" style="width:16px;height:16px;"></i>
+            Escenario Estrés (Falla + Bloqueo)
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="exportSimulationCSV()">
+            <i data-lucide="download" aria-hidden="true" style="width:16px;height:16px;"></i>
+            Exportar CSV
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-all" onclick="handleResetAll(this)">
+            Restablecer
+          </button>
+        </div>
+      </div>
+
+      <div id="global-status-msg" class="notice" style="display:none;" role="status" aria-live="polite"></div>
+
+      <div class="global-kpis">
+        <div class="kpi-tile key-tile">
+          <span class="label">Producción Cemento IP-30 (SD)</span>
+          <span class="key-value" id="gkpi-prod">50,400</span>
+          <span class="helper mono-val" id="gkpi-prod-sub">bolsas/d · 2,520 t/d · Horno W3</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Cola Bahías Ensacado (DES)</span>
+          <span class="key-value" id="gkpi-des">66.7%</span>
+          <span class="helper mono-val" id="gkpi-des-sub">Utilización ρ · Wq 5.2 min · 4 bahías</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Resiliencia Ivanov (DSCT)</span>
+          <span class="key-value" id="gkpi-dsct">+$151,000</span>
+          <span class="helper mono-val" id="gkpi-dsct-sub">TTS 2.0d &lt; TTR 4.0d · Neto USD</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Tablero DSF &amp; Solvencia</span>
+          <span class="key-value" id="gkpi-dsf">NORMAL</span>
+          <span class="helper mono-val" id="gkpi-dsf-sub">Vib 4.2 mm/s · OEE 84.2% · Z' 2.65</span>
+        </div>
+      </div>
+
+      <nav class="module-nav" aria-label="Navegación modular">
+        <button type="button" class="nav-link is-active" onclick="jumpToSection('sec-isa95', this)">01 · ISA-95 &amp; Taxonomía</button>
+        <button type="button" class="nav-link" onclick="jumpToSection('sec-multimethod', this)">02 · Motor SD + DES + ABM</button>
+        <button type="button" class="nav-link" onclick="jumpToSection('sec-dsct', this)">03 · Resiliencia DSCT</button>
+        <button type="button" class="nav-link" onclick="jumpToSection('sec-dsf', this)">04 · Tablero DSF &amp; SCEM</button>
+        <button type="button" class="nav-link" onclick="jumpToSection('sec-cases', this)">05 · Casos &amp; Gobernanza</button>
+      </nav>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 1: ARQUITECTURA CIBERFÍSICA ISA-95 Y TAXONOMÍA DE GEMELOS -->
+    <!-- ================================================================== -->
+    <section id="sec-isa95" class="module-section">
+      <div class="section-head">
+        <div>
+          <span class="label">Módulo 01 · Fundamentos Arquitectónicos</span>
+          <h2 class="headline">Arquitectura Ciberfísica <strong>ISA-95</strong> y Taxonomía de Gemelos Digitales</h2>
+        </div>
+        <span class="tag">Estándar ANSI/ISA-95 · Kritzinger · Grieves</span>
+      </div>
+
+      <!-- 1.1 Navegador ISA-95 -->
+      <div class="split-5-7">
+        <div class="layer" style="display:grid; gap:var(--space-md);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+            <h3 class="subhead">Jerarquía Ciberfísica ISA-95 + DSCT</h3>
+            <div style="display:flex; gap:var(--space-xs);">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-flow-up" onclick="setIsaFlow('up')">Telemetría ↑</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-flow-down" onclick="setIsaFlow('down')">Prescripción ↓</button>
+            </div>
+          </div>
+
+          <div class="isa-stack" id="isa-stack">
+            <button type="button" class="isa-level-btn is-active" data-level="5" onclick="selectIsaLevel(5)">
+              <div>
+                <span class="label">Nivel 5 · DSCT / Cloud / IA</span>
+                <strong>Gemelo Digital de Cadena de Suministro</strong>
+              </div>
+              <span class="mono-val" id="isa-arrow-5">↑↓</span>
+            </button>
+            <button type="button" class="isa-level-btn" data-level="4" onclick="selectIsaLevel(4)">
+              <div>
+                <span class="label">Nivel 4 · ERP / Logística Empresarial</span>
+                <strong>Planificación MRP, Inventarios y Finanzas</strong>
+              </div>
+              <span class="mono-val" id="isa-arrow-4">↑↓</span>
+            </button>
+            <button type="button" class="isa-level-btn" data-level="3" onclick="selectIsaLevel(3)">
+              <div>
+                <span class="label">Nivel 3 · MES / MOM</span>
+                <strong>Gestión de Operaciones, OEE y Mantenimiento</strong>
+              </div>
+              <span class="mono-val" id="isa-arrow-3">↑↓</span>
+            </button>
+            <button type="button" class="isa-level-btn" data-level="2" onclick="selectIsaLevel(2)">
+              <div>
+                <span class="label">Nivel 2 · Control SCADA / PLC / PID</span>
+                <strong>Supervisión de Lazo y Regulación Térmica</strong>
+              </div>
+              <span class="mono-val" id="isa-arrow-2">↑↓</span>
+            </button>
+            <button type="button" class="isa-level-btn" data-level="1" onclick="selectIsaLevel(1)">
+              <div>
+                <span class="label">Nivel 0 / 1 · Campo y Sensórica IIoT</span>
+                <strong>Horno W3, Molinos Z1–Z4, Sensores RMS</strong>
+              </div>
+              <span class="mono-val" id="isa-arrow-1">↑↓</span>
+            </button>
+          </div>
+
+          <div class="notice" id="isa-flow-note">
+            <i data-lucide="arrow-up-circle" aria-hidden="true" style="width:18px;height:18px;flex-shrink:0;color:var(--primary);"></i>
+            <span class="helper" style="color:var(--on-surface);">
+              <strong>Flujo Ascendente (Sombra Digital):</strong> Sensores IIoT capturan vibración, temperatura y caudal (ms–s), consolidándose en SCADA, MES (OEE/balance de masas) y ERP hasta alimentar el DSCT.
+            </span>
+          </div>
+        </div>
+
+        <div class="layer-white" id="isa-detail-panel" style="display:grid; gap:var(--space-md);">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- 1.2 Matriz Kritzinger et al. -->
+      <div class="layer" style="display:grid; gap:var(--space-md);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:var(--space-md); border-bottom:var(--rule); padding-bottom:var(--space-sm);">
+          <div>
+            <span class="label">Clasificación de Flujo de Datos (Kritzinger et al. · Fuller et al.)</span>
+            <h3 class="subhead">Modelo Digital vs. Sombra Digital vs. Gemelo Digital</h3>
+          </div>
+          <div class="tab-bar" style="border-bottom:0;">
+            <button type="button" class="tab-btn" id="tab-kritz-model" onclick="selectKritzinger('model')">Modelo Digital</button>
+            <button type="button" class="tab-btn" id="tab-kritz-shadow" onclick="selectKritzinger('shadow')">Sombra Digital</button>
+            <button type="button" class="tab-btn is-active" id="tab-kritz-twin" onclick="selectKritzinger('twin')">Gemelo Digital</button>
+          </div>
+        </div>
+
+        <div class="split-6-6">
+          <div class="layer-white" style="display:grid; gap:var(--space-md);">
+            <div id="kritz-diagram" aria-label="Diagrama de flujo físico-virtual"></div>
+            <div id="kritz-description"></div>
+          </div>
+
+          <div class="layer-white" style="display:grid; gap:var(--space-md);">
+            <div>
+              <span class="label">Diagnóstico Interactivo de Madurez Ciberfísica</span>
+              <p class="helper" style="margin-top:var(--space-xs);">Active las capacidades habilitadas en su planta para clasificar el nivel exacto según el flujo automático bidireccional:</p>
+            </div>
+            <label class="checkbox-item">
+              <input type="checkbox" id="chk-iot" checked onchange="evaluateMaturity()">
+              <div>
+                <strong>1. Adquisición Automática Físico → Virtual (IIoT / SCADA)</strong>
+                <div class="helper">Lectura continua en tiempo real desde sensores sin carga manual.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="chk-sim" checked onchange="evaluateMaturity()">
+              <div>
+                <strong>2. Motor Computacional / Simulación Predictiva (DTE)</strong>
+                <div class="helper">Correlación de fallas, predicción de demanda y evaluación What-If.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="chk-act" checked onchange="evaluateMaturity()">
+              <div>
+                <strong>3. Lazo Cerrado Prescriptivo Virtual → Físico (Control Autónomo)</strong>
+                <div class="helper">Envío automático de consignas de despacho, setpoints PID o rutas alternas.</div>
+              </div>
+            </label>
+            <div class="notice notice-ok" id="maturity-result">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.3 Taxonomía de Grieves -->
+      <div class="layer-white" style="display:grid; gap:var(--space-md);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:var(--space-md);">
+          <div>
+            <span class="label">Taxonomía de Ciclo de Vida (Grieves &amp; Vickers · Hofbauer et al.)</span>
+            <h3 class="subhead">Prototipo (DTP), Instancia (DTI), Agregado (DTA) y Entorno (DTE)</h3>
+          </div>
+          <div style="display:flex; gap:var(--space-xs); align-items:center;">
+            <span class="label" style="margin-right:var(--space-xs);">Modo DTE:</span>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-dte-pred" onclick="setDteMode('predictive')">Predictivo</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-dte-inter" onclick="setDteMode('interrogative')">Interrogativo</button>
+          </div>
+        </div>
+
+        <div class="card-grid-4">
+          <button type="button" class="select-card is-active" id="grieves-dtp" onclick="selectGrieves('dtp')">
+            <span class="label">DTP · Prototipo</span>
+            <strong>Digital Twin Prototype</strong>
+            <span class="helper">Diseño virtual antes de construir el activo físico.</span>
+          </button>
+          <button type="button" class="select-card" id="grieves-dti" onclick="selectGrieves('dti')">
+            <span class="label">DTI · Instancia</span>
+            <strong>Digital Twin Instance</strong>
+            <span class="helper">Réplica vinculada de por vida a un activo único.</span>
+          </button>
+          <button type="button" class="select-card" id="grieves-dta" onclick="selectGrieves('dta')">
+            <span class="label">DTA · Agregado</span>
+            <strong>Digital Twin Aggregate</strong>
+            <span class="helper">Agregación de múltiples DTI para pronóstico sistémico.</span>
+          </button>
+          <button type="button" class="select-card" id="grieves-dte" onclick="selectGrieves('dte')">
+            <span class="label">DTE · Entorno</span>
+            <strong>Digital Twin Environment</strong>
+            <span class="helper">Espacio multidominio donde operan y simulan los DT.</span>
+          </button>
+        </div>
+
+        <div class="layer" id="grieves-detail" style="display:grid; gap:var(--space-sm);">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 2: MOTOR DE SIMULACIÓN MULTIMÉTODO (SD + DES + ABM)        -->
+    <!-- ================================================================== -->
+    <section id="sec-multimethod" class="module-section">
+      <div class="section-head">
+        <div>
+          <span class="label">Módulo 02 · Laboratorio Computacional Multimétodo</span>
+          <h2 class="headline">Motor de Simulación Acoplado: <strong>SD + DES + ABM</strong></h2>
+        </div>
+        <label class="checkbox-item" style="padding: var(--space-xs) var(--space-md); min-height:40px;">
+          <input type="checkbox" id="chk-couple-engines" checked onchange="onCouplingToggle()">
+          <span style="font-size:0.8125rem; font-weight:600;">Acoplar flujos SD → DES → ABM en tiempo real</span>
+        </label>
+      </div>
+
+      <!-- 2A. Dinámica de Sistemas (SD) -->
+      <div class="submodule">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+          <div>
+            <span class="label">2A · Dinámica de Sistemas (SD) — Flujos y Niveles</span>
+            <h3 class="subhead">Horno Rotatorio W3 (FLS), Molienda IP-30 y Stock en Silos</h3>
+          </div>
+          <span class="tag">50 kg/bolsa · Conversión estequiométrica</span>
+        </div>
+
+        <div class="split-4-8">
+          <div class="layer" style="display:grid; gap:var(--space-md);">
+            <div class="control-group">
+              <label class="field-label" for="sd-cap-num">Capacidad Nominal Horno W3 (t/d clínker)</label>
+              <div class="control-row">
+                <input type="range" id="sd-cap-range" min="1500" max="2400" step="50" value="2100" oninput="syncSdSlider('cap', this.value)">
+                <input type="number" id="sd-cap-num" min="1500" max="2400" step="50" value="2100" oninput="syncSdNumber('cap', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="sd-marcha-num">Factor de Marcha / Disponibilidad (%)</label>
+              <div class="control-row">
+                <input type="range" id="sd-marcha-range" min="50" max="100" step="1" value="90" oninput="syncSdSlider('marcha', this.value)">
+                <input type="number" id="sd-marcha-num" min="50" max="100" step="1" value="90" oninput="syncSdNumber('marcha', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="sd-clinker-num">Factor Clínker (Cemento IP-30)</label>
+              <div class="control-row">
+                <input type="range" id="sd-clinker-range" min="0.65" max="0.85" step="0.01" value="0.75" oninput="syncSdSlider('clinker', this.value)">
+                <input type="number" id="sd-clinker-num" min="0.65" max="0.85" step="0.01" value="0.75" oninput="syncSdNumber('clinker', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="sd-gas-num">Límite Suministro Gas Natural (m³/h)</label>
+              <div class="control-row">
+                <input type="range" id="sd-gas-range" min="4000" max="9000" step="100" value="7500" oninput="syncSdSlider('gas', this.value)">
+                <input type="number" id="sd-gas-num" min="4000" max="9000" step="100" value="7500" oninput="syncSdNumber('gas', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="sd-demanda-num">Demanda Comercial Diaria (bolsas/d)</label>
+              <div class="control-row">
+                <input type="range" id="sd-demanda-range" min="25000" max="60000" step="1000" value="40000" oninput="syncSdSlider('demanda', this.value)">
+                <input type="number" id="sd-demanda-num" min="25000" max="60000" step="1000" value="40000" oninput="syncSdNumber('demanda', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="sd-stock0-num">Stock Inicial en Silos (bolsas)</label>
+              <div class="control-row">
+                <input type="range" id="sd-stock0-range" min="20000" max="200000" step="5000" value="80000" oninput="syncSdSlider('stock0', this.value)">
+                <input type="number" id="sd-stock0-num" min="20000" max="200000" step="5000" value="80000" oninput="syncSdNumber('stock0', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid; gap:var(--space-md);">
+            <div class="card-grid-4">
+              <div class="kpi-tile">
+                <span class="label">Clínker Efectivo</span>
+                <span class="key-value" id="sd-out-clinker">1,890</span>
+                <span class="helper mono-val" id="sd-out-clinker-sub">t/día · Techo gas: 100%</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="label">Cemento IP-30</span>
+                <span class="key-value" id="sd-out-cemento">2,520</span>
+                <span class="helper mono-val">t/día equivalentes</span>
+              </div>
+              <div class="kpi-tile key-tile">
+                <span class="label">Tasa de Embolsado</span>
+                <span class="key-value" id="sd-out-bolsas">50,400</span>
+                <span class="helper mono-val">bolsas/d (50 kg)</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="label">Balance Neto Silo</span>
+                <span class="key-value" id="sd-out-balance">+10,400</span>
+                <span class="helper mono-val" id="sd-out-ss">SS dinámico: 41,200</span>
+              </div>
+            </div>
+
+            <div class="layer-white">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:var(--space-sm);">
+                <div>
+                  <h4 style="margin:0; font-size:0.95rem; font-weight:600;">Evolución de Stock en Silos vs. Stock de Seguridad (14 días)</h4>
+                  <span class="label">Unidades: bolsas de 50 kg · Flujo neto = Embolsado − Demanda</span>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="chart-sd"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2B. Eventos Discretos (DES) -->
+      <div class="submodule">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+          <div>
+            <span class="label">2B · Simulación de Eventos Discretos (DES) — Teoría de Colas M/M/c</span>
+            <h3 class="subhead">Bahías de Carga y Despacho de Camiones (Poisson / Exponencial)</h3>
+          </div>
+          <span class="tag">Erlang-C + 500 réplicas Monte Carlo (IC 95%)</span>
+        </div>
+
+        <div class="split-4-8">
+          <div class="layer" style="display:grid; gap:var(--space-md);">
+            <div class="control-group">
+              <label class="field-label" for="des-lambda-num">
+                <span>Tasa de llegada λ (cam/h)</span>
+                <span id="des-lambda-coupled" class="mono-val"></span>
+              </label>
+              <div class="control-row">
+                <input type="range" id="des-lambda-range" min="1" max="22" step="0.25" value="8" oninput="syncDesSlider('lambda', this.value)">
+                <input type="number" id="des-lambda-num" min="1" max="22" step="0.25" value="8" oninput="syncDesNumber('lambda', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="des-svc-num">Tiempo medio de servicio 1/μ (min/cam)</label>
+              <div class="control-row">
+                <input type="range" id="des-svc-range" min="10" max="45" step="1" value="20" oninput="syncDesSlider('svc', this.value)">
+                <input type="number" id="des-svc-num" min="10" max="45" step="1" value="20" oninput="syncDesNumber('svc', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="des-c-num">Número de bahías activas (c)</label>
+              <div class="control-row">
+                <input type="range" id="des-c-range" min="1" max="8" step="1" value="4" oninput="syncDesSlider('c', this.value)">
+                <input type="number" id="des-c-num" min="1" max="8" step="1" value="4" oninput="syncDesNumber('c', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="des-cost-num">Costo de espera / estadía (USD/h-camión)</label>
+              <div class="control-row">
+                <input type="range" id="des-cost-range" min="20" max="120" step="5" value="45" oninput="syncDesSlider('cost', this.value)">
+                <input type="number" id="des-cost-num" min="20" max="120" step="5" value="45" oninput="syncDesNumber('cost', this.value)">
+              </div>
+            </div>
+
+            <div class="formula-box">
+              ρ = λ / (c · μ) &nbsp;|&nbsp; Wq = [C(c, a) · ρ / (1 − ρ)] / λ<br>
+              IC 95%: θ̂ ± t(α/2, R−1) · S / √R
+            </div>
+          </div>
+
+          <div style="display:grid; gap:var(--space-md);">
+            <div id="des-stability-alert" class="notice notice-err" style="display:none;"></div>
+
+            <div class="card-grid-4">
+              <div class="kpi-tile">
+                <span class="label">Utilización ρ</span>
+                <span class="key-value" id="des-out-rho">66.7%</span>
+                <span class="helper mono-val" id="des-out-pwait">P(espera): 31.8%</span>
+              </div>
+              <div class="kpi-tile key-tile">
+                <span class="label">Espera en Cola Wq</span>
+                <span class="key-value" id="des-out-wq">5.2 min</span>
+                <span class="helper mono-val" id="des-out-ic">IC 95%: [4.7, 5.7]</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="label">Camiones en Cola Lq</span>
+                <span class="key-value" id="des-out-lq">0.69</span>
+                <span class="helper mono-val" id="des-out-w">Estancia W: 25.2 min</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="label">Costo Demora (16h/d)</span>
+                <span class="key-value" id="des-out-cost">$497</span>
+                <span class="helper mono-val">USD / día operativo</span>
+              </div>
+            </div>
+
+            <div class="layer-white">
+              <div style="margin-bottom:var(--space-sm);">
+                <h4 style="margin:0; font-size:0.95rem; font-weight:600;">Sensibilidad de Espera (Wq) y Costo Diario según Bahías Activas (c = 1…8)</h4>
+                <span class="label">Barras: Espera en cola (min) · Línea: Costo diario de espera (USD/d)</span>
+              </div>
+              <div class="chart-box-sm">
+                <canvas id="chart-des"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2C. Modelado Basado en Agentes (ABM) -->
+      <div class="submodule">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+          <div>
+            <span class="label">2C · Modelado Basado en Agentes (ABM) — Comportamiento de Mercado</span>
+            <h3 class="subhead">Dinámica de Lealtad vs. Fuga (Brand Switching) de 200 Agentes</h3>
+          </div>
+          <span class="tag">Mayoristas 35% · Minoristas 40% · Constructoras 25%</span>
+        </div>
+
+        <div class="split-4-8">
+          <div class="layer" style="display:grid; gap:var(--space-md);">
+            <div class="control-group">
+              <label class="field-label" for="abm-quiebre-num">Días de Quiebre de Stock en Destino</label>
+              <div class="control-row">
+                <input type="range" id="abm-quiebre-range" min="0" max="10" step="0.5" value="2" oninput="syncAbmSlider('quiebre', this.value)">
+                <input type="number" id="abm-quiebre-num" min="0" max="10" step="0.5" value="2" oninput="syncAbmNumber('quiebre', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="abm-precio-num">Diferencial Precio Competidor (%)</label>
+              <div class="control-row">
+                <input type="range" id="abm-precio-range" min="-10" max="10" step="1" value="0" oninput="syncAbmSlider('precio', this.value)">
+                <input type="number" id="abm-precio-num" min="-10" max="10" step="1" value="0" oninput="syncAbmNumber('precio', this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="abm-lealtad-num">Fidelización Ecosistema B2B / BEES (%)</label>
+              <div class="control-row">
+                <input type="range" id="abm-lealtad-range" min="10" max="95" step="5" value="55" oninput="syncAbmSlider('lealtad', this.value)">
+                <input type="number" id="abm-lealtad-num" min="10" max="95" step="5" value="55" oninput="syncAbmNumber('lealtad', this.value)">
+              </div>
+            </div>
+
+            <div class="notice">
+              <i data-lucide="users" aria-hidden="true" style="width:18px;height:18px;flex-shrink:0;color:var(--primary);"></i>
+              <span class="helper" style="color:var(--on-surface);">
+                Regla emergente: cada agente compara la espera efectiva (<strong id="abm-wq-echo" class="mono-val">5.2 min</strong>) y los días sin stock contra su umbral individual de tolerancia.
+              </span>
+            </div>
+          </div>
+
+          <div style="display:grid; gap:var(--space-md);">
+            <div class="card-grid-3">
+              <div class="kpi-tile">
+                <span class="label">Agentes Leales</span>
+                <span class="key-value text-pos" id="abm-out-loyal">74.0%</span>
+                <span class="helper mono-val" id="abm-out-loyal-n">148 de 200 clientes</span>
+              </div>
+              <div class="kpi-tile">
+                <span class="label">Compra Diferida</span>
+                <span class="key-value" id="abm-out-defer">14.5%</span>
+                <span class="helper mono-val" id="abm-out-defer-n">29 en espera activa</span>
+              </div>
+              <div class="kpi-tile key-tile">
+                <span class="label">Brand Switching (Fuga)</span>
+                <span class="key-value text-err" id="abm-out-churn">11.5%</span>
+                <span class="helper mono-val" id="abm-out-risk">Riesgo: -$184,000/año</span>
+              </div>
+            </div>
+
+            <div class="layer-white">
+              <div style="margin-bottom:var(--space-sm);">
+                <h4 style="margin:0; font-size:0.95rem; font-weight:600;">Distribución de Respuesta por Cohorte de Agentes</h4>
+                <span class="label">Leales vs. Compra Diferida vs. Fuga a Competencia (%)</span>
+              </div>
+              <div class="chart-box-sm">
+                <canvas id="chart-abm"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 3: RESILIENCIA DSCT (TTR/TTS Y GESTIÓN DE DISRUPCIONES)   -->
+    <!-- ================================================================== -->
+    <section id="sec-dsct" class="module-section">
+      <div class="section-head">
+        <div>
+          <span class="label">Módulo 03 · Resiliencia Ciberfísica (Ivanov)</span>
+          <h2 class="headline">Condición de Resiliencia <strong>TTR / TTS</strong> y Prescripción Autónoma DSCT</h2>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-xs);">
+          <button type="button" class="btn btn-sm btn-primary" onclick="loadDsctPreset('base')">Estrés Base (Falla 6d + Bloqueo 4d)</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="loadDsctPreset('severe')">Bloqueo Prolongado (7d)</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="loadDsctPreset('resilient')">Buffer Seguro (Stock 200k)</button>
+        </div>
+      </div>
+
+      <div class="split-4-8">
+        <div class="layer" style="display:grid; gap:var(--space-md);">
+          <h3 class="subhead">Parámetros de Disrupción y Contingencia</h3>
+
+          <div class="control-group">
+            <label class="field-label" for="dsct-dem-num">Demanda en destino (bolsas/día)</label>
+            <div class="control-row">
+              <input type="range" id="dsct-dem-range" min="20000" max="60000" step="2000" value="40000" oninput="syncDsctSlider('dem', this.value)">
+              <input type="number" id="dsct-dem-num" min="20000" max="60000" step="2000" value="40000" oninput="syncDsctNumber('dem', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsct-stk-num">Stock inicial en destino (bolsas)</label>
+            <div class="control-row">
+              <input type="range" id="dsct-stk-range" min="20000" max="240000" step="10000" value="80000" oninput="syncDsctSlider('stk', this.value)">
+              <input type="number" id="dsct-stk-num" min="20000" max="240000" step="10000" value="80000" oninput="syncDsctNumber('stk', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsct-ttr-road-num">Bloqueo carretero TTR ruta (días)</label>
+            <div class="control-row">
+              <input type="range" id="dsct-ttr-road-range" min="1" max="10" step="0.5" value="4" oninput="syncDsctSlider('ttrRoad', this.value)">
+              <input type="number" id="dsct-ttr-road-num" min="1" max="10" step="0.5" value="4" oninput="syncDsctNumber('ttrRoad', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsct-ttr-kiln-num">Falla de horno TTR planta (días)</label>
+            <div class="control-row">
+              <input type="range" id="dsct-ttr-kiln-range" min="0" max="12" step="0.5" value="6" oninput="syncDsctSlider('ttrKiln', this.value)">
+              <input type="number" id="dsct-ttr-kiln-num" min="0" max="12" step="0.5" value="6" oninput="syncDsctNumber('ttrKiln', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsct-rail-cap-num">Capacidad ruta ferroviaria (bolsas/d)</label>
+            <div class="control-row">
+              <input type="range" id="dsct-rail-cap-range" min="5000" max="35000" step="1000" value="15000" oninput="syncDsctSlider('railCap', this.value)">
+              <input type="number" id="dsct-rail-cap-num" min="5000" max="35000" step="1000" value="15000" oninput="syncDsctNumber('railCap', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsct-rail-cost-num">Sobrecosto ferroviario (USD/bolsa)</label>
+            <div class="control-row">
+              <input type="range" id="dsct-rail-cost-range" min="0.10" max="1.20" step="0.05" value="0.40" oninput="syncDsctSlider('railCost', this.value)">
+              <input type="number" id="dsct-rail-cost-num" min="0.10" max="1.20" step="0.05" value="0.40" oninput="syncDsctNumber('railCost', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsct-margin-num">Margen unitario (USD/bolsa)</label>
+            <div class="control-row">
+              <input type="range" id="dsct-margin-range" min="1.00" max="4.50" step="0.10" value="2.50" oninput="syncDsctSlider('margin', this.value)">
+              <input type="number" id="dsct-margin-num" min="1.00" max="4.50" step="0.10" value="2.50" oninput="syncDsctNumber('margin', this.value)">
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; gap:var(--space-md);">
+          <!-- Ivanov Condition Banner -->
+          <div id="dsct-verdict-banner" class="notice notice-err">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Side-by-side Scenario Comparator -->
+          <div class="split-6-6">
+            <div class="layer-white" style="border-top: 3px solid var(--error); display:grid; gap:var(--space-sm);">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="label">Escenario A · Inercial (Reactivo)</span>
+                <span class="tag tag-err">Sin Gemelo Digital</span>
+              </div>
+              <div class="key-value text-err" id="dsct-inercial-loss">-$200,000 USD</div>
+              <div class="table-wrap">
+                <table class="carbon-table">
+                  <tbody>
+                    <tr><td>Tiempo de Supervivencia (TTS)</td><td class="num" id="dsct-a-tts">2.0 días</td></tr>
+                    <tr><td>Tiempo de Recuperación (TTR ruta)</td><td class="num" id="dsct-a-ttr">4.0 días</td></tr>
+                    <tr><td>Ventana de quiebre en destino</td><td class="num text-err" id="dsct-a-gap">2.0 días</td></tr>
+                    <tr><td>Déficit total insatisfecho</td><td class="num text-err" id="dsct-a-def">80,000 bolsas</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="layer-white" style="border-top: 3px solid var(--primary); display:grid; gap:var(--space-sm);">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="label">Escenario B · Prescripción DSCT</span>
+                <span class="tag tag-ok">Ruta Ferroviaria Multimodal</span>
+              </div>
+              <div class="key-value text-pos" id="dsct-net-benefit">+$151,000 USD</div>
+              <div class="table-wrap">
+                <table class="carbon-table">
+                  <tbody>
+                    <tr><td>Volumen ferroviario inyectado</td><td class="num" id="dsct-b-vol">60,000 bolsas</td></tr>
+                    <tr><td>Margen preservado por despacho</td><td class="num text-pos" id="dsct-b-saved">+$150,000 USD</td></tr>
+                    <tr><td>Sobrecosto logístico multimodal</td><td class="num text-err" id="dsct-b-surcharge">-$24,000 USD</td></tr>
+                    <tr><td>Penalidad / fuga ABM evitada</td><td class="num text-pos" id="dsct-b-churn">+$25,000 USD</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-6-6">
+            <div class="layer-white">
+              <div style="margin-bottom:var(--space-sm);">
+                <h4 style="margin:0; font-size:0.95rem; font-weight:600;">Inventario en Destino (Días 0–8)</h4>
+                <span class="label">Inercial vs. DSCT Ferroviario Multimodal (bolsas)</span>
+              </div>
+              <div class="chart-box-sm">
+                <canvas id="chart-dsct-inv"></canvas>
+              </div>
+            </div>
+
+            <div class="layer-white">
+              <div style="margin-bottom:var(--space-sm);">
+                <h4 style="margin:0; font-size:0.95rem; font-weight:600;">Comparativa Financiera de Contingencia</h4>
+                <span class="label">Impacto neto en margen de contribución (USD)</span>
+              </div>
+              <div class="chart-box-sm">
+                <canvas id="chart-dsct-fin"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 4: TABLERO HOSPITALARIO DE CONTROL (DIGITAL SHADOW - DSF) -->
+    <!-- ================================================================== -->
+    <section id="sec-dsf" class="module-section">
+      <div class="section-head">
+        <div>
+          <span class="label">Módulo 04 · Digital Shadow Framework (DSF)</span>
+          <h2 class="headline">Tablero Hospitalario de Control en Tiempo Real: <strong>CSF → KRI → KPI → PI → KDI</strong></h2>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-xs);">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="setDsfPreset('normal')">Estado Normal</button>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="setDsfPreset('warning')">Alerta Preventiva</button>
+          <button type="button" class="btn btn-sm btn-primary" onclick="setDsfPreset('emergency')">Parada de Emergencia</button>
+        </div>
+      </div>
+
+      <!-- 4.1 Pirámide DSF -->
+      <div class="split-5-7">
+        <div class="layer" style="display:grid; gap:var(--space-md);">
+          <div>
+            <span class="label">Jerarquía de Indicadores DSF</span>
+            <h3 class="subhead">Pirámide Interactiva de Trazabilidad</h3>
+            <p class="helper" style="margin-top:var(--space-xs);">Seleccione cualquier nivel para inspeccionar cómo la telemetría sensorial (KDI) escala hasta los riesgos financieros corporativos (KRI).</p>
+          </div>
+          <div class="dsf-pyramid">
+            <button type="button" class="pyramid-tier tier-1" data-tier="csf" onclick="selectDsfTier('csf')">
+              <span><strong>CSF</strong> · Factores Críticos</span>
+              <span class="label">Directorio</span>
+            </button>
+            <button type="button" class="pyramid-tier tier-2" data-tier="kri" onclick="selectDsfTier('kri')">
+              <span><strong>KRI</strong> · Riesgo Corporativo</span>
+              <span class="label">ROE · Z' · C2C</span>
+            </button>
+            <button type="button" class="pyramid-tier tier-3" data-tier="kpi" onclick="selectDsfTier('kpi')">
+              <span><strong>KPI</strong> · Desempeño de Proceso</span>
+              <span class="label">OEE · OTIF · DIO</span>
+            </button>
+            <button type="button" class="pyramid-tier tier-4" data-tier="pi" onclick="selectDsfTier('pi')">
+              <span><strong>PI</strong> · Indicadores Tácticos</span>
+              <span class="label">t/h · kcal/kg · TSR</span>
+            </button>
+            <button type="button" class="pyramid-tier tier-5 is-active" data-tier="kdi" onclick="selectDsfTier('kdi')">
+              <span><strong>KDI</strong> · Datos Sensoriales IIoT</span>
+              <span class="label">Vib RMS · Temp °C</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="layer-white" id="dsf-tier-detail" style="display:grid; gap:var(--space-md);">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 4.2 Tacómetros y Alertas SCEM -->
+      <div class="split-4-8">
+        <div class="layer" style="display:grid; gap:var(--space-md);">
+          <h3 class="subhead">Inyección de Telemetría y Umbrales SCEM</h3>
+
+          <div class="control-group">
+            <label class="field-label" for="dsf-vib-num">Vibración RMS Horno W3 (mm/s)</label>
+            <div class="control-row">
+              <input type="range" id="dsf-vib-range" min="1.5" max="11.0" step="0.1" value="4.2" oninput="syncDsfSlider('vib', this.value)">
+              <input type="number" id="dsf-vib-num" min="1.5" max="11.0" step="0.1" value="4.2" oninput="syncDsfNumber('vib', this.value)">
+            </div>
+          </div>
+
+          <div class="split-6-6" style="gap:var(--space-sm);">
+            <div class="control-group">
+              <label class="field-label" for="dsf-vib-warn">Umbral Preventivo</label>
+              <input type="number" id="dsf-vib-warn" min="4.0" max="8.0" step="0.1" value="6.5" oninput="updateDsfThresholds()">
+            </div>
+            <div class="control-group">
+              <label class="field-label" for="dsf-vib-crit">Umbral Emergencia</label>
+              <input type="number" id="dsf-vib-crit" min="6.5" max="10.0" step="0.1" value="8.0" oninput="updateDsfThresholds()">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsf-temp-num">Temperatura Zona Sinterización (°C)</label>
+            <div class="control-row">
+              <input type="range" id="dsf-temp-range" min="1350" max="1600" step="5" value="1450" oninput="syncDsfSlider('temp', this.value)">
+              <input type="number" id="dsf-temp-num" min="1350" max="1600" step="5" value="1450" oninput="syncDsfNumber('temp', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsf-oee-num">OEE Línea FLS (%)</label>
+            <div class="control-row">
+              <input type="range" id="dsf-oee-range" min="45" max="96" step="0.5" value="84.2" oninput="syncDsfSlider('oee', this.value)">
+              <input type="number" id="dsf-oee-num" min="45" max="96" step="0.5" value="84.2" oninput="syncDsfNumber('oee', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="dsf-z-num">Altman Z'-Score Financiero</label>
+            <div class="control-row">
+              <input type="range" id="dsf-z-range" min="0.50" max="4.00" step="0.05" value="2.65" oninput="syncDsfSlider('z', this.value)">
+              <input type="number" id="dsf-z-num" min="0.50" max="4.00" step="0.05" value="2.65" oninput="syncDsfNumber('z', this.value)">
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; gap:var(--space-md);">
+          <div class="card-grid-4">
+            <div class="gauge-card">
+              <span class="label">KDI · Vibración W3</span>
+              <svg class="gauge-svg" viewBox="0 0 200 115" id="gauge-vib" aria-hidden="true"></svg>
+              <div class="mono-val" style="font-size:1.35rem; font-weight:600;" id="val-vib">4.2 mm/s</div>
+              <span class="tag tag-ok" id="tag-vib">Normal (&lt; 6.5)</span>
+            </div>
+
+            <div class="gauge-card">
+              <span class="label">KDI · Temp. Horno</span>
+              <svg class="gauge-svg" viewBox="0 0 200 115" id="gauge-temp" aria-hidden="true"></svg>
+              <div class="mono-val" style="font-size:1.35rem; font-weight:600;" id="val-temp">1,450 °C</div>
+              <span class="tag tag-ok" id="tag-temp">Óptimo</span>
+            </div>
+
+            <div class="gauge-card">
+              <span class="label">KPI · OEE Planta</span>
+              <svg class="gauge-svg" viewBox="0 0 200 115" id="gauge-oee" aria-hidden="true"></svg>
+              <div class="mono-val" style="font-size:1.35rem; font-weight:600;" id="val-oee">84.2%</div>
+              <span class="tag tag-ok" id="tag-oee">Clase Mundial</span>
+            </div>
+
+            <div class="gauge-card">
+              <span class="label">KRI · Altman Z'-Score</span>
+              <svg class="gauge-svg" viewBox="0 0 200 115" id="gauge-z" aria-hidden="true"></svg>
+              <div class="mono-val" style="font-size:1.35rem; font-weight:600;" id="val-z">2.65</div>
+              <span class="tag" id="tag-z">Zona Gris Alta</span>
+            </div>
+          </div>
+
+          <!-- Consola de Alertas SCEM -->
+          <div class="layer-white" style="display:grid; gap:var(--space-sm);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); border-bottom:var(--rule); padding-bottom:var(--space-xs);">
+              <div>
+                <span class="label">Motor SCEM · Supply Chain Event Management</span>
+                <h4 style="margin:0; font-size:1rem; font-weight:600;">Consola de Alertas y Acciones Prescriptivas Inmediatas</h4>
+              </div>
+              <span class="tag" id="scem-badge">Sin anomalías críticas</span>
+            </div>
+            <div id="scem-console" style="display:grid; gap:var(--space-sm);">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECCIÓN 5: ESTUDIOS DE CASO Y GOBERNANZA C-LEVEL                  -->
+    <!-- ================================================================== -->
+    <section id="sec-cases" class="module-section">
+      <div class="section-head">
+        <div>
+          <span class="label">Módulo 05 · Evidencia Industrial y Dirección Ejecutiva</span>
+          <h2 class="headline">Estudios de Caso Empresariales y <strong>Gobernanza C-Level</strong></h2>
+        </div>
+        <span class="tag">FANCESA S.A. · CBN / AB InBev · Intel · Cisco</span>
+      </div>
+
+      <!-- 5.1 Casos de Estudio -->
+      <div class="layer-white" style="display:grid; gap:var(--space-md);">
+        <div class="tab-bar">
+          <button type="button" class="tab-btn is-active" id="case-tab-fancesa" onclick="selectCase('fancesa')">FANCESA S.A. (Cemento)</button>
+          <button type="button" class="tab-btn" id="case-tab-cbn" onclick="selectCase('cbn')">CBN / AB InBev (Consumo)</button>
+          <button type="button" class="tab-btn" id="case-tab-intel" onclick="selectCase('intel')">Intel (Semiconductores)</button>
+          <button type="button" class="tab-btn" id="case-tab-cisco" onclick="selectCase('cisco')">Cisco (Redes &amp; DSCT)</button>
+        </div>
+
+        <div class="split-5-7">
+          <div id="case-narrative" style="display:grid; gap:var(--space-md);">
+            <!-- Populated by JS -->
+          </div>
+          <div class="layer" style="display:grid; gap:var(--space-sm);">
+            <h4 style="margin:0; font-size:0.95rem; font-weight:600;" id="case-chart-title">Impacto Cuantitativo Verificado</h4>
+            <span class="label" id="case-chart-unit">Métrica clave del caso</span>
+            <div class="chart-box-sm" style="background:var(--background); padding:var(--space-sm); border:var(--rule);">
+              <canvas id="chart-case"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>Organización</th>
+                <th>Tecnología 4.0 / 5.0</th>
+                <th>Nivel Kritzinger</th>
+                <th>Métrica Ancla (KRI/KPI)</th>
+                <th class="num">Impacto Documentado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="row-case-fancesa" class="is-selected">
+                <td><strong>FANCESA S.A.</strong></td>
+                <td>DSCT Clinker W1/W2/W3 + Monte Carlo + ML</td>
+                <td>Gemelo Digital (Lazo Cerrado)</td>
+                <td>EBITDA &amp; Utilidad Neta</td>
+                <td class="num">-Bs 49M → +Bs 12M (+25% EBITDA)</td>
+              </tr>
+              <tr id="row-case-cbn">
+                <td><strong>CBN / AB InBev</strong></td>
+                <td>Telemetría B2B BEES + Logística Inversa</td>
+                <td>Gemelo Digital Comercial</td>
+                <td>Cash-to-Cash (C2C) &amp; OTIF</td>
+                <td class="num">C2C Negativo (-18 días)</td>
+              </tr>
+              <tr id="row-case-intel">
+                <td><strong>Intel Corp.</strong></td>
+                <td>Gemelo Fab 3D + DES Wafer Scheduling</td>
+                <td>Gemelo Digital de Manufactura</td>
+                <td>OEE Sala Limpia &amp; Yield</td>
+                <td class="num">+14% utilización activos críticos</td>
+              </tr>
+              <tr id="row-case-cisco">
+                <td><strong>Cisco Systems</strong></td>
+                <td>Visibilidad Multi-Tier + SCEM Predictivo</td>
+                <td>DSCT de Red Global</td>
+                <td>Time-to-Recovery (TTR)</td>
+                <td class="num">-45% tiempo de recuperación</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5.2 Protocolo de Gobernanza C-Level -->
+      <div class="layer" style="display:grid; gap:var(--space-md);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:var(--space-md); border-bottom:var(--rule); padding-bottom:var(--space-sm);">
+          <div>
+            <span class="label">Protocolo Ejecutivo para Comités de Operaciones (COO) y Finanzas (CFO)</span>
+            <h3 class="subhead">Lista de Verificación y Madurez de Gobernanza Ciberfísica</h3>
+          </div>
+          <div style="text-align:right;">
+            <span class="label">Índice de Gobernanza Activa</span>
+            <span class="key-value" id="gov-score-val">62.5%</span>
+          </div>
+        </div>
+
+        <div class="split-6-6">
+          <div style="display:grid; gap:var(--space-sm);">
+            <span class="label">Comité de Operaciones y Tecnología (COO / CTO)</span>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="0" checked onchange="updateGovernance()">
+              <div>
+                <strong>G1. Estandarización de Interfaces ANSI/ISA-95 (Niveles 3–4)</strong>
+                <div class="helper">Diccionario semántico unificado entre SCADA/MES y ERP sin silos de datos.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="1" checked onchange="updateGovernance()">
+              <div>
+                <strong>G2. Reglas de Autonomía Acotada (Human-in-the-Loop)</strong>
+                <div class="helper">Límites explícitos para actuación autónoma vs. aprobación humana en paradas críticas.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="2" checked onchange="updateGovernance()">
+              <div>
+                <strong>G3. Seguridad OT/IT y Resiliencia Cibernética (ISM Nivel V)</strong>
+                <div class="helper">Segmentación de red industrial, firma de comandos hacia PLC y respaldos offline.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="3" onchange="updateGovernance()">
+              <div>
+                <strong>G4. Calibración Continua y Validación Estadística del Modelo</strong>
+                <div class="helper">Auditoría periódica de error (RMSE / IC 95%) entre predicciones DTA y sensores reales.</div>
+              </div>
+            </label>
+          </div>
+
+          <div style="display:grid; gap:var(--space-sm);">
+            <span class="label">Comité Financiero y de Riesgos (CFO / CRO)</span>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="4" checked onchange="updateGovernance()">
+              <div>
+                <strong>G5. Acoplamiento OEE ↔ Rentabilidad Marginal (Despacho Económico)</strong>
+                <div class="helper">Priorizar líneas eficientes (ej. FLS W3) sobre volumen aislado para proteger EBITDA.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="5" checked onchange="updateGovernance()">
+              <div>
+                <strong>G6. Simulación Estocástica Monte Carlo en Presupuestos</strong>
+                <div class="helper">Evaluar estrés de precios (±5%) y demanda (±12%) antes de aprobar CapEx o deuda.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="6" onchange="updateGovernance()">
+              <div>
+                <strong>G7. Presupuesto Pre-aprobado para Contingencias DSCT</strong>
+                <div class="helper">Activación inmediata de rutas multimodales cuando TTS &lt; TTR sin burocracia de emergencia.</div>
+              </div>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" class="gov-chk" data-idx="7" onchange="updateGovernance()">
+              <div>
+                <strong>G8. Monitoreo de Solvencia (Altman Z'-Score) y Ciclo C2C</strong>
+                <div class="helper">Alertas tempranas de liquidez y capital inmovilizado vinculadas al Stock de Seguridad.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="notice" id="gov-verdict">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <footer style="border-top:var(--rule); padding-top:var(--space-md); padding-bottom:var(--space-lg); display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--space-md);">
+      <span class="helper">
+        Fuentes integradas: Estándar ANSI/ISA-95 (Partes 1, 2 y 5); Grieves &amp; Vickers (DTP/DTI/DTA/DTE); Kritzinger et al. y Fuller et al. (Modelo/Sombra/Gemelo); Ivanov (Resiliencia TTR/TTS y simulación en cadena de suministro); Rosales B. et al. (Caso FANCESA S.A.); Metodología DES/ABM y Altman Z'-Score.
+      </span>
+      <span class="label">Tema 15 · Ingeniería Ciberfísica</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // HELPERS & TOKENS
+    // =========================================================================
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtNum(val, dec) {
+      var d = typeof dec === 'number' ? dec : 0;
+      return Number(val).toLocaleString('es-BO', {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    // =========================================================================
+    // GLOBAL STATE
+    // =========================================================================
+    var DEFAULT_STATE = {
+      isaLevel: 5,
+      isaFlow: 'up',
+      kritzMode: 'twin',
+      chkIot: true,
+      chkSim: true,
+      chkAct: true,
+      grievesKey: 'dtp',
+      dteMode: 'predictive',
+      coupled: true,
+      sd: { cap: 2100, marcha: 90, clinker: 0.75, gas: 7500, demanda: 40000, stock0: 80000 },
+      des: { lambda: 8, svc: 20, c: 4, cost: 45 },
+      abm: { quiebre: 2, precio: 0, lealtad: 55 },
+      dsct: { dem: 40000, stk: 80000, ttrRoad: 4, ttrKiln: 6, railCap: 15000, railCost: 0.40, margin: 2.50, churnSaved: 25000 },
+      dsfTier: 'kdi',
+      dsf: { vib: 4.2, vibWarn: 6.5, vibCrit: 8.0, temp: 1450, oee: 84.2, z: 2.65 },
+      activeCase: 'fancesa',
+      govChecks: [true, true, true, false, true, true, false, false]
+    };
+
+    var appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    var charts = {};
+    var lastComputed = {
+      sdClinker: 1890,
+      sdCemento: 2520,
+      sdBolsas: 50400,
+      sdBalance: 10400,
+      desRho: 0.667,
+      desWqMin: 5.2,
+      desCost: 497,
+      dsctTts: 2.0,
+      dsctInercialLoss: -200000,
+      dsctNetBenefit: 151000,
+      abmChurn: 11.5
+    };
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (e) {
+        // Ignore persistence errors in standalone preview
+      }
+    }
+
+    function showBanner(text, type) {
+      var el = document.getElementById('global-status-msg');
+      if (!el) return;
+      el.className = 'notice' + (type ? ' notice-' + type : '');
+      el.textContent = text;
+      el.style.display = 'flex';
+    }
+
+    function jumpToSection(id, btn) {
+      var target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      var links = document.querySelectorAll('.module-nav .nav-link');
+      links.forEach(function(l) { l.classList.remove('is-active'); });
+      if (btn) btn.classList.add('is-active');
+    }
+
+    // =========================================================================
+    // SECTION 1: ISA-95, KRITZINGER & GRIEVES
+    // =========================================================================
+    var ISA_DATA = {
+      5: {
+        title: `Nivel 5 · DSCT / Cloud / Inteligencia Artificial`,
+        standard: `Extensión Industria 4.0/5.0 sobre ISA-95 · Niveles ISM I–III`,
+        interop: `Interoperabilidad Organizacional (Orquestación inter-empresarial)`,
+        plantRole: `Orquesta toda la red física desde canteras hasta clientes finales. Ejecuta simulaciones multimétodo (SD + DES + ABM), escenarios Monte Carlo y optimización prescriptiva ante disrupciones (TTR/TTS).`,
+        protocols: `APIs REST/GraphQL, Cloud Data Lakes, Modelos ML (scikit-learn), Motores AnyLogic / Python, Visores 3D GLB.`,
+        metrics: `Beneficio Neto Incremental DSCT, Resiliencia (TTS ≥ TTR), Margen en Riesgo (VaR).`
+      },
+      4: {
+        title: `Nivel 4 · ERP y Planificación Logística Empresarial`,
+        standard: `ANSI/ISA-95.00.01 / 02 / 05 (Interfaz Niveles 3–4)`,
+        interop: `Interoperabilidad Semántica (Ontologías de pedidos, costos y materiales)`,
+        plantRole: `Gestiona explosión de materiales (MRP de caliza, lutita, hierro y yeso), programación maestra de despacho, políticas de inventario de seguridad (SS) y estados financieros.`,
+        protocols: `B2MML (Business To Manufacturing Markup Language), XML/JSON transaccional, SAP/ERP APIs.`,
+        metrics: `Altman Z'-Score, ROE %, Cash-to-Cash (días), Costo/t de materia prima, OTIF %.`
+      },
+      3: {
+        title: `Nivel 3 · MES / MOM (Operaciones de Manufactura)`,
+        standard: `ANSI/ISA-95.00.03 (Gestión de Operaciones de Manufactura)`,
+        interop: `Interoperabilidad Sintáctica (Formatos acordados de lote, parada y energía)`,
+        plantRole: `Ejecuta el "despacho económico" en piso de planta: prioriza el Horno FLS W3 frente a hornos antiguos W1/W2, calcula OEE en tiempo real, balance de masas y análisis predictivo de fallas (MTTR).`,
+        protocols: `OPC UA, MQTT Sparkplug B, Historiadores de Planta, CMMS de Mantenimiento.`,
+        metrics: `OEE (%), Rendimiento t/h, Consumo específico (kWh/t, m³/h), Probabilidad de falla.`
+      },
+      2: {
+        title: `Nivel 2 · Control y Supervisión (SCADA / PLC / PID)`,
+        standard: `ISA-95 Nivel de Control Supervisorio · Estándares IEC 61131`,
+        interop: `Interoperabilidad Tecnológica / Sintáctica en tiempo real`,
+        plantRole: `Mantiene la estabilidad térmica y mecánica de clinkerización y molienda mediante lazos PID automatizados, regulando la Tasa de Sustitución Térmica (TSR) y dosificación estequiométrica.`,
+        protocols: `Modbus TCP, Profinet, EtherNet/IP, SCADA en sala de control.`,
+        metrics: `Temperatura zona de sinterización (°C), Setpoint caudal de gas (m³/h), Presión de ciclones.`
+      },
+      1: {
+        title: `Nivel 0 / 1 · Campo, Activos Físicos y Sensórica IIoT`,
+        standard: `Base Física y Nivel ISM IV–V (Conectividad, Ciberseguridad e IoT)`,
+        interop: `Interoperabilidad Tecnológica (Dispositivos heterogéneos y buses de campo)`,
+        plantRole: `Activos físicos reales (Horno W3 FLS, Molinos Z1/Z3/Z4, bahías de ensacado) equipados con sensores de vibración RMS, termopares, celdas de carga y actuadores electromecánicos.`,
+        protocols: `Señales 4–20 mA, HART, IIoT inalámbrico, Gateways cifrados.`,
+        metrics: `Vibración RMS (mm/s, zona crítica > 8.0), Torque de accionamiento, Flujo másico real.`
+      }
+    };
+
+    function selectIsaLevel(lvl) {
+      appState.isaLevel = lvl;
+      var btns = document.querySelectorAll('.isa-level-btn');
+      btns.forEach(function(b) {
+        b.classList.toggle('is-active', Number(b.getAttribute('data-level')) === lvl);
+      });
+      renderIsaDetail();
+      persistState();
+    }
+
+    function setIsaFlow(dir) {
+      appState.isaFlow = dir;
+      var upBtn = document.getElementById('btn-flow-up');
+      var downBtn = document.getElementById('btn-flow-down');
+      if (upBtn && downBtn) {
+        upBtn.className = dir === 'up' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-ghost';
+        downBtn.className = dir === 'down' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-ghost';
+      }
+      var symbol = dir === 'up' ? '↑' : '↓';
+      for (var i = 1; i <= 5; i++) {
+        var ar = document.getElementById('isa-arrow-' + i);
+        if (ar) ar.textContent = symbol;
+      }
+      var note = document.getElementById('isa-flow-note');
+      if (note) {
+        note.innerHTML = dir === 'up'
+          ? `<span class="helper" style="color:var(--on-surface);"><strong>Flujo Ascendente (Sombra Digital ↑):</strong> Sensores IIoT capturan vibración, temperatura y caudal (ms–s), consolidándose en SCADA, MES (OEE/balance de masas) y ERP hasta alimentar el DSCT.</span>`
+          : `<span class="helper" style="color:var(--on-surface);"><strong>Flujo Descendente (Lazo Cerrado Prescriptivo ↓):</strong> El DSCT prescribe metas de producción, despacho económico hacia Horno W3, rutas ferroviarias y setpoints seguros hacia ERP, MES y PLC/PID.</span>`;
+      }
+      persistState();
+    }
+
+    function renderIsaDetail() {
+      var d = ISA_DATA[appState.isaLevel] || ISA_DATA[5];
+      var panel = document.getElementById('isa-detail-panel');
+      if (!panel) return;
+      panel.innerHTML = `
+        <div style="border-bottom:var(--rule); padding-bottom:var(--space-sm);">
+          <span class="label">${d.standard}</span>
+          <h3 class="subhead" style="margin-top:var(--space-xs);">${d.title}</h3>
+        </div>
+        <div style="display:grid; gap:var(--space-sm);">
+          <div>
+            <span class="label">Rol en la Operación Ciberfísica</span>
+            <p class="prose" style="margin-top:var(--space-xs);">${d.plantRole}</p>
+          </div>
+          <div class="split-6-6" style="gap:var(--space-sm);">
+            <div class="layer">
+              <span class="label">Interoperabilidad (Zeid)</span>
+              <div style="margin-top:var(--space-xs); font-size:0.875rem;">${d.interop}</div>
+            </div>
+            <div class="layer">
+              <span class="label">Protocolos y Tecnología</span>
+              <div style="margin-top:var(--space-xs); font-size:0.875rem;">${d.protocols}</div>
+            </div>
+          </div>
+          <div class="layer">
+            <span class="label">Variables / Métricas Propias del Nivel</span>
+            <div class="mono-val" style="margin-top:var(--space-xs); font-size:0.875rem;">${d.metrics}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    var KRITZ_DATA = {
+      model: {
+        title: `Modelo Digital (Digital Model)`,
+        badge: `Flujo Manual → Manual`,
+        desc: `Réplica digital estática o de diseño (CAD, simulación offline). No existe intercambio automático de datos entre el activo físico y el modelo digital; cualquier cambio físico requiere actualización manual.`,
+        f2v: `Manual`,
+        v2f: `Manual`,
+        autoF2V: false,
+        autoV2F: false
+      },
+      shadow: {
+        title: `Sombra Digital (Digital Shadow)`,
+        badge: `Flujo Automático Físico → Virtual`,
+        desc: `Huella de datos acoplada en tiempo real al objeto físico (Stark et al., 2017). Las lecturas IIoT actualizan automáticamente el modelo virtual y permiten monitoreo y diagnóstico, pero las acciones de control siguen siendo manuales.`,
+        f2v: `Automático (Tiempo Real)`,
+        v2f: `Manual (Operador)`,
+        autoF2V: true,
+        autoV2F: false
+      },
+      twin: {
+        title: `Gemelo Digital (Digital Twin)`,
+        badge: `Flujo Bidireccional y Lazo Cerrado Prescriptivo`,
+        desc: `Integración bidireccional completa (Fuller et al., 2020b). Los cambios físicos actualizan al ente virtual y, recíprocamente, las optimizaciones del modelo prescriben y ejecutan ajustes en planta y logística automáticamente.`,
+        f2v: `Automático (IIoT / SCADA)`,
+        v2f: `Automático (Lazo Cerrado)`,
+        autoF2V: true,
+        autoV2F: true
+      }
+    };
+
+    function selectKritzinger(mode) {
+      appState.kritzMode = mode;
+      ['model', 'shadow', 'twin'].forEach(function(m) {
+        var btn = document.getElementById('tab-kritz-' + m);
+        if (btn) btn.classList.toggle('is-active', m === mode);
+      });
+      var d = KRITZ_DATA[mode] || KRITZ_DATA.twin;
+      var diag = document.getElementById('kritz-diagram');
+      if (diag) {
+        var topStroke = d.autoF2V ? 'var(--primary)' : 'var(--outline)';
+        var topDash = d.autoF2V ? '' : 'stroke-dasharray="6 4"';
+        var botStroke = d.autoV2F ? 'var(--positive)' : 'var(--outline)';
+        var botDash = d.autoV2F ? '' : 'stroke-dasharray="6 4"';
+        diag.innerHTML = `
+          <svg viewBox="0 0 520 155" width="100%" height="155" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flujo entre Objeto Físico y Objeto Virtual">
+            <rect x="8" y="34" width="150" height="84" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+            <text x="83" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">ENTE FÍSICO (DTI)</text>
+            <text x="83" y="90" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Planta &amp; Logística</text>
+
+            <rect x="362" y="34" width="150" height="84" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="1.5"/>
+            <text x="437" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">ENTE VIRTUAL (DTP/A)</text>
+            <text x="437" y="90" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Simulador &amp; IA</text>
+
+            <line x1="162" y1="54" x2="352" y2="54" stroke="${topStroke}" stroke-width="2.5" ${topDash}/>
+            <polygon points="358,54 348,48 348,60" fill="${topStroke}"/>
+            <text x="260" y="42" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface)">${d.f2v}</text>
+
+            <line x1="358" y1="100" x2="168" y2="100" stroke="${botStroke}" stroke-width="2.5" ${botDash}/>
+            <polygon points="162,100 172,94 172,106" fill="${botStroke}"/>
+            <text x="260" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface)">${d.v2f}</text>
+          </svg>
+        `;
+      }
+      var desc = document.getElementById('kritz-description');
+      if (desc) {
+        desc.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-xs);">
+            <strong>${d.title}</strong>
+            <span class="tag">${d.badge}</span>
+          </div>
+          <p class="helper" style="color:var(--on-surface); line-height:1.5;">${d.desc}</p>
+        `;
+      }
+      persistState();
+    }
+
+    function renderMaturityBox() {
+      var iotEl = document.getElementById('chk-iot');
+      var simEl = document.getElementById('chk-sim');
+      var actEl = document.getElementById('chk-act');
+      var iot = iotEl ? iotEl.checked : false;
+      var sim = simEl ? simEl.checked : false;
+      var act = actEl ? actEl.checked : false;
+      appState.chkIot = iot;
+      appState.chkSim = sim;
+      appState.chkAct = act;
+
+      var res = document.getElementById('maturity-result');
+      if (!res) return null;
+
+      if (iot && sim && act) {
+        res.className = 'notice notice-ok';
+        res.innerHTML = `<div><strong>Clasificación: Gemelo Digital Pleno (Bidireccional)</strong><div class="helper">Cumple captura automática, inteligencia predictiva y lazo cerrado prescriptivo sobre el sistema físico.</div></div>`;
+        return 'twin';
+      } else if (iot) {
+        res.className = 'notice notice-warn';
+        res.innerHTML = `<div><strong>Clasificación: Sombra Digital ${sim ? 'Predictiva' : 'Descriptiva'}</strong><div class="helper">Posee flujo automático Físico → Virtual, pero sin actuación autónoma de retorno; la decisión depende del operador.</div></div>`;
+        return 'shadow';
+      } else {
+        res.className = 'notice';
+        res.innerHTML = `<div><strong>Clasificación: Modelo Digital Estático</strong><div class="helper">Sin conexión automática de sensores IIoT; representa un modelo offline para pruebas de diseño.</div></div>`;
+        return 'model';
+      }
+    }
+
+    function evaluateMaturity() {
+      var mode = renderMaturityBox();
+      if (mode) selectKritzinger(mode);
+      persistState();
+    }
+
+    var GRIEVES_DATA = {
+      dtp: {
+        name: `Prototipo de Gemelo Digital (DTP)`,
+        def: `Describe al ente físico antes de existir o como especificación maestra: contiene requisitos, geometría 3D, tolerancias, lista de materiales (BOM), estequiometría de procesos y servicios asociados.`,
+        predictive: `Evalúa factibilidad térmica, consumo calórico teórico y cuellos de botella de diseño antes de invertir CapEx en una nueva línea de molienda.`,
+        interrogative: `Consulta especificaciones de diseño, curvas nominales del Horno FLS W3 (2,100 t/d) y tolerancias mecánicas originales.`
+      },
+      dti: {
+        name: `Instancia de Gemelo Digital (DTI)`,
+        def: `Ente virtual acoplado de por vida a un producto o activo físico específico (ej. Horno W3 FLS serie #3 o Molino Z4). Registra mediciones reales, historial de reparaciones y fallos.`,
+        predictive: `Estima la probabilidad de falla del cojinete del Horno W3 usando lecturas actuales de vibración RMS y temperatura.`,
+        interrogative: `Inspecciona el historial de arranques/paradas, horas de marcha acumuladas y desviaciones de consumo eléctrico de la unidad específica.`
+      },
+      dta: {
+        name: `Agregado de Gemelos Digitales (DTA)`,
+        def: `Construcción informática que agrega todos los DTI de la planta y la red logística. No es un dato aislado: consulta y correlaciona múltiples instancias proactiva o ad hoc.`,
+        predictive: `Correlaciona fallas en W1/W2/W3 con inventarios en silos y demanda regional para prescribir balanceo inteligente de carga (Smart Load Balancing).`,
+        interrogative: `Compara el desempeño relativo (OEE, costo marginal, kWh/t) entre los hornos Polysius (W1), Kawasaki (W2) y FLS (W3).`
+      },
+      dte: {
+        name: `Entorno de Gemelo Digital (DTE)`,
+        def: `Espacio de aplicación integrado y multidominio donde interactúan DTP, DTI y DTA. Provee la infraestructura de software, simulación y Shadow Mode para ejecutar pruebas y comandos.`,
+        predictive: `Ejecuta 1,000 corridas Monte Carlo (±5% precio, ±12% demanda) y simula disrupciones TTR/TTS antes de emitir prescripciones.`,
+        interrogative: `Audita trazabilidad completa entre capas ISA-95, registros históricos SCADA y bitácoras de eventos SCEM.`
+      }
+    };
+
+    function selectGrieves(key) {
+      appState.grievesKey = key;
+      ['dtp', 'dti', 'dta', 'dte'].forEach(function(k) {
+        var card = document.getElementById('grieves-' + k);
+        if (card) card.classList.toggle('is-active', k === key);
+      });
+      renderGrievesDetail();
+      persistState();
+    }
+
+    function setDteMode(mode) {
+      appState.dteMode = mode;
+      var pBtn = document.getElementById('btn-dte-pred');
+      var iBtn = document.getElementById('btn-dte-inter');
+      if (pBtn && iBtn) {
+        pBtn.className = mode === 'predictive' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-ghost';
+        iBtn.className = mode === 'interrogative' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-ghost';
+      }
+      renderGrievesDetail();
+      persistState();
+    }
+
+    function renderGrievesDetail() {
+      var d = GRIEVES_DATA[appState.grievesKey] || GRIEVES_DATA.dtp;
+      var el = document.getElementById('grieves-detail');
+      if (!el) return;
+      var isPred = appState.dteMode === 'predictive';
+      el.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+          <strong>${d.name}</strong>
+          <span class="tag">${isPred ? 'Modo Predictivo Activo' : 'Modo Interrogativo Activo'}</span>
+        </div>
+        <p class="prose">${d.def}</p>
+        <div class="layer-white">
+          <span class="label">${isPred ? 'Aplicación en Modo Predictivo (Proactivo)' : 'Aplicación en Modo Interrogativo (Ad Hoc)'}</span>
+          <p class="prose" style="margin-top:var(--space-xs);">${isPred ? d.predictive : d.interrogative}</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SECTION 2: MULTIMETHOD SIMULATION ENGINE (SD + DES + ABM)
+    // =========================================================================
+    function onCouplingToggle() {
+      var chk = document.getElementById('chk-couple-engines');
+      appState.coupled = chk ? chk.checked : true;
+      recomputeAllModels();
+      persistState();
+    }
+
+    function syncSdSlider(field, val) {
+      var num = document.getElementById('sd-' + field + '-num');
+      if (num) num.value = val;
+      appState.sd[field] = Number(val);
+      recomputeAllModels();
+      persistState();
+    }
+    function syncSdNumber(field, val) {
+      var rng = document.getElementById('sd-' + field + '-range');
+      if (rng) rng.value = val;
+      appState.sd[field] = Number(val);
+      recomputeAllModels();
+      persistState();
+    }
+
+    function syncDesSlider(field, val) {
+      var num = document.getElementById('des-' + field + '-num');
+      if (num) num.value = val;
+      appState.des[field] = Number(val);
+      if (field === 'lambda' && appState.coupled) {
+        appState.coupled = false;
+        var cChk = document.getElementById('chk-couple-engines');
+        if (cChk) cChk.checked = false;
+      }
+      recomputeAllModels();
+      persistState();
+    }
+    function syncDesNumber(field, val) {
+      var rng = document.getElementById('des-' + field + '-range');
+      if (rng) rng.value = val;
+      appState.des[field] = Number(val);
+      if (field === 'lambda' && appState.coupled) {
+        appState.coupled = false;
+        var cChk = document.getElementById('chk-couple-engines');
+        if (cChk) cChk.checked = false;
+      }
+      recomputeAllModels();
+      persistState();
+    }
+
+    function syncAbmSlider(field, val) {
+      var num = document.getElementById('abm-' + field + '-num');
+      if (num) num.value = val;
+      appState.abm[field] = Number(val);
+      recomputeAllModels();
+      persistState();
+    }
+    function syncAbmNumber(field, val) {
+      var rng = document.getElementById('abm-' + field + '-range');
+      if (rng) rng.value = val;
+      appState.abm[field] = Number(val);
+      recomputeAllModels();
+      persistState();
+    }
+
+    function computeSD() {
+      var cap = clamp(Number(appState.sd.cap) || 2100, 1500, 2400);
+      var marcha = clamp(Number(appState.sd.marcha) || 90, 50, 100);
+      var fClinker = clamp(Number(appState.sd.clinker) || 0.75, 0.65, 0.85);
+      var gasLimit = clamp(Number(appState.sd.gas) || 7500, 4000, 9000);
+      var demanda = clamp(Number(appState.sd.demanda) || 40000, 25000, 60000);
+      var stock0 = clamp(Number(appState.sd.stock0) || 80000, 20000, 200000);
+
+      // Gas throttle: full capacity requires >= 6800 m3/h
+      var gasFactor = clamp(gasLimit / 6800, 0.5, 1.0);
+      var clinkerProd = cap * (marcha / 100) * gasFactor;
+      var cementoTon = clinkerProd / fClinker;
+      var bolsasDia = (cementoTon * 1000) / 50; // 50 kg per bag
+      var balance = bolsasDia - demanda;
+
+      // Dynamic Safety Stock: Z * sqrt(sigma_D^2 * L + D^2 * sigma_L^2)
+      var Z = 1.65; // 95% service level
+      var sigmaD = demanda * 0.12;
+      var L = 2.0;
+      var sigmaL = 0.5;
+      var safetyStock = Z * Math.sqrt((sigmaD * sigmaD * L) + (demanda * demanda * sigmaL * sigmaL));
+
+      lastComputed.sdClinker = clinkerProd;
+      lastComputed.sdCemento = cementoTon;
+      lastComputed.sdBolsas = bolsasDia;
+      lastComputed.sdBalance = balance;
+
+      var elClinker = document.getElementById('sd-out-clinker');
+      var elClinkerSub = document.getElementById('sd-out-clinker-sub');
+      var elCem = document.getElementById('sd-out-cemento');
+      var elBol = document.getElementById('sd-out-bolsas');
+      var elBal = document.getElementById('sd-out-balance');
+      var elSs = document.getElementById('sd-out-ss');
+
+      if (elClinker) elClinker.textContent = fmtNum(clinkerProd, 0);
+      if (elClinkerSub) elClinkerSub.textContent = `t/día · Techo gas: ${fmtNum(gasFactor * 100, 0)}%`;
+      if (elCem) elCem.textContent = fmtNum(cementoTon, 0);
+      if (elBol) elBol.textContent = fmtNum(bolsasDia, 0);
+      if (elBal) {
+        elBal.textContent = (balance >= 0 ? '+' : '') + fmtNum(balance, 0);
+        elBal.className = 'key-value ' + (balance >= 0 ? 'text-pos' : 'text-err');
+      }
+      if (elSs) elSs.textContent = `SS dinámico: ${fmtNum(safetyStock, 0)}`;
+
+      var gProd = document.getElementById('gkpi-prod');
+      var gProdSub = document.getElementById('gkpi-prod-sub');
+      if (gProd) gProd.textContent = fmtNum(bolsasDia, 0);
+      if (gProdSub) gProdSub.textContent = `bolsas/d · ${fmtNum(cementoTon, 0)} t/d · Horno W3`;
+
+      // 14-day series
+      var labels = [];
+      var stockSeries = [];
+      var ssSeries = [];
+      var prodSeries = [];
+      var demSeries = [];
+      var curStock = stock0;
+      for (var d = 0; d <= 14; d++) {
+        labels.push('D' + d);
+        stockSeries.push(Math.max(0, Math.round(curStock)));
+        ssSeries.push(Math.round(safetyStock));
+        prodSeries.push(Math.round(bolsasDia));
+        demSeries.push(Math.round(demanda));
+        curStock = Math.max(0, curStock + balance);
+      }
+
+      renderSdChart(labels, stockSeries, ssSeries, prodSeries, demSeries);
+      return { demanda: demanda, bolsasDia: bolsasDia };
+    }
+
+    function renderSdChart(labels, stockSeries, ssSeries, prodSeries, demSeries) {
+      var canvas = document.getElementById('chart-sd');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      var c1 = cssVar('--data-1');
+      var c3 = cssVar('--data-3');
+      var cErr = cssVar('--error');
+      var cCtx = cssVar('--data-context');
+      var cGrid = cssVar('--outline-variant');
+      var cText = cssVar('--on-surface-variant');
+
+      if (charts.sd) charts.sd.destroy();
+      charts.sd = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Stock en Silos (bolsas)',
+              data: stockSeries,
+              borderColor: c1,
+              backgroundColor: cssVar('--data-area-1'),
+              fill: true,
+              borderWidth: 2,
+              pointRadius: 2,
+              tension: 0.15
+            },
+            {
+              label: 'Stock de Seguridad SS (bolsas)',
+              data: ssSeries,
+              borderColor: cErr,
+              borderDash: [5, 4],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false
+            },
+            {
+              label: 'Embolsado Diario (bolsas/d)',
+              data: prodSeries,
+              borderColor: c3,
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false
+            },
+            {
+              label: 'Demanda Diaria (bolsas/d)',
+              data: demSeries,
+              borderColor: cCtx,
+              borderDash: [3, 3],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'start',
+              labels: { boxWidth: 12, color: cText, font: { family: 'IBM Plex Mono', size: 11 } }
+            }
+          },
+          scales: {
+            x: { grid: { color: cGrid }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } },
+            y: { beginAtZero: true, grid: { color: cGrid }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function erlangC(lambda, mu, c) {
+      var a = lambda / mu;
+      var rho = lambda / (c * mu);
+      if (rho >= 1) {
+        return { stable: false, rho: rho, pWait: 1, lq: Infinity, wqHours: Infinity, wHours: Infinity };
+      }
+      var sum = 0;
+      var fact = 1;
+      for (var n = 0; n < c; n++) {
+        if (n > 0) fact *= n;
+        sum += Math.pow(a, n) / fact;
+      }
+      var factC = fact * c;
+      var lastTerm = Math.pow(a, c) / (factC * (1 - rho));
+      var p0 = 1 / (sum + lastTerm);
+      var pWait = lastTerm * p0;
+      var lq = pWait * (rho / (1 - rho));
+      var wqHours = lq / lambda;
+      var wHours = wqHours + (1 / mu);
+      return { stable: true, rho: rho, pWait: pWait, lq: lq, wqHours: wqHours, wHours: wHours };
+    }
+
+    // Deterministic seeded PRNG for reproducible DES confidence intervals
+    function mulberry32(seed) {
+      return function() {
+        var t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function simulateDesCI(lambda, mu, c) {
+      // 30 independent replications of 120 arrivals for rapid 95% CI calculation
+      var rng = mulberry32(15042026);
+      var R = 30;
+      var repMeans = [];
+      for (var r = 0; r < R; r++) {
+        var servers = [];
+        for (var s = 0; s < c; s++) servers.push(0);
+        var t = 0;
+        var totalWait = 0;
+        var N = 120;
+        for (var i = 0; i < N; i++) {
+          var u1 = Math.max(1e-9, rng());
+          var u2 = Math.max(1e-9, rng());
+          t += -Math.log(u1) / lambda;
+          var svcTime = -Math.log(u2) / mu;
+          var earliestIdx = 0;
+          for (var k = 1; k < c; k++) {
+            if (servers[k] < servers[earliestIdx]) earliestIdx = k;
+          }
+          var start = Math.max(t, servers[earliestIdx]);
+          var wait = start - t;
+          totalWait += wait;
+          servers[earliestIdx] = start + svcTime;
+        }
+        repMeans.push((totalWait / N) * 60); // minutes
+      }
+      var mean = repMeans.reduce(function(acc, v) { return acc + v; }, 0) / R;
+      var variance = repMeans.reduce(function(acc, v) { return acc + Math.pow(v - mean, 2); }, 0) / (R - 1);
+      var se = Math.sqrt(variance / R);
+      var tCrit = 2.045; // t_{0.025, 29}
+      return { low: Math.max(0, mean - tCrit * se), high: mean + tCrit * se };
+    }
+
+    function computeDES(sdInfo) {
+      var lambda = clamp(Number(appState.des.lambda) || 8, 1, 25);
+      var coupledLabel = document.getElementById('des-lambda-coupled');
+      if (appState.coupled && sdInfo) {
+        // 16h loading shift, 312 bags (~15.6t) average per truckload
+        var coupledLambda = clamp(Math.round((sdInfo.demanda / (16 * 312.5)) * 2) / 2, 1, 22);
+        lambda = coupledLambda;
+        appState.des.lambda = lambda;
+        var lRng = document.getElementById('des-lambda-range');
+        var lNum = document.getElementById('des-lambda-num');
+        if (lRng) lRng.value = lambda;
+        if (lNum) lNum.value = lambda;
+        if (coupledLabel) coupledLabel.textContent = 'Acoplado a SD';
+      } else if (coupledLabel) {
+        coupledLabel.textContent = 'Manual';
+      }
+
+      var svcMin = clamp(Number(appState.des.svc) || 20, 10, 45);
+      var mu = 60 / svcMin;
+      var c = clamp(Math.round(Number(appState.des.c) || 4), 1, 8);
+      var costHr = clamp(Number(appState.des.cost) || 45, 20, 120);
+
+      var m = erlangC(lambda, mu, c);
+      var alertEl = document.getElementById('des-stability-alert');
+      var elRho = document.getElementById('des-out-rho');
+      var elPwait = document.getElementById('des-out-pwait');
+      var elWq = document.getElementById('des-out-wq');
+      var elIc = document.getElementById('des-out-ic');
+      var elLq = document.getElementById('des-out-lq');
+      var elW = document.getElementById('des-out-w');
+      var elCost = document.getElementById('des-out-cost');
+
+      if (!m.stable) {
+        if (alertEl) {
+          alertEl.style.display = 'flex';
+          alertEl.innerHTML = `<div><strong>Sistema Inestable (ρ = ${fmtNum(m.rho * 100, 1)}% ≥ 100%)</strong><div class="helper">La tasa de llegada (${fmtNum(lambda, 1)} cam/h) supera la capacidad de las ${c} bahías (${fmtNum(c * mu, 1)} cam/h). Incremente bahías c o reduzca el tiempo de carga para evitar congestión explosiva.</div></div>`;
+        }
+        if (elRho) { elRho.textContent = fmtNum(m.rho * 100, 1) + '%'; elRho.className = 'key-value text-err'; }
+        if (elPwait) elPwait.textContent = `P(espera): 100%`;
+        if (elWq) { elWq.textContent = `∞ min`; elWq.className = 'key-value text-err'; }
+        if (elIc) elIc.textContent = `Cola divergente`;
+        if (elLq) elLq.textContent = `∞`;
+        if (elW) elW.textContent = `Estancia W: ∞`;
+        if (elCost) elCost.textContent = `Saturado`;
+        lastComputed.desRho = m.rho;
+        lastComputed.desWqMin = 99;
+        lastComputed.desCost = 9999;
+      } else {
+        if (alertEl) alertEl.style.display = 'none';
+        var wqMin = m.wqHours * 60;
+        var wMin = m.wHours * 60;
+        var dailyCost = m.lq * 16 * costHr;
+        var ci = simulateDesCI(lambda, mu, c);
+
+        if (elRho) {
+          elRho.textContent = fmtNum(m.rho * 100, 1) + '%';
+          elRho.className = 'key-value ' + (m.rho > 0.85 ? 'text-warn' : '');
+        }
+        if (elPwait) elPwait.textContent = `P(espera): ${fmtNum(m.pWait * 100, 1)}%`;
+        if (elWq) { elWq.textContent = `${fmtNum(wqMin, 1)} min`; elWq.className = 'key-value'; }
+        if (elIc) elIc.textContent = `IC 95%: [${fmtNum(ci.low, 1)}, ${fmtNum(ci.high, 1)}]`;
+        if (elLq) elLq.textContent = fmtNum(m.lq, 2);
+        if (elW) elW.textContent = `Estancia W: ${fmtNum(wMin, 1)} min`;
+        if (elCost) elCost.textContent = '$' + fmtNum(dailyCost, 0);
+
+        lastComputed.desRho = m.rho;
+        lastComputed.desWqMin = wqMin;
+        lastComputed.desCost = dailyCost;
+      }
+
+      var gDes = document.getElementById('gkpi-des');
+      var gDesSub = document.getElementById('gkpi-des-sub');
+      if (gDes) gDes.textContent = fmtNum(m.rho * 100, 1) + '%';
+      if (gDesSub) gDesSub.textContent = m.stable ? `Utilización ρ · Wq ${fmtNum(lastComputed.desWqMin, 1)} min · ${c} bahías` : `COLA SATURADA · Añadir bahías`;
+
+      // Chart across c = 1..8
+      var labels = [];
+      var wqSeries = [];
+      var costSeries = [];
+      for (var k = 1; k <= 8; k++) {
+        labels.push(k + (k === 1 ? ' bahía' : ' bahías'));
+        var resK = erlangC(lambda, mu, k);
+        if (!resK.stable) {
+          wqSeries.push(60);
+          costSeries.push(Math.round(16 * costHr * 10));
+        } else {
+          wqSeries.push(Number((resK.wqHours * 60).toFixed(1)));
+          costSeries.push(Math.round(resK.lq * 16 * costHr));
+        }
+      }
+      renderDesChart(labels, wqSeries, costSeries, c);
+    }
+
+    function renderDesChart(labels, wqSeries, costSeries, activeC) {
+      var canvas = document.getElementById('chart-des');
+      if (!canvas || typeof Chart === 'undefined') return;
+      var c1 = cssVar('--data-1');
+      var cCtx = cssVar('--data-context');
+      var c4 = cssVar('--data-4');
+      var cGrid = cssVar('--outline-variant');
+      var cText = cssVar('--on-surface-variant');
+
+      var barColors = wqSeries.map(function(_, idx) {
+        return idx + 1 === activeC ? c1 : cCtx;
+      });
+
+      if (charts.des) charts.des.destroy();
+      charts.des = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Espera en cola Wq (min)',
+              data: wqSeries,
+              backgroundColor: barColors,
+              yAxisID: 'y',
+              barPercentage: 0.7
+            },
+            {
+              label: 'Costo diario demora (USD/d)',
+              data: costSeries,
+              type: 'line',
+              borderColor: c4,
+              borderWidth: 2,
+              pointRadius: 3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'start',
+              labels: { boxWidth: 12, color: cText, font: { family: 'IBM Plex Mono', size: 11 } }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } },
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              title: { display: true, text: 'min', color: cText },
+              grid: { color: cGrid },
+              ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              title: { display: true, text: 'USD/d', color: cText },
+              grid: { drawOnChartArea: false },
+              ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function computeABM() {
+      var quiebre = clamp(Number(appState.abm.quiebre) || 0, 0, 10);
+      var precioDiff = clamp(Number(appState.abm.precio) || 0, -10, 10);
+      var lealtad = clamp(Number(appState.abm.lealtad) || 55, 10, 95);
+      var wqMin = appState.coupled ? lastComputed.desWqMin : 5.2;
+
+      var echo = document.getElementById('abm-wq-echo');
+      if (echo) echo.textContent = fmtNum(wqMin, 1) + ' min';
+
+      // Agent cohort sensitivity model (200 agents: 70 Wholesalers, 80 Retailers, 50 Builders)
+      var segments = [
+        { name: 'Distribuidores Mayoristas (70)', count: 70, stockSens: 1.15, waitSens: 0.7, priceSens: 1.1 },
+        { name: 'Ferreterías Minoristas (80)', count: 80, stockSens: 0.95, waitSens: 1.0, priceSens: 1.25 },
+        { name: 'Empresas Constructoras (50)', count: 50, stockSens: 1.35, waitSens: 1.3, priceSens: 0.7 }
+      ];
+
+      var loyalTot = 0;
+      var deferTot = 0;
+      var churnTot = 0;
+      var segLoyal = [];
+      var segDefer = [];
+      var segChurn = [];
+
+      var waitPenalty = Math.max(0, (wqMin - 8) * 0.45);
+      var pricePressure = Math.max(0, -precioDiff * 1.4); // negative diff = competitor cheaper
+
+      segments.forEach(function(seg) {
+        var churnProb = clamp(
+          ((quiebre * 4.2 * seg.stockSens) + (waitPenalty * seg.waitSens) + (pricePressure * seg.priceSens)) * (1 - (lealtad / 160)),
+          1,
+          78
+        );
+        var deferProb = clamp((quiebre * 5.0 + waitPenalty * 0.6) * (lealtad / 120), 2, 100 - churnProb - 5);
+        var loyalProb = Math.max(0, 100 - churnProb - deferProb);
+
+        var lCount = Math.round((loyalProb / 100) * seg.count);
+        var cCount = Math.round((churnProb / 100) * seg.count);
+        var dCount = seg.count - lCount - cCount;
+
+        loyalTot += lCount;
+        deferTot += dCount;
+        churnTot += cCount;
+
+        segLoyal.push(Number(loyalProb.toFixed(1)));
+        segDefer.push(Number(deferProb.toFixed(1)));
+        segChurn.push(Number(churnProb.toFixed(1)));
+      });
+
+      var loyalPct = (loyalTot / 200) * 100;
+      var deferPct = (deferTot / 200) * 100;
+      var churnPct = (churnTot / 200) * 100;
+      var riskUsd = churnTot * 8000; // Annualized margin at risk per lost commercial account
+
+      lastComputed.abmChurn = churnPct;
+
+      var elL = document.getElementById('abm-out-loyal');
+      var elLn = document.getElementById('abm-out-loyal-n');
+      var elD = document.getElementById('abm-out-defer');
+      var elDn = document.getElementById('abm-out-defer-n');
+      var elC = document.getElementById('abm-out-churn');
+      var elCr = document.getElementById('abm-out-risk');
+
+      if (elL) elL.textContent = fmtNum(loyalPct, 1) + '%';
+      if (elLn) elLn.textContent = `${loyalTot} de 200 clientes`;
+      if (elD) elD.textContent = fmtNum(deferPct, 1) + '%';
+      if (elDn) elDn.textContent = `${deferTot} en espera activa`;
+      if (elC) elC.textContent = fmtNum(churnPct, 1) + '%';
+      if (elCr) elCr.textContent = `Riesgo: -$${fmtNum(riskUsd, 0)}/año`;
+
+      renderAbmChart(
+        ['Mayoristas (70)', 'Minoristas (80)', 'Constructoras (50)'],
+        segLoyal,
+        segDefer,
+        segChurn
+      );
+    }
+
+    function renderAbmChart(labels, loyal, defer, churn) {
+      var canvas = document.getElementById('chart-abm');
+      if (!canvas || typeof Chart === 'undefined') return;
+      var cPos = cssVar('--positive');
+      var c1 = cssVar('--data-1');
+      var cErr = cssVar('--error');
+      var cGrid = cssVar('--outline-variant');
+      var cText = cssVar('--on-surface-variant');
+
+      if (charts.abm) charts.abm.destroy();
+      charts.abm = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            { label: 'Leales (%)', data: loyal, backgroundColor: cPos },
+            { label: 'Compra Diferida (%)', data: defer, backgroundColor: c1 },
+            { label: 'Brand Switching / Fuga (%)', data: churn, backgroundColor: cErr }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'start',
+              labels: { boxWidth: 12, color: cText, font: { family: 'IBM Plex Mono', size: 11 } }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } },
+            y: { stacked: true, max: 100, grid: { color: cGrid }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // SECTION 3: RESILIENCE DSCT (TTR / TTS)
+    // =========================================================================
+    function syncDsctSlider(field, val) {
+      var idMap = {
+        dem: 'dsct-dem-num',
+        stk: 'dsct-stk-num',
+        ttrRoad: 'dsct-ttr-road-num',
+        ttrKiln: 'dsct-ttr-kiln-num',
+        railCap: 'dsct-rail-cap-num',
+        railCost: 'dsct-rail-cost-num',
+        margin: 'dsct-margin-num'
+      };
+      var el = document.getElementById(idMap[field]);
+      if (el) el.value = val;
+      appState.dsct[field] = Number(val);
+      computeDSCT();
+      persistState();
+    }
+
+    function syncDsctNumber(field, val) {
+      var idMap = {
+        dem: 'dsct-dem-range',
+        stk: 'dsct-stk-range',
+        ttrRoad: 'dsct-ttr-road-range',
+        ttrKiln: 'dsct-ttr-kiln-range',
+        railCap: 'dsct-rail-cap-range',
+        railCost: 'dsct-rail-cost-range',
+        margin: 'dsct-margin-range'
+      };
+      var el = document.getElementById(idMap[field]);
+      if (el) el.value = val;
+      appState.dsct[field] = Number(val);
+      computeDSCT();
+      persistState();
+    }
+
+    function loadDsctPreset(preset) {
+      if (preset === 'base') {
+        appState.dsct = { dem: 40000, stk: 80000, ttrRoad: 4, ttrKiln: 6, railCap: 15000, railCost: 0.40, margin: 2.50, churnSaved: 25000 };
+      } else if (preset === 'severe') {
+        appState.dsct = { dem: 40000, stk: 80000, ttrRoad: 7, ttrKiln: 8, railCap: 15000, railCost: 0.45, margin: 2.50, churnSaved: 40000 };
+      } else if (preset === 'resilient') {
+        appState.dsct = { dem: 40000, stk: 200000, ttrRoad: 4, ttrKiln: 6, railCap: 15000, railCost: 0.40, margin: 2.50, churnSaved: 25000 };
+      }
+      applyDsctInputsToDom();
+      computeDSCT();
+      persistState();
+    }
+
+    function applyDsctInputsToDom() {
+      var d = appState.dsct;
+      var pairs = [
+        ['dsct-dem', d.dem],
+        ['dsct-stk', d.stk],
+        ['dsct-ttr-road', d.ttrRoad],
+        ['dsct-ttr-kiln', d.ttrKiln],
+        ['dsct-rail-cap', d.railCap],
+        ['dsct-rail-cost', d.railCost],
+        ['dsct-margin', d.margin]
+      ];
+      pairs.forEach(function(p) {
+        var r = document.getElementById(p[0] + '-range');
+        var n = document.getElementById(p[0] + '-num');
+        if (r) r.value = p[1];
+        if (n) n.value = p[1];
+      });
+    }
+
+    function computeDSCT() {
+      var d = appState.dsct;
+      var dem = clamp(Number(d.dem) || 40000, 10000, 80000);
+      var stk = clamp(Number(d.stk) || 80000, 0, 300000);
+      var ttrRoad = clamp(Number(d.ttrRoad) || 4, 0.5, 12);
+      var ttrKiln = clamp(Number(d.ttrKiln) || 6, 0, 14);
+      var railCap = clamp(Number(d.railCap) || 15000, 0, 50000);
+      var railCost = clamp(Number(d.railCost) || 0.40, 0, 2);
+      var margin = clamp(Number(d.margin) || 2.50, 0.5, 5);
+      var churnSavedBase = typeof d.churnSaved === 'number' ? d.churnSaved : 25000;
+
+      var tts = stk / dem;
+      var gapDays = Math.max(0, ttrRoad - tts);
+      var inertialDeficit = gapDays * dem;
+      var inertialLoss = -inertialDeficit * margin;
+
+      // DSCT multimodal rail dispatch during blockage window (up to deficit coverage)
+      var maxRailPossible = railCap * ttrRoad;
+      var railInjected = Math.min(inertialDeficit, maxRailPossible);
+      var savedMargin = railInjected * margin;
+      var surcharge = railInjected * railCost;
+      var churnAvoided = inertialDeficit > 0 && railInjected > 0 ? Math.round(churnSavedBase * (railInjected / 60000)) : 0;
+      var netBenefit = savedMargin - surcharge + churnAvoided;
+      var dsctFinalOutcome = inertialLoss + netBenefit;
+
+      lastComputed.dsctTts = tts;
+      lastComputed.dsctInercialLoss = inertialLoss;
+      lastComputed.dsctNetBenefit = netBenefit;
+
+      var banner = document.getElementById('dsct-verdict-banner');
+      if (banner) {
+        if (tts < ttrRoad) {
+          banner.className = 'notice notice-err';
+          banner.innerHTML = `<div><strong>Vulnerabilidad Crítica Detectada (Condición de Ivanov Violada): TTS = ${fmtNum(tts, 2)} días &lt; TTR bloqueo = ${fmtNum(ttrRoad, 1)} días (TTR horno = ${fmtNum(ttrKiln, 1)} días)</strong><div class="helper">Sin intervención, el inventario en destino colapsa en el día ${fmtNum(tts, 1)}, generando un quiebre de ${fmtNum(gapDays, 1)} días (${fmtNum(inertialDeficit, 0)} bolsas). El DSCT prescribe activar la ruta ferroviaria en t = 0.</div></div>`;
+        } else {
+          banner.className = 'notice notice-ok';
+          banner.innerHTML = `<div><strong>Sistema Resiliente (Condición de Ivanov Cumplida): TTS = ${fmtNum(tts, 2)} días ≥ TTR = ${fmtNum(ttrRoad, 1)} días</strong><div class="helper">El stock en destino absorbe la ventana de bloqueo carretero sin quiebres de suministro. La ruta ferroviaria permanece en reserva pasiva.</div></div>`;
+        }
+      }
+
+      var mapTxt = [
+        ['dsct-inercial-loss', (inertialLoss < 0 ? '-$' : '$') + fmtNum(Math.abs(inertialLoss), 0) + ' USD'],
+        ['dsct-a-tts', fmtNum(tts, 1) + ' días'],
+        ['dsct-a-ttr', fmtNum(ttrRoad, 1) + ' días'],
+        ['dsct-a-gap', fmtNum(gapDays, 1) + ' días'],
+        ['dsct-a-def', fmtNum(inertialDeficit, 0) + ' bolsas'],
+        ['dsct-net-benefit', (netBenefit >= 0 ? '+$' : '-$') + fmtNum(Math.abs(netBenefit), 0) + ' USD'],
+        ['dsct-b-vol', fmtNum(railInjected, 0) + ' bolsas'],
+        ['dsct-b-saved', '+$' + fmtNum(savedMargin, 0) + ' USD'],
+        ['dsct-b-surcharge', '-$' + fmtNum(surcharge, 0) + ' USD'],
+        ['dsct-b-churn', '+$' + fmtNum(churnAvoided, 0) + ' USD']
+      ];
+      mapTxt.forEach(function(item) {
+        var el = document.getElementById(item[0]);
+        if (el) el.textContent = item[1];
+      });
+
+      var gDsct = document.getElementById('gkpi-dsct');
+      var gDsctSub = document.getElementById('gkpi-dsct-sub');
+      if (gDsct) gDsct.textContent = (netBenefit >= 0 ? '+$' : '-$') + fmtNum(Math.abs(netBenefit), 0);
+      if (gDsctSub) gDsctSub.textContent = `TTS ${fmtNum(tts, 1)}d ${tts < ttrRoad ? '<' : '≥'} TTR ${fmtNum(ttrRoad, 1)}d · Neto USD`;
+
+      // Daily trajectory Days 0..8
+      var days = [];
+      var invInercial = [];
+      var invDsct = [];
+      var curA = stk;
+      var curB = stk;
+      var step = 0.5;
+      for (var t = 0; t <= 8.01; t += step) {
+        days.push('D' + fmtNum(t, 1));
+        invInercial.push(Math.round(Math.max(0, curA)));
+        invDsct.push(Math.round(Math.max(0, curB)));
+        var roadRecovered = t >= ttrRoad;
+        var kilnRecovered = t >= ttrKiln;
+        var inflowA = roadRecovered ? (kilnRecovered ? dem : dem * 0.85) : 0;
+        var inflowB = roadRecovered ? (kilnRecovered ? dem : dem * 0.95) : (tts < ttrRoad ? railCap : 0);
+        curA = Math.max(0, curA + (inflowA - dem) * step);
+        curB = Math.max(0, curB + (inflowB - dem) * step);
+      }
+
+      renderDsctCharts(days, invInercial, invDsct, inertialLoss, dsctFinalOutcome, netBenefit);
+    }
+
+    function renderDsctCharts(days, invInercial, invDsct, inertialLoss, dsctOutcome, netBenefit) {
+      var cInv = document.getElementById('chart-dsct-inv');
+      var cFin = document.getElementById('chart-dsct-fin');
+      var c1 = cssVar('--data-1');
+      var cErr = cssVar('--error');
+      var cPos = cssVar('--positive');
+      var cGrid = cssVar('--outline-variant');
+      var cText = cssVar('--on-surface-variant');
+
+      if (cInv && typeof Chart !== 'undefined') {
+        if (charts.dsctInv) charts.dsctInv.destroy();
+        charts.dsctInv = new Chart(cInv.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: days,
+            datasets: [
+              {
+                label: 'Escenario Inercial (bolsas)',
+                data: invInercial,
+                borderColor: cErr,
+                backgroundColor: cssVar('--data-area-err'),
+                fill: true,
+                borderWidth: 2,
+                pointRadius: 0
+              },
+              {
+                label: 'DSCT Autónomo Ferroviario (bolsas)',
+                data: invDsct,
+                borderColor: c1,
+                backgroundColor: cssVar('--data-area-1'),
+                fill: true,
+                borderWidth: 2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'top',
+                align: 'start',
+                labels: { boxWidth: 12, color: cText, font: { family: 'IBM Plex Mono', size: 11 } }
+              }
+            },
+            scales: {
+              x: { grid: { color: cGrid }, ticks: { maxTicksLimit: 9, color: cText, font: { family: 'IBM Plex Mono', size: 10 } } },
+              y: { beginAtZero: true, grid: { color: cGrid }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } }
+            }
+          }
+        });
+      }
+
+      if (cFin && typeof Chart !== 'undefined') {
+        if (charts.dsctFin) charts.dsctFin.destroy();
+        charts.dsctFin = new Chart(cFin.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Pérdida Inercial', 'Resultado Residual DSCT', 'Beneficio Neto Incremental'],
+            datasets: [
+              {
+                label: 'Impacto Financiero (USD)',
+                data: [Math.round(inertialLoss), Math.round(dsctOutcome), Math.round(netBenefit)],
+                backgroundColor: [cErr, c1, cPos]
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 10 } } },
+              y: { grid: { color: cGrid }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // SECTION 4: DSF HOSPITAL CONTROL BOARD & SCEM
+    // =========================================================================
+    var DSF_TIERS = {
+      csf: {
+        title: `Nivel 5 · Factores Críticos de Éxito (CSF)`,
+        audience: `Directorio y Alta Gerencia (CEO / CFO / COO)`,
+        desc: `Objetivos estratégicos irrenunciables que definen la viabilidad de la empresa en el mercado.`,
+        rows: [
+          { metric: `Continuidad Operativa de Clinkerización`, formula: `Disponibilidad W3 ≥ 88% sin paradas no programadas`, target: `≥ 90%`, status: `Óptimo` },
+          { metric: `Rentabilidad Sostenible del Capital`, formula: `EBITDA positivo y protección contra insolvencia`, target: `EBITDA +25%`, status: `En Control` },
+          { metric: `Confianza y Retención de Canal`, formula: `Fuga ABM < 10% ante volatilidad logística`, target: `< 10%`, status: `Vigilancia` }
+        ]
+      },
+      kri: {
+        title: `Nivel 4 · Indicadores Clave de Riesgo (KRI Corporativos)`,
+        audience: `Comité Financiero y de Riesgos`,
+        desc: `Miden exposición financiera, liquidez estructural y riesgo de quiebra antes de que se materialicen pérdidas irreversibles.`,
+        rows: [
+          { metric: `ROE (Rentabilidad sobre Patrimonio)`, formula: `Utilidad Neta / Patrimonio Neto`, target: `≥ 14.0%`, status: `14.8%` },
+          { metric: `Altman Z'-Score (Empresas Industriales)`, formula: `0.717X1 + 0.847X2 + 3.107X3 + 0.420X4 + 0.998X5`, target: `> 2.90 Segura`, status: `Dinámico` },
+          { metric: `Ciclo Cash-to-Cash (C2C)`, formula: `DIO + DSO − DPO (días)`, target: `< 35 d (o < 0)`, status: `28 días` }
+        ]
+      },
+      kpi: {
+        title: `Nivel 3 · Indicadores Clave de Desempeño (KPI de Proceso)`,
+        audience: `Gerencias de Planta y Supply Chain`,
+        desc: `Evalúan la eficacia integrada de activos, entregas perfectas y rotación de inventarios.`,
+        rows: [
+          { metric: `OEE (Overall Equipment Effectiveness)`, formula: `Disponibilidad × Rendimiento × Calidad`, target: `≥ 82%`, status: `Dinámico` },
+          { metric: `OTIF (On-Time In-Full)`, formula: `Pedidos completos a tiempo / Total pedidos`, target: `≥ 95%`, status: `94.2%` },
+          { metric: `DIO (Días de Inventario)`, formula: `(Inventario Promedio / COGS) × 365`, target: `≤ 22 días`, status: `19.5 días` }
+        ]
+      },
+      pi: {
+        title: `Nivel 2 · Indicadores Tácticos de Proceso (PI)`,
+        audience: `Jefaturas de Turno e Ingeniería de Procesos`,
+        desc: `Variables de eficiencia termodinámica, flujo másico y productividad por hora.`,
+        rows: [
+          { metric: `Productividad Horaria Horno W3`, formula: `Toneladas de clínker / hora efectiva`, target: `87.5 t/h`, status: `86.8 t/h` },
+          { metric: `Consumo Térmico Específico`, formula: `Energía combustible / kg clínker`, target: `≤ 740 kcal/kg`, status: `732 kcal/kg` },
+          { metric: `TSR (Tasa de Sustitución Térmica)`, formula: `% energía por combustibles alternos`, target: `≥ 25%`, status: `27.4%` }
+        ]
+      },
+      kdi: {
+        title: `Nivel 1 · Indicadores Sensoriales en Tiempo Real (KDI)`,
+        audience: `SCADA, Mantenimiento Predictivo y Motor SCEM`,
+        desc: `Telemetría bruta de alta frecuencia capturada en Nivel 0/1 ISA-95 que dispara alertas tempranas de falla mecánica o térmica.`,
+        rows: [
+          { metric: `Vibración RMS Apoyo Horno W3`, formula: `Acelerómetro triaxial (zona crítica > 8.0 mm/s)`, target: `< 6.5 mm/s`, status: `Dinámico` },
+          { metric: `Temperatura Zona Sinterización`, formula: `Pirómetro óptico / termopar rotatorio`, target: `1,420–1,480 °C`, status: `Dinámico` },
+          { metric: `Presión Diferencial Ciclones`, formula: `Transmisores torre precalentadora`, target: `42–48 mbar`, status: `44.5 mbar` }
+        ]
+      }
+    };
+
+    function selectDsfTier(tier) {
+      appState.dsfTier = tier;
+      var btns = document.querySelectorAll('.pyramid-tier');
+      btns.forEach(function(b) {
+        b.classList.toggle('is-active', b.getAttribute('data-tier') === tier);
+      });
+      renderDsfTierDetail();
+      persistState();
+    }
+
+    function renderDsfTierDetail() {
+      var d = DSF_TIERS[appState.dsfTier] || DSF_TIERS.kdi;
+      var el = document.getElementById('dsf-tier-detail');
+      if (!el) return;
+      var rowsHtml = d.rows.map(function(r) {
+        return `<tr><td><strong>${r.metric}</strong></td><td class="mono-val" style="font-size:0.78rem;">${r.formula}</td><td class="num">${r.target}</td><td class="num">${r.status}</td></tr>`;
+      }).join('');
+      el.innerHTML = `
+        <div style="border-bottom:var(--rule); padding-bottom:var(--space-sm);">
+          <span class="label">${d.audience}</span>
+          <h3 class="subhead" style="margin-top:var(--space-xs);">${d.title}</h3>
+          <p class="helper" style="margin-top:var(--space-xs);">${d.desc}</p>
+        </div>
+        <div class="table-wrap">
+          <table class="carbon-table">
+            <thead>
+              <tr><th>Indicador</th><th>Fórmula / Regla</th><th class="num">Meta</th><th class="num">Estado</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function syncDsfSlider(field, val) {
+      var num = document.getElementById('dsf-' + field + '-num');
+      if (num) num.value = val;
+      appState.dsf[field] = Number(val);
+      computeDSF();
+      persistState();
+    }
+    function syncDsfNumber(field, val) {
+      var rng = document.getElementById('dsf-' + field + '-range');
+      if (rng) rng.value = val;
+      appState.dsf[field] = Number(val);
+      computeDSF();
+      persistState();
+    }
+
+    function updateDsfThresholds() {
+      var w = document.getElementById('dsf-vib-warn');
+      var c = document.getElementById('dsf-vib-crit');
+      if (w) appState.dsf.vibWarn = clamp(Number(w.value) || 6.5, 4.0, 8.0);
+      if (c) appState.dsf.vibCrit = clamp(Number(c.value) || 8.0, appState.dsf.vibWarn + 0.5, 10.5);
+      computeDSF();
+      persistState();
+    }
+
+    function setDsfPreset(preset) {
+      if (preset === 'normal') {
+        appState.dsf.vib = 4.2;
+        appState.dsf.temp = 1450;
+        appState.dsf.oee = 84.2;
+        appState.dsf.z = 2.65;
+      } else if (preset === 'warning') {
+        appState.dsf.vib = 7.1;
+        appState.dsf.temp = 1520;
+        appState.dsf.oee = 70.5;
+        appState.dsf.z = 1.75;
+      } else if (preset === 'emergency') {
+        appState.dsf.vib = 8.9;
+        appState.dsf.temp = 1575;
+        appState.dsf.oee = 52.0;
+        appState.dsf.z = 1.12;
+      }
+      applyDsfInputsToDom();
+      computeDSF();
+      persistState();
+    }
+
+    function applyDsfInputsToDom() {
+      var d = appState.dsf;
+      [
+        ['dsf-vib', d.vib],
+        ['dsf-temp', d.temp],
+        ['dsf-oee', d.oee],
+        ['dsf-z', d.z]
+      ].forEach(function(p) {
+        var r = document.getElementById(p[0] + '-range');
+        var n = document.getElementById(p[0] + '-num');
+        if (r) r.value = p[1];
+        if (n) n.value = p[1];
+      });
+      var w = document.getElementById('dsf-vib-warn');
+      var c = document.getElementById('dsf-vib-crit');
+      if (w) w.value = d.vibWarn;
+      if (c) c.value = d.vibCrit;
+    }
+
+    function drawGauge(svgId, value, min, max, colorVar) {
+      var svg = document.getElementById(svgId);
+      if (!svg) return;
+      var ratio = clamp((value - min) / (max - min), 0, 1);
+      var angle = Math.PI * (1 - ratio); // pi (left) to 0 (right)
+      var cx = 100, cy = 96, r = 74;
+      var xEnd = cx + r * Math.cos(angle);
+      var yEnd = cy - r * Math.sin(angle);
+      var nx = cx + (r - 12) * Math.cos(angle);
+      var ny = cy - (r - 12) * Math.sin(angle);
+
+      svg.innerHTML = `
+        <path d="M 26 96 A 74 74 0 0 1 174 96" fill="none" stroke="var(--surface-container-high)" stroke-width="12"/>
+        <path d="M 26 96 A 74 74 0 0 1 ${xEnd.toFixed(1)} ${yEnd.toFixed(1)}" fill="none" stroke="${colorVar}" stroke-width="12"/>
+        <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--on-surface)" stroke-width="2.5"/>
+        <circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--on-surface)"/>
+        <text x="26" y="112" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">${min}</text>
+        <text x="174" y="112" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">${max}</text>
+      `;
+    }
+
+    function computeDSF() {
+      var d = appState.dsf;
+      var vib = clamp(Number(d.vib) || 4.2, 1.5, 11.0);
+      var vibWarn = Number(d.vibWarn) || 6.5;
+      var vibCrit = Number(d.vibCrit) || 8.0;
+      var temp = clamp(Number(d.temp) || 1450, 1350, 1600);
+      var oee = clamp(Number(d.oee) || 84.2, 45, 96);
+      var z = clamp(Number(d.z) || 2.65, 0.5, 4.0);
+
+      // Vibration status
+      var vibStatus = vib >= vibCrit ? 'err' : (vib >= vibWarn ? 'warn' : 'ok');
+      var vibColor = vibStatus === 'err' ? 'var(--error)' : (vibStatus === 'warn' ? 'var(--warning)' : 'var(--positive)');
+      drawGauge('gauge-vib', vib, 1.5, 11.0, vibColor);
+      var elVib = document.getElementById('val-vib');
+      var tgVib = document.getElementById('tag-vib');
+      if (elVib) elVib.textContent = fmtNum(vib, 1) + ' mm/s';
+      if (tgVib) {
+        tgVib.className = 'tag tag-' + vibStatus;
+        tgVib.textContent = vibStatus === 'err' ? `Parada Crítica (≥ ${fmtNum(vibCrit, 1)})` : (vibStatus === 'warn' ? `Alerta Preventiva` : `Normal (< ${fmtNum(vibWarn, 1)})`);
+      }
+
+      // Temp status
+      var tempStatus = temp >= 1560 ? 'err' : (temp >= 1510 || temp < 1400 ? 'warn' : 'ok');
+      var tempColor = tempStatus === 'err' ? 'var(--error)' : (tempStatus === 'warn' ? 'var(--warning)' : 'var(--primary)');
+      drawGauge('gauge-temp', temp, 1350, 1600, tempColor);
+      var elTemp = document.getElementById('val-temp');
+      var tgTemp = document.getElementById('tag-temp');
+      if (elTemp) elTemp.textContent = fmtNum(temp, 0) + ' °C';
+      if (tgTemp) {
+        tgTemp.className = 'tag tag-' + tempStatus;
+        tgTemp.textContent = tempStatus === 'err' ? `Sobretemperatura Crítica` : (tempStatus === 'warn' ? `Deriva Térmica` : `Óptimo`);
+      }
+
+      // OEE status
+      var oeeStatus = oee < 60 ? 'err' : (oee < 75 ? 'warn' : 'ok');
+      var oeeColor = oeeStatus === 'err' ? 'var(--error)' : (oeeStatus === 'warn' ? 'var(--warning)' : 'var(--positive)');
+      drawGauge('gauge-oee', oee, 45, 96, oeeColor);
+      var elOee = document.getElementById('val-oee');
+      var tgOee = document.getElementById('tag-oee');
+      if (elOee) elOee.textContent = fmtNum(oee, 1) + '%';
+      if (tgOee) {
+        tgOee.className = 'tag tag-' + oeeStatus;
+        tgOee.textContent = oeeStatus === 'err' ? `Eficiencia Crítica` : (oeeStatus === 'warn' ? `Bajo Meta (75%)` : `Clase Mundial`);
+      }
+
+      // Altman Z'-Score
+      var zStatus = z < 1.23 ? 'err' : (z < 2.90 ? 'warn' : 'ok');
+      var zColor = zStatus === 'err' ? 'var(--error)' : (zStatus === 'warn' ? 'var(--primary)' : 'var(--positive)');
+      drawGauge('gauge-z', z, 0.5, 4.0, zColor);
+      var elZ = document.getElementById('val-z');
+      var tgZ = document.getElementById('tag-z');
+      if (elZ) elZ.textContent = fmtNum(z, 2);
+      if (tgZ) {
+        tgZ.className = 'tag ' + (z < 1.23 ? 'tag-err' : (z >= 2.90 ? 'tag-ok' : ''));
+        tgZ.textContent = z < 1.23 ? `Zona Estrés (< 1.23)` : (z >= 2.90 ? `Zona Segura (> 2.90)` : `Zona Gris (1.23–2.90)`);
+      }
+
+      // SCEM Prescriptive Console
+      var alerts = [];
+      if (vib >= vibCrit) {
+        alerts.push({
+          sev: 'err',
+          title: `PARADA DE EMERGENCIA · Vibración Horno W3 en ${fmtNum(vib, 1)} mm/s (Umbral ≥ ${fmtNum(vibCrit, 1)} mm/s)`,
+          action: `Prescripción Autónoma ISA-95 N2→N4: Ejecutar desaceleración controlada del Horno FLS W3, generar orden CMMS prioritaria de cojinetes y activar suministro de contingencia desde silos + ruta ferroviaria DSCT.`
+        });
+      } else if (vib >= vibWarn) {
+        alerts.push({
+          sev: 'warn',
+          title: `ALERTA PREVENTIVA · Tendencia de Vibración en ${fmtNum(vib, 1)} mm/s`,
+          action: `Prescripción MES N3: Reducir carga nominal al 82%, inspeccionar alineación de rodillos y programar ventana de mantenimiento antes de alcanzar 8.0 mm/s.`
+        });
+      }
+      if (temp >= 1560) {
+        alerts.push({
+          sev: 'err',
+          title: `EMERGENCIA TÉRMICA · Zona de Sinterización en ${fmtNum(temp, 0)} °C`,
+          action: `Prescripción PID N2: Recortar caudal de gas natural (-18%) e incrementar aire secundario de enfriamiento para proteger revestimiento refractario.`
+        });
+      } else if (temp >= 1510 || temp < 1400) {
+        alerts.push({
+          sev: 'warn',
+          title: `ALERTA DE PROCESO · Desviación térmica (${fmtNum(temp, 0)} °C)`,
+          action: `Ajustar Tasa de Sustitución Térmica (TSR) en lazo PID para estabilizar reacción de clinkerización entre 1,420 y 1,480 °C.`
+        });
+      }
+      if (oee < 75) {
+        alerts.push({
+          sev: oee < 60 ? 'err' : 'warn',
+          title: `DESVIACIÓN KPI · OEE en ${fmtNum(oee, 1)}% (Meta ≥ 82%)`,
+          action: `Reasignar despacho económico hacia líneas auxiliares y verificar cuellos de botella en bahías de ensacado (Sección 2B).`
+        });
+      }
+      if (z < 1.23) {
+        alerts.push({
+          sev: 'err',
+          title: `RIESGO FINANCIERO KRI · Altman Z'-Score en ${fmtNum(z, 2)} (Zona de Estrés)`,
+          action: `Prescripción CFO: Congelar CapEx no crítico, reducir Stock de Seguridad inmovilizado (DIO) y priorizar ventas de mayor margen contributivo.`
+        });
+      }
+
+      var consoleEl = document.getElementById('scem-console');
+      var badgeEl = document.getElementById('scem-badge');
+      var hasErr = alerts.some(function(a) { return a.sev === 'err'; });
+      var hasWarn = alerts.some(function(a) { return a.sev === 'warn'; });
+
+      if (badgeEl) {
+        badgeEl.className = 'tag ' + (hasErr ? 'tag-err' : (hasWarn ? 'tag-warn' : 'tag-ok'));
+        badgeEl.textContent = hasErr ? `${alerts.length} Alerta(s) Crítica(s)` : (hasWarn ? `${alerts.length} Alerta(s) Preventiva(s)` : `Sin anomalías críticas`);
+      }
+
+      if (consoleEl) {
+        if (alerts.length === 0) {
+          consoleEl.innerHTML = `<div class="notice notice-ok"><div><strong>Telemetría Nominal Verificada</strong><div class="helper">Todos los sensores KDI, procesos KPI y riesgos KRI operan dentro de banda segura. El Gemelo Digital mantiene optimización económica continua.</div></div></div>`;
+        } else {
+          consoleEl.innerHTML = alerts.map(function(a) {
+            return `<div class="notice notice-${a.sev}"><div><strong>${a.title}</strong><div class="helper" style="color:var(--on-surface); margin-top:2px;">${a.action}</div></div></div>`;
+          }).join('');
+        }
+      }
+
+      var gDsf = document.getElementById('gkpi-dsf');
+      var gDsfSub = document.getElementById('gkpi-dsf-sub');
+      if (gDsf) {
+        gDsf.textContent = hasErr ? 'EMERGENCIA' : (hasWarn ? 'ALERTA' : 'NORMAL');
+        gDsf.className = 'key-value ' + (hasErr ? 'text-err' : (hasWarn ? 'text-warn' : 'text-pos'));
+      }
+      if (gDsfSub) gDsfSub.textContent = `Vib ${fmtNum(vib, 1)} mm/s · OEE ${fmtNum(oee, 1)}% · Z' ${fmtNum(z, 2)}`;
+    }
+
+    // =========================================================================
+    // SECTION 5: CASE STUDIES & GOVERNANCE
+    // =========================================================================
+    var CASE_DATA = {
+      fancesa: {
+        title: `FANCESA S.A. — Gemelo Digital de Clinkerización y Cadena Logística`,
+        kicker: `Caso Industrial Cementero · Despacho Económico + Monte Carlo`,
+        body: `Implementación de una arquitectura propia de Gemelo Digital (DTP/DTI/DTA/DTE) que replica las tres líneas de clinkerización —Polysius (W1), Kawasaki (W2) y FLS (W3, capacidad 1.92M Ton)— junto con molienda (Z1, Z3, Z4) y distribución. El modelo prioriza matemáticamente la carga en el horno eficiente FLS antes de encender hornos obsoletos, integra curvas de falla por vibración (> 8.0 mm/s) y ejecuta 1,000 simulaciones estocásticas Monte Carlo (±5% precio, ±12% demanda).`,
+        impact: `Utilidad Neta 2024 simulada revierte de -Bs 49M a +Bs 12M (punto de inflexión) con mejora de +25% en EBITDA.`,
+        chartTitle: `Impacto Financiero Simulado en FANCESA S.A. (Millones Bs.)`,
+        chartUnit: `Comparativa Utilidad Neta Inercial vs. Despacho Económico DSCT`,
+        labels: ['Utilidad Neta Inercial', 'Utilidad Neta DSCT', 'Mejora EBITDA (%)'],
+        values: [-49, 12, 25],
+        colors: ['err', 'pos', 'pri']
+      },
+      cbn: {
+        title: `CBN / AB InBev — Telemetría B2B BEES, Logística Inversa y C2C Negativo`,
+        kicker: `Caso Consumo Masivo · Digital Twin Comercial y Financiero`,
+        body: `Integración de la plataforma digital B2B BEES con telemetría comercial en tiempo real sobre decenas de miles de puntos de venta. El Gemelo Digital pronostica reposición por SKU, optimiza rutas de distribución capilar y cierra el ciclo mediante logística inversa de envases retornables, maximizando la rotación de capital de trabajo.`,
+        impact: `Ciclo Cash-to-Cash (C2C) negativo (-18 días frente a +22 días de industria tradicional) y OTIF > 96%.`,
+        chartTitle: `Ciclo de Conversión de Efectivo Cash-to-Cash (Días)`,
+        chartUnit: `Comparativa CBN/AB InBev (C2C Negativo) vs. Industria Tradicional`,
+        labels: ['DIO (Inventario)', 'DSO (Cobro)', 'DPO (Pago)', 'C2C Neto (días)'],
+        values: [19, 8, 45, -18],
+        colors: ['pri', 'pri', 'pos', 'pos']
+      },
+      intel: {
+        title: `Intel Corp. — Gemelos Digitales en Manufactura de Semiconductores`,
+        kicker: `Caso Alta Tecnología · Fabs 3D, DES Wafer Scheduling e ISA-95`,
+        body: `Despliegue de gemelos digitales en salas limpias de litografía extrema para simular flujos de miles de obleas mediante Eventos Discretos (DES) acoplados a datos SCADA en tiempo real. Permite validar cambios de mezcla de productos y mantenimiento de equipos críticos sin detener la producción física.`,
+        impact: `+14% en utilización efectiva de activos de capital intensivo y reducción de tiempo de ciclo de fabricación.`,
+        chartTitle: `Ganancia Operativa en Fabs mediante Gemelo Digital (%)`,
+        chartUnit: `Mejora relativa frente a planificación estática tradicional`,
+        labels: ['Utilización Activos', 'Reducción Tiempo Ciclo', 'Yield Primera Pasada'],
+        values: [14, 18, 9],
+        colors: ['pri', 'pos', 'pri']
+      },
+      cisco: {
+        title: `Cisco Systems — Orquestación DSCT Multi-Tier y SCEM Global`,
+        kicker: `Caso Cadena Tecnológica · Visibilidad Multi-Nivel y TTR`,
+        body: `Construcción de un Gemelo Digital de cadena de suministro multi-nivel que mapea proveedores Tier 1–3, centros de manufactura contratada y nodos logísticos. Ante alertas SCEM por disrupciones geopolíticas o escasez de semiconductores, simula instantáneamente estrategias de re-enrutamiento y sustitución de componentes.`,
+        impact: `Reducción del 45% en Time-to-Recovery (TTR) ante disrupciones severas y preservación de márgenes de entrega.`,
+        chartTitle: `Reducción de TTR y Riesgo de Desabastecimiento (%)`,
+        chartUnit: `Desempeño antes vs. después de DSCT Multi-Tier`,
+        labels: ['TTR Tradicional (Base 100)', 'TTR con DSCT', 'Ahorro en Tiempo (%)'],
+        values: [100, 55, 45],
+        colors: ['ctx', 'pri', 'pos']
+      }
+    };
+
+    function selectCase(key) {
+      appState.activeCase = key;
+      ['fancesa', 'cbn', 'intel', 'cisco'].forEach(function(k) {
+        var tab = document.getElementById('case-tab-' + k);
+        var row = document.getElementById('row-case-' + k);
+        if (tab) tab.classList.toggle('is-active', k === key);
+        if (row) row.classList.toggle('is-selected', k === key);
+      });
+      renderCaseDetail();
+      persistState();
+    }
+
+    function renderCaseDetail() {
+      var d = CASE_DATA[appState.activeCase] || CASE_DATA.fancesa;
+      var nar = document.getElementById('case-narrative');
+      var cTitle = document.getElementById('case-chart-title');
+      var cUnit = document.getElementById('case-chart-unit');
+      if (nar) {
+        nar.innerHTML = `
+          <div>
+            <span class="label">${d.kicker}</span>
+            <h3 class="subhead" style="margin-top:var(--space-xs);">${d.title}</h3>
+          </div>
+          <p class="prose">${d.body}</p>
+          <div class="notice notice-ok">
+            <div><strong>Impacto Documentado:</strong> ${d.impact}</div>
+          </div>
+        `;
+      }
+      if (cTitle) cTitle.textContent = d.chartTitle;
+      if (cUnit) cUnit.textContent = d.chartUnit;
+
+      var canvas = document.getElementById('chart-case');
+      if (!canvas || typeof Chart === 'undefined') return;
+      var colorMap = {
+        pri: cssVar('--data-1'),
+        pos: cssVar('--positive'),
+        err: cssVar('--error'),
+        ctx: cssVar('--data-context')
+      };
+      var bg = d.colors.map(function(c) { return colorMap[c] || colorMap.pri; });
+      var cGrid = cssVar('--outline-variant');
+      var cText = cssVar('--on-surface-variant');
+
+      if (charts.caseChart) charts.caseChart.destroy();
+      charts.caseChart = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: d.labels,
+          datasets: [{ label: d.chartUnit, data: d.values, backgroundColor: bg }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 10 } } },
+            y: { grid: { color: cGrid }, ticks: { color: cText, font: { family: 'IBM Plex Mono', size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function updateGovernance() {
+      var chks = document.querySelectorAll('.gov-chk');
+      var count = 0;
+      chks.forEach(function(c) {
+        var idx = Number(c.getAttribute('data-idx'));
+        appState.govChecks[idx] = c.checked;
+        if (c.checked) count++;
+      });
+      var pct = (count / 8) * 100;
+      var scoreEl = document.getElementById('gov-score-val');
+      if (scoreEl) scoreEl.textContent = fmtNum(pct, 1) + '%';
+
+      var verd = document.getElementById('gov-verdict');
+      if (verd) {
+        if (pct >= 87.5) {
+          verd.className = 'notice notice-ok';
+          verd.innerHTML = `<div><strong>Gobernanza Ciberfísica Lista para Lazo Cerrado Autónomo (${count}/8 controles)</strong><div class="helper">El Comité COO–CFO cuenta con trazabilidad ISA-95, resguardo cibernético, simulación de riesgo y presupuesto pre-aprobado para activar prescripciones DSCT.</div></div>`;
+        } else if (pct >= 50) {
+          verd.className = 'notice notice-warn';
+          verd.innerHTML = `<div><strong>Gobernanza en Transición — Operación Supervisada Recomendada (${count}/8 controles)</strong><div class="helper">Mantener aprobación humana en acciones financieras y rutas de contingencia mientras se completan los controles de calibración y liquidez (Z'-Score / C2C).</div></div>`;
+        } else {
+          verd.className = 'notice notice-err';
+          verd.innerHTML = `<div><strong>Brecha de Gobernanza Ejecutiva (${count}/8 controles)</strong><div class="helper">Riesgo de operación en silos y exposición ante disrupciones. Priorizar estandarización ISA-95 y límites de autonomía antes de automatizar decisiones.</div></div>`;
+        }
+      }
+      persistState();
+    }
+
+    // =========================================================================
+    // GLOBAL ORCHESTRATION, PRESETS & EXPORT
+    // =========================================================================
+    function recomputeAllModels() {
+      var sdInfo = computeSD();
+      computeDES(sdInfo);
+      computeABM();
+      computeDSCT();
+      computeDSF();
+    }
+
+    function applyGlobalPreset(mode) {
+      if (mode === 'nominal') {
+        appState.sd = { cap: 2100, marcha: 90, clinker: 0.75, gas: 7500, demanda: 40000, stock0: 80000 };
+        appState.des = { lambda: 8, svc: 20, c: 4, cost: 45 };
+        appState.abm = { quiebre: 0, precio: 0, lealtad: 65 };
+        appState.dsct = { dem: 40000, stk: 180000, ttrRoad: 3, ttrKiln: 3, railCap: 15000, railCost: 0.40, margin: 2.50, churnSaved: 25000 };
+        appState.dsf = { vib: 4.2, vibWarn: 6.5, vibCrit: 8.0, temp: 1450, oee: 84.2, z: 2.65 };
+        showBanner('Escenario Nominal cargado: Horno W3 estable, bahías en rango óptimo y cobertura logística resiliente.', 'ok');
+      } else if (mode === 'stress') {
+        appState.sd = { cap: 2100, marcha: 72, clinker: 0.75, gas: 6200, demanda: 40000, stock0: 80000 };
+        appState.des = { lambda: 8, svc: 24, c: 3, cost: 55 };
+        appState.abm = { quiebre: 2, precio: -2, lealtad: 55 };
+        appState.dsct = { dem: 40000, stk: 80000, ttrRoad: 4, ttrKiln: 6, railCap: 15000, railCost: 0.40, margin: 2.50, churnSaved: 25000 };
+        appState.dsf = { vib: 8.4, vibWarn: 6.5, vibCrit: 8.0, temp: 1535, oee: 66.5, z: 1.55 };
+        showBanner('Escenario de Estrés Activo: Vibración crítica en Horno W3 (8.4 mm/s) + Bloqueo carretero (TTS 2.0d < TTR 4.0d).', 'err');
+      }
+      syncAllDomInputs();
+      recomputeAllModels();
+      persistState();
+    }
+
+    function handleResetAll(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Confirmar reinicio';
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = 'Restablecer';
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      syncAllDomInputs();
+      selectIsaLevel(appState.isaLevel);
+      setIsaFlow(appState.isaFlow);
+      selectKritzinger(appState.kritzMode);
+      selectGrieves(appState.grievesKey);
+      setDteMode(appState.dteMode);
+      selectDsfTier(appState.dsfTier);
+      selectCase(appState.activeCase);
+      recomputeAllModels();
+      updateGovernance();
+      showBanner('Parámetros restablecidos a la configuración de referencia del Tema 15.', '');
+      persistState();
+    }
+
+    function syncAllDomInputs() {
+      var sd = appState.sd;
+      [
+        ['sd-cap', sd.cap], ['sd-marcha', sd.marcha], ['sd-clinker', sd.clinker],
+        ['sd-gas', sd.gas], ['sd-demanda', sd.demanda], ['sd-stock0', sd.stock0]
+      ].forEach(function(p) {
+        var r = document.getElementById(p[0] + '-range');
+        var n = document.getElementById(p[0] + '-num');
+        if (r) r.value = p[1];
+        if (n) n.value = p[1];
+      });
+
+      var des = appState.des;
+      [
+        ['des-lambda', des.lambda], ['des-svc', des.svc], ['des-c', des.c], ['des-cost', des.cost]
+      ].forEach(function(p) {
+        var r = document.getElementById(p[0] + '-range');
+        var n = document.getElementById(p[0] + '-num');
+        if (r) r.value = p[1];
+        if (n) n.value = p[1];
+      });
+
+      var abm = appState.abm;
+      [
+        ['abm-quiebre', abm.quiebre], ['abm-precio', abm.precio], ['abm-lealtad', abm.lealtad]
+      ].forEach(function(p) {
+        var r = document.getElementById(p[0] + '-range');
+        var n = document.getElementById(p[0] + '-num');
+        if (r) r.value = p[1];
+        if (n) n.value = p[1];
+      });
+
+      var cChk = document.getElementById('chk-couple-engines');
+      if (cChk) cChk.checked = appState.coupled;
+
+      var iot = document.getElementById('chk-iot');
+      var sim = document.getElementById('chk-sim');
+      var act = document.getElementById('chk-act');
+      if (iot) iot.checked = appState.chkIot;
+      if (sim) sim.checked = appState.chkSim;
+      if (act) act.checked = appState.chkAct;
+
+      var gChks = document.querySelectorAll('.gov-chk');
+      gChks.forEach(function(c) {
+        var idx = Number(c.getAttribute('data-idx'));
+        c.checked = Boolean(appState.govChecks[idx]);
+      });
+
+      applyDsctInputsToDom();
+      applyDsfInputsToDom();
+    }
+
+    function exportSimulationCSV() {
+      var rows = [
+        ['Modulo', 'Indicador', 'Valor', 'Unidad'],
+        ['SD', 'Clinker Efectivo Horno W3', lastComputed.sdClinker.toFixed(1), 't/d'],
+        ['SD', 'Produccion Cemento IP-30', lastComputed.sdCemento.toFixed(1), 't/d'],
+        ['SD', 'Embolsado Diario', lastComputed.sdBolsas.toFixed(0), 'bolsas/d'],
+        ['DES', 'Utilizacion Bahias (Rho)', (lastComputed.desRho * 100).toFixed(1), '%'],
+        ['DES', 'Espera en Cola (Wq)', lastComputed.desWqMin.toFixed(1), 'min'],
+        ['DES', 'Costo Demora Diario', lastComputed.desCost.toFixed(0), 'USD/d'],
+        ['ABM', 'Fuga Brand Switching', lastComputed.abmChurn.toFixed(1), '%'],
+        ['DSCT', 'Tiempo de Supervivencia (TTS)', lastComputed.dsctTts.toFixed(2), 'dias'],
+        ['DSCT', 'Perdida Escenario Inercial', lastComputed.dsctInercialLoss.toFixed(0), 'USD'],
+        ['DSCT', 'Beneficio Neto Incremental DSCT', lastComputed.dsctNetBenefit.toFixed(0), 'USD'],
+        ['DSF', 'Vibracion RMS Horno W3', appState.dsf.vib.toFixed(1), 'mm/s'],
+        ['DSF', 'Temperatura Horno W3', appState.dsf.temp.toFixed(0), 'C'],
+        ['DSF', 'OEE Planta', appState.dsf.oee.toFixed(1), '%'],
+        ['DSF', 'Altman Z-Prima Score', appState.dsf.z.toFixed(2), 'indice']
+      ];
+      var csv = rows.map(function(r) { return r.join(','); }).join('\n');
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: 'simulacion_dsct_tema15.csv'
+        });
+        showBanner('Archivo CSV exportado correctamente.', 'ok');
+      } else {
+        showBanner('Exportación CSV lista (requiere entorno host activo).', '');
+      }
+    }
+
+    // =========================================================================
+    // INIT ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async function() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          var saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            appState = Object.assign({}, DEFAULT_STATE, saved);
+            if (saved.sd) appState.sd = Object.assign({}, DEFAULT_STATE.sd, saved.sd);
+            if (saved.des) appState.des = Object.assign({}, DEFAULT_STATE.des, saved.des);
+            if (saved.abm) appState.abm = Object.assign({}, DEFAULT_STATE.abm, saved.abm);
+            if (saved.dsct) appState.dsct = Object.assign({}, DEFAULT_STATE.dsct, saved.dsct);
+            if (saved.dsf) appState.dsf = Object.assign({}, DEFAULT_STATE.dsf, saved.dsf);
+          }
+        }
+      } catch (e) {
+        // Fallback cleanly to DEFAULT_STATE
+      }
+
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
+
+      syncAllDomInputs();
+      selectIsaLevel(appState.isaLevel);
+      setIsaFlow(appState.isaFlow);
+      selectKritzinger(appState.kritzMode);
+      renderMaturityBox();
+      selectGrieves(appState.grievesKey);
+      setDteMode(appState.dteMode);
+      selectDsfTier(appState.dsfTier);
+      selectCase(appState.activeCase);
+      recomputeAllModels();
+      updateGovernance();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+</body>
+</html>

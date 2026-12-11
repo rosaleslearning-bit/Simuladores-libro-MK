@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Simulador Tema 11 — Métricas Digitales, Web, Email y Móviles (Farris et al.)</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic extensions harmonized with Carbon */
+      --positive: #198038;
+      --positive-soft: #defbe6;
+      --warning: #8e6a00;
+      --warning-border: #f1c21b;
+      --warning-soft: #fcf4d6;
+      --error-soft: #fff1f1;
+      --info-soft: #edf5ff;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Type scale (Focused Tool / Dashboard) */
+      --display-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--background);
+      border-bottom: var(--rule);
+      padding: var(--space-lg) var(--space-lg) var(--space-md);
+    }
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: grid;
+      gap: var(--space-md);
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+    .eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .app-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .app-title strong { font-weight: 600; }
+    .app-subtitle {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      font-size: 0.9375rem;
+    }
+
+    /* Toolbar */
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-group-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Carbon Buttons (square corners, 40px inline height, left-aligned label) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 40px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-weight: 400;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-container-high); }
+    .btn:active { background: var(--outline-variant); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      padding-right: var(--space-lg);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--background);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+    }
+    .btn-secondary:hover { background: var(--info-soft); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--outline-variant);
+    }
+    .btn-ghost:hover { background: var(--surface-container); }
+
+    .btn-preset {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      min-height: 40px;
+    }
+    .btn-preset.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    .btn-danger-armed {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+    .btn-danger-armed:hover { background: var(--error); }
+
+    /* Feedback strip */
+    .io-feedback {
+      display: none;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .io-feedback.is-visible { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); }
+    .io-feedback.is-error { border-left-color: var(--error); background: var(--error-soft); }
+    .io-feedback.is-success { border-left-color: var(--positive); background: var(--positive-soft); }
+
+    /* Main Page Shell */
+    .page-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .page-shell * { min-width: 0; }
+
+    /* Executive KPI Strip */
+    .exec-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-meta {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Tags & Status indicators */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      font-weight: 400;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .tag-ok { background: var(--positive-soft); color: var(--on-surface); border: 1px solid var(--positive); }
+    .tag-warn { background: var(--warning-soft); color: var(--on-surface); border: 1px solid var(--warning-border); }
+    .tag-err { background: var(--error-soft); color: var(--on-surface); border: 1px solid var(--error); }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      flex-shrink: 0;
+      background: var(--positive);
+    }
+    .status-dot.warn { background: var(--warning-border); }
+    .status-dot.err { background: var(--error); }
+
+    /* Governance Summary Strip */
+    .gov-strip {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .gov-strip.has-err { border-left-color: var(--error); }
+    .gov-strip.has-warn { border-left-color: var(--warning-border); }
+    .gov-strip-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .gov-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .gov-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 32px;
+      padding: 2px var(--space-sm);
+      background: var(--background);
+      border: var(--rule);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+    .gov-chip:hover { background: var(--surface-container-high); }
+
+    /* Main Two-Column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Side Navigation */
+    .side-nav {
+      background: var(--surface-container);
+      display: flex;
+      flex-direction: column;
+      border-top: var(--rule);
+    }
+    .side-nav-header {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .nav-item {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 0;
+      border-bottom: var(--rule);
+      border-left: 2px solid transparent;
+      background: transparent;
+      color: var(--on-surface);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .nav-item:hover { background: var(--surface-container-high); }
+    .nav-item.is-active {
+      background: var(--background);
+      border-left: var(--indicator);
+      font-weight: 600;
+    }
+    .nav-code {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .nav-title {
+      font-size: 0.875rem;
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-metric {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Module Canvas */
+    .module-canvas {
+      display: grid;
+      gap: var(--space-lg);
+      animation: fadeSlide var(--dur-short) var(--ease-out);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .module-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .module-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .module-title strong { font-weight: 600; }
+    .module-desc {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      max-width: 68ch;
+    }
+
+    /* Module Split: Inputs vs Outputs + Chart */
+    .module-split {
+      display: grid;
+      grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+    .panel-title {
+      margin: 0;
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Form Controls */
+    .inputs-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .field-block {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .field-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .field-unit {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .dual-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 110px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+    }
+    .num-input, .select-input {
+      width: 100%;
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-sm);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      text-align: right;
+    }
+    .select-input {
+      font-family: var(--font-body);
+      text-align: left;
+      padding-right: var(--space-lg);
+      cursor: pointer;
+    }
+    .num-input:focus, .select-input:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: 0;
+    }
+    .field-help {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Outputs & Charts */
+    .outputs-column {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .output-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .metric-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .metric-card.is-primary { border-bottom: var(--indicator); }
+    .metric-card.is-warn { border-bottom: 2px solid var(--warning-border); }
+    .metric-card.is-err { border-bottom: 2px solid var(--error); }
+    .metric-card-val {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.5rem;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .metric-card-sub {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    .chart-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .chart-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
+    }
+    .chart-units {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 300px;
+      height: 300px;
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+    }
+
+    /* Formula & Governance Boxes */
+    .formula-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .formula-code {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm) var(--space-md);
+      overflow-x: auto;
+    }
+
+    .module-alerts {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .alert-banner {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      display: grid;
+      gap: 2px;
+    }
+    .alert-banner.err { border-left-color: var(--error); background: var(--error-soft); }
+    .alert-banner.warn { border-left-color: var(--warning-border); background: var(--warning-soft); }
+    .alert-banner.ok { border-left-color: var(--positive); background: var(--positive-soft); }
+    .alert-title {
+      font-weight: 600;
+      font-size: 0.8125rem;
+      font-family: var(--font-label);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Tables & Sensitivity Matrix */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--background);
+      border: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    table.carbon-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      border-bottom: var(--rule);
+    }
+    table.carbon-table th.num, table.carbon-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    table.carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: middle;
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.carbon-table tbody tr.is-row-selected {
+      background: var(--primary-container);
+    }
+
+    .matrix-cell-pos { background: var(--positive-soft); color: var(--on-surface); font-weight: 600; }
+    .matrix-cell-warn { background: var(--warning-soft); color: var(--on-surface); }
+    .matrix-cell-neg { background: var(--error-soft); color: var(--on-surface); }
+    .matrix-cell-current { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+    /* Diagnostic 2x2 Quadrant Grid */
+    .quadrant-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .quadrant-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: 2px;
+    }
+    .quadrant-box.is-hit {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-left: 3px solid var(--primary);
+    }
+
+    /* Footer */
+    .app-footer {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      border-top: var(--rule);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .side-nav {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+      .side-nav-header { grid-column: 1 / -1; }
+      .module-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell, .app-header, .app-footer {
+        padding: var(--space-md);
+      }
+      .side-nav {
+        grid-template-columns: 1fr;
+      }
+      .dual-input-row {
+        grid-template-columns: 1fr;
+      }
+      .quadrant-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-box {
+        min-height: 250px;
+        height: 250px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <p class="eyebrow">Marketing Metrics (Farris et al., Cap. 11) · Laboratorio Interactivo</p>
+          <h1 class="app-title">Simulador de <strong>Métricas Digitales, Web, Email y Móviles</strong></h1>
+          <p class="app-subtitle">Modelado en tiempo real para los 10 bloques técnicos ampliados (11.1–11.10): visibilidad MRC, breakage clic–sesión, embudo financiero MROI/ROAS, rescate de carritos, dualidad Sticky/Slippery, sesgo causal social, cohortes móviles y matriz Email Open Rate vs. CTOR.</p>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="control-group">
+          <span class="control-group-label">Escenarios empresariales (Presets)</span>
+          <div class="btn-row" id="preset-buttons">
+            <button type="button" class="btn btn-preset is-selected" data-preset="ecommerce" onclick="applyPreset('ecommerce')">E-Commerce Retail</button>
+            <button type="button" class="btn btn-preset" data-preset="fancesa" onclick="applyPreset('fancesa')">FANCESA B2B EcoFancesa</button>
+            <button type="button" class="btn btn-preset" data-preset="cbn_bees" onclick="applyPreset('cbn_bees')">CBN App BEES</button>
+            <button type="button" class="btn btn-preset" data-preset="email_nurture" onclick="applyPreset('email_nurture')">Campaña Email Nurture</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-group-label">Datos CSV / Excel y sesión</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" onclick="triggerCsvImport()">Importar CSV</button>
+            <button type="button" class="btn btn-primary" onclick="exportScenarioCsv(',')">Exportar CSV</button>
+            <button type="button" class="btn btn-ghost" onclick="exportScenarioCsv(';')">Excel (.csv ;)</button>
+            <button type="button" class="btn btn-ghost" onclick="exportCsvTemplate()">Plantilla CSV</button>
+            <button type="button" class="btn btn-ghost" id="btn-reset" onclick="handleResetClick(this)">Restablecer</button>
+          </div>
+          <input type="file" id="csv-file-input" accept=".csv,.txt,.tsv" style="display:none;" onchange="handleCsvFileSelected(this)">
+        </div>
+      </div>
+
+      <div id="io-feedback" class="io-feedback" role="status" aria-live="polite">
+        <span id="io-feedback-text"></span>
+        <button type="button" class="btn btn-ghost" style="min-height:32px;padding:2px 10px;" onclick="hideFeedback()">Cerrar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <!-- Executive KPI Strip -->
+    <section aria-label="Resumen ejecutivo transversal">
+      <div class="exec-kpi-grid" id="exec-kpi-strip"></div>
+    </section>
+
+    <!-- Governance Alert Strip -->
+    <section class="gov-strip" id="governance-summary-bar" aria-label="Alertas de gobernanza digital">
+      <div class="gov-strip-head">
+        <span class="kpi-label" id="gov-summary-title">Gobernanza Digital — Monitoreo en Tiempo Real</span>
+        <span class="tag" id="gov-summary-badge">0 alertas</span>
+      </div>
+      <div class="gov-list" id="gov-summary-list"></div>
+    </section>
+
+    <!-- Two-Column Carbon Workspace -->
+    <div class="workspace-grid">
+      <nav class="side-nav" id="side-nav" aria-label="Módulos del Tema 11"></nav>
+      <section class="module-canvas" id="module-canvas" aria-live="polite">
+        <div class="module-header">
+          <div>
+            <p class="eyebrow" id="mod-eyebrow">Vista Ejecutiva Integrada</p>
+            <h2 class="module-title" id="mod-title"><strong>Tablero Consolidado Tema 11 (11.1–11.10)</strong></h2>
+            <p class="module-desc" id="mod-desc">Auditoría simultánea de los 10 bloques de métricas digitales, estado de gobernanza y síntesis de eficiencia económica.</p>
+          </div>
+          <span class="tag" id="mod-preset-tag">E-Commerce Retail</span>
+        </div>
+
+        <div id="overview-chart-card" class="chart-card" style="display:none;">
+          <div class="chart-head">
+            <h3 class="chart-title">Comparativo de Salud Normalizada por Módulo (0–100 pts)</h3>
+            <span class="chart-units">ÍNDICE SINTÉTICO DE GOBERNANZA</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="overview-chart-canvas"></canvas>
+          </div>
+        </div>
+
+        <div id="overview-table-wrap" class="table-wrap" style="display:none;">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>Módulo</th>
+                <th>Dimensión Analítica</th>
+                <th class="num">Indicador Primario</th>
+                <th class="num">Diagnóstico Clave</th>
+                <th class="num">Referente / Volumen</th>
+                <th>Gobernanza</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="overview-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="module-split" id="mod-split">
+          <div class="layer" id="mod-inputs-layer">
+            <h3 class="panel-title"><span>Parámetros de Entrada</span><span class="kpi-label" id="mod-inputs-count">0 variables</span></h3>
+            <div class="inputs-stack" id="mod-inputs-stack"></div>
+          </div>
+
+          <div class="outputs-column" id="mod-outputs-col">
+            <div class="output-grid" id="mod-output-grid"></div>
+            <div class="module-alerts" id="mod-alerts-box"></div>
+            <div class="chart-card" id="mod-chart-card">
+              <div class="chart-head">
+                <h3 class="chart-title" id="mod-chart-title">Visualización Analítica</h3>
+                <span class="chart-units" id="mod-chart-units">TIEMPO REAL</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="mod-chart-canvas"></canvas>
+              </div>
+            </div>
+            <div id="mod-extra-panel"></div>
+            <div class="formula-strip" id="mod-formula-wrap">
+              <span class="kpi-label">Ecuación de Referencia (Tema 11)</span>
+              <div class="formula-code" id="mod-formula-code"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <span>Fuente metodológica: Farris, P. W., Bendle, N. T., Pfeifer, P. E., &amp; Reibstein, D. J. — <em>Marketing Metrics</em> (4.ª ed., Cap. 10–12) y modelos de stickiness web y atribución digital.</span>
+    <span class="kpi-label" id="active-preset-indicator">Escenario activo: E-Commerce Retail</span>
+  </footer>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       1. STATE, PRESETS & METADATA DEFINITIONS
+       ========================================================================= */
+
+    const MODULE_META = [
+      { id: '00', code: '00', short: `Tablero Consolidado`, title: `Tablero Ejecutivo Consolidado (11.1–11.10)` },
+      { id: '11.1', code: '11.1', short: `Impresiones, Hits y vCPM`, title: `11.1 Impresiones, Pageviews, Hits y Visibilidad MRC (vCPM)` },
+      { id: '11.2', code: '11.2', short: `Display Time, Interacción y VTR`, title: `11.2 Media Display Time, Interaction Rate y Video (VTR)` },
+      { id: '11.3', code: '11.3', short: `CTR y Breakage Clic–Sesión`, title: `11.3 Clickthrough Rates (CTR) y Proceso Técnico del Clic` },
+      { id: '11.4', code: '11.4', short: `Embudo CPM–MROI y Matriz`, title: `11.4 Embudo de Costes, Break-Even ROAS, MROI y Sensibilidad` },
+      { id: '11.5', code: '11.5', short: `Visits, Clickstream y Carrito`, title: `11.5 Visits, Unique Visitors, Jerarquía Concéntrica y Rescate de Carritos` },
+      { id: '11.6', code: '11.6', short: `Bounce Rate, Stickiness y Dualidad`, title: `11.6 Bounce Rate, Stickiness, Tipologías y Dualidad Interpretativa` },
+      { id: '11.7', code: '11.7', short: `Social Media y Trampa Causal`, title: `11.7 Social Media Metrics, Advocacy y Trampa Causal "Value of a Like"` },
+      { id: '11.8', code: '11.8', short: `Downloads, Completion y CPI`, title: `11.8 Downloads, Download Completion Rate y CPI` },
+      { id: '11.9', code: '11.9', short: `Mobile DAU/MAU, O2O y Cohortes`, title: `11.9 Mobile Metrics, O2O y Curva de Retención por Cohortes D1–D30` },
+      { id: '11.10', code: '11.10', short: `Email, Apple MPP y CTOR`, title: `11.10 Email Metrics, Sesgo Apple MPP y Matriz Open Rate vs. CTOR` }
+    ];
+
+    const PRESETS = {
+      ecommerce: {
+        label: `E-Commerce Retail`,
+        description: `Tienda minorista omnicanal B2C con alto volumen de pauta digital, tráfico móvil y recuperación automatizada de carritos.`,
+        m1: { reach: 320000, frequency: 3.4, pageviews: 480000, filesPerPage: 19, adSpend: 6400, viewabilityRate: 61, ivtRate: 7 },
+        m2: { richImpressions: 350000, interactions: 45500, totalDisplaySec: 4900000, totalInteractSec: 273000, videoStarts: 210000, q25: 74, q50: 55, q75: 40, q100: 29, videoSpend: 4200 },
+        m3: { impressions: 1088000, adClicks: 16320, repeatClickPct: 11, landedSessions: 13872, loadTimeSec: 2.8, adFormat: `social` },
+        m4: { mediaSpend: 14500, creativeCost: 3200, impressions: 1800000, ctr: 1.5, breakage: 14, cvr: 2.9, aov: 112, marginPct: 44 },
+        m5: { pageviews: 480000, visits: 135000, cookieVisitors: 86000, multiDeviceInflation: 18, cartsInitiated: 11400, ordersCompleted: 3648, aov: 112, recoveryRate: 18, recoveryIncentivePct: 8 },
+        m6: { siteType: `ecommerce`, totalVisits: 135000, singlePageVisits: 51300, uniqueUsersPeriod: 70500, totalTargetUniverse: 240000, totalMinutes: 607500, focusIndex: 0.36 },
+        m7: { followers: 120000, reach: 54000, likes: 4320, comments: 540, shares: 780, outcomes: 690, fanAvgSpend: 158, nonFanAvgSpend: 72, selectionBiasPct: 76 },
+        m8: { storeClicks: 42000, downloadsInitiated: 21000, downloadsCompleted: 18900, firstOpens: 13608, appAdSpend: 22680, packageSizeMb: 64 },
+        m9: { dau: 21500, mau: 78000, payingSharePct: 16, mobileRevenue: 245000, avgSessionMin: 6.8, o2oExposed: 45000, o2oStoreVisits: 3825, d1Retention: 39, d7Retention: 22, d30Retention: 13 },
+        m10: { emailsSent: 180000, hardBounces: 1980, softBounces: 2880, reportedOpens: 56100, mppSharePct: 36, uniqueClicks: 5250, unsubscribes: 490, emailCost: 1350 }
+      },
+      fancesa: {
+        label: `FANCESA B2B EcoFancesa`,
+        description: `Estrategia B2B industrial para cemento EcoFancesa (constructoras, hormigoneras e ingenieros civiles): menor volumen, alto ticket y fichas técnicas.`,
+        m1: { reach: 68000, frequency: 4.1, pageviews: 112000, filesPerPage: 14, adSpend: 3900, viewabilityRate: 74, ivtRate: 4 },
+        m2: { richImpressions: 95000, interactions: 17100, totalDisplaySec: 2185000, totalInteractSec: 153900, videoStarts: 62000, q25: 82, q50: 68, q75: 54, q100: 41, videoSpend: 2100 },
+        m3: { impressions: 278800, adClicks: 6412, repeatClickPct: 6, landedSessions: 5899, loadTimeSec: 2.1, adFormat: `search` },
+        m4: { mediaSpend: 8400, creativeCost: 2600, impressions: 320000, ctr: 2.3, breakage: 8, cvr: 3.6, aov: 1850, marginPct: 36 },
+        m5: { pageviews: 112000, visits: 28400, cookieVisitors: 14200, multiDeviceInflation: 12, cartsInitiated: 1480, ordersCompleted: 977, aov: 1850, recoveryRate: 24, recoveryIncentivePct: 3 },
+        m6: { siteType: `b2b_catalog`, totalVisits: 28400, singlePageVisits: 9656, uniqueUsersPeriod: 12500, totalTargetUniverse: 35000, totalMinutes: 193120, focusIndex: 0.24 },
+        m7: { followers: 28500, reach: 19200, likes: 1340, comments: 215, shares: 390, outcomes: 410, fanAvgSpend: 4200, nonFanAvgSpend: 3150, selectionBiasPct: 58 },
+        m8: { storeClicks: 8500, downloadsInitiated: 4930, downloadsCompleted: 4683, firstOpens: 3980, appAdSpend: 5600, packageSizeMb: 42 },
+        m9: { dau: 2900, mau: 8400, payingSharePct: 34, mobileRevenue: 415000, avgSessionMin: 8.5, o2oExposed: 11000, o2oStoreVisits: 1540, d1Retention: 52, d7Retention: 36, d30Retention: 24 },
+        m10: { emailsSent: 42000, hardBounces: 294, softBounces: 546, reportedOpens: 17200, mppSharePct: 24, uniqueClicks: 2480, unsubscribes: 84, emailCost: 680 }
+      },
+      cbn_bees: {
+        label: `CBN App BEES`,
+        description: `Ecosistema digital B2B de pedidos recurrentes (puntos de venta, licorerías y almacenes): máxima retención móvil, activación y visitas O2O.`,
+        m1: { reach: 145000, frequency: 3.8, pageviews: 215000, filesPerPage: 16, adSpend: 4950, viewabilityRate: 66, ivtRate: 6 },
+        m2: { richImpressions: 240000, interactions: 38400, totalDisplaySec: 3120000, totalInteractSec: 268800, videoStarts: 165000, q25: 79, q50: 62, q75: 47, q100: 34, videoSpend: 3300 },
+        m3: { impressions: 551000, adClicks: 9918, repeatClickPct: 9, landedSessions: 8728, loadTimeSec: 2.3, adFormat: `social` },
+        m4: { mediaSpend: 11200, creativeCost: 2800, impressions: 650000, ctr: 1.8, breakage: 11, cvr: 4.1, aov: 265, marginPct: 48 },
+        m5: { pageviews: 215000, visits: 64000, cookieVisitors: 31000, multiDeviceInflation: 10, cartsInitiated: 14200, ordersCompleted: 9372, aov: 265, recoveryRate: 28, recoveryIncentivePct: 5 },
+        m6: { siteType: `ecommerce`, totalVisits: 64000, singlePageVisits: 17920, uniqueUsersPeriod: 27900, totalTargetUniverse: 75000, totalMinutes: 352000, focusIndex: 0.22 },
+        m7: { followers: 94000, reach: 48000, likes: 3850, comments: 490, shares: 920, outcomes: 1150, fanAvgSpend: 310, nonFanAvgSpend: 195, selectionBiasPct: 64 },
+        m8: { storeClicks: 64000, downloadsInitiated: 38400, downloadsCompleted: 34944, firstOpens: 27256, appAdSpend: 47174, packageSizeMb: 54 },
+        m9: { dau: 42000, mau: 82000, payingSharePct: 62, mobileRevenue: 12200000, avgSessionMin: 9.2, o2oExposed: 58000, o2oStoreVisits: 8410, d1Retention: 56, d7Retention: 39, d30Retention: 27 },
+        m10: { emailsSent: 95000, hardBounces: 855, softBounces: 1425, reportedOpens: 34200, mppSharePct: 28, uniqueClicks: 4120, unsubscribes: 190, emailCost: 890 }
+      },
+      email_nurture: {
+        label: `Campaña Email Nurture`,
+        description: `Secuencia automatizada de nutrición de leads y reactivación: alto impacto del sesgo Apple MPP, diagnóstico CTOR y conversión descendente.`,
+        m1: { reach: 110000, frequency: 2.6, pageviews: 185000, filesPerPage: 15, adSpend: 2800, viewabilityRate: 63, ivtRate: 5 },
+        m2: { richImpressions: 120000, interactions: 18000, totalDisplaySec: 1800000, totalInteractSec: 144000, videoStarts: 84000, q25: 76, q50: 59, q75: 44, q100: 33, videoSpend: 1750 },
+        m3: { impressions: 286000, adClicks: 7150, repeatClickPct: 7, landedSessions: 6506, loadTimeSec: 1.9, adFormat: `internal_cta` },
+        m4: { mediaSpend: 4500, creativeCost: 1900, impressions: 310000, ctr: 2.4, breakage: 7, cvr: 4.5, aov: 290, marginPct: 62 },
+        m5: { pageviews: 185000, visits: 49000, cookieVisitors: 26500, multiDeviceInflation: 14, cartsInitiated: 4200, ordersCompleted: 2184, aov: 290, recoveryRate: 26, recoveryIncentivePct: 6 },
+        m6: { siteType: `support_landing`, totalVisits: 49000, singlePageVisits: 31360, uniqueUsersPeriod: 22800, totalTargetUniverse: 80000, totalMinutes: 147000, focusIndex: 0.19 },
+        m7: { followers: 46000, reach: 24000, likes: 1680, comments: 290, shares: 440, outcomes: 380, fanAvgSpend: 210, nonFanAvgSpend: 120, selectionBiasPct: 82 },
+        m8: { storeClicks: 14000, downloadsInitiated: 7700, downloadsCompleted: 7084, firstOpens: 5313, appAdSpend: 8500, packageSizeMb: 48 },
+        m9: { dau: 6400, mau: 24000, payingSharePct: 22, mobileRevenue: 145000, avgSessionMin: 5.4, o2oExposed: 18000, o2oStoreVisits: 1260, d1Retention: 41, d7Retention: 24, d30Retention: 15 },
+        m10: { emailsSent: 150000, hardBounces: 1200, softBounces: 2250, reportedOpens: 64500, mppSharePct: 44, uniqueClicks: 5120, unsubscribes: 360, emailCost: 1100 }
+      }
+    };
+
+    /* Parameter schema for validation, rendering sliders/inputs, and CSV mapping */
+    const MODULE_SCHEMAS = {
+      '11.1': {
+        key: 'm1',
+        formula: `Impresiones = Alcance × Frecuencia | Hits = Pageviews × Archivos/Pág. | vCPM = (Inversión / Impresiones Visibles MRC) × 1.000`,
+        fields: [
+          { k: 'reach', label: `Alcance (Reach)`, unit: `usuarios`, min: 1000, max: 2000000, step: 1000, help: `Personas únicas expuestas al anuncio.` },
+          { k: 'frequency', label: `Frecuencia promedio`, unit: `OTS/usuario`, min: 1, max: 15, step: 0.1, help: `Exposiciones promedio por usuario alcanzado.` },
+          { k: 'pageviews', label: `Pageviews del sitio`, unit: `vistas`, min: 1000, max: 3000000, step: 1000, help: `Respuestas de página servidas (sin bots).` },
+          { k: 'filesPerPage', label: `Archivos por página`, unit: `objetos/pág`, min: 1, max: 60, step: 1, help: `Imágenes, scripts y estilos por página (generan Hits).` },
+          { k: 'adSpend', label: `Inversión en pauta display`, unit: `USD`, min: 100, max: 100000, step: 100, help: `Gasto directo en impresiones servidas.` },
+          { k: 'viewabilityRate', label: `Visibilidad MRC`, unit: `%`, min: 10, max: 100, step: 1, help: `Estándar MRC: ≥50% píxeles visibles ≥1s (display).` },
+          { k: 'ivtRate', label: `Tráfico no válido (Bots / IVT)`, unit: `%`, min: 0, max: 40, step: 0.5, help: `Tráfico automatizado o fraudulento filtrado.` }
+        ]
+      },
+      '11.2': {
+        key: 'm2',
+        formula: `Display Time Prom. = Tiempo Total / Impresiones | Interaction Rate = (Interacciones / Impresiones) × 100 | VTR = Completados / Inicios`,
+        fields: [
+          { k: 'richImpressions', label: `Impresiones Rich Media`, unit: `imp.`, min: 5000, max: 2000000, step: 5000, help: `Impresiones de formatos interactivos.` },
+          { k: 'interactions', label: `Impresiones con interacción`, unit: `imp.`, min: 100, max: 500000, step: 100, help: `Excluye cruces accidentales del cursor.` },
+          { k: 'totalDisplaySec', label: `Tiempo total de exposición`, unit: `seg`, min: 10000, max: 30000000, step: 10000, help: `Suma de segundos en pantalla.` },
+          { k: 'totalInteractSec', label: `Tiempo total de interacción`, unit: `seg`, min: 1000, max: 5000000, step: 1000, help: `Tiempo activo manipulando el anuncio.` },
+          { k: 'videoStarts', label: `Inicios de reproducción video`, unit: `vistas`, min: 1000, max: 1000000, step: 1000, help: `Reproducciones iniciadas del video.` },
+          { k: 'q25', label: `Retención Cuartil Q1 (25%)`, unit: `%`, min: 5, max: 100, step: 1, help: `Porcentaje que alcanza el 25% del video.` },
+          { k: 'q50', label: `Retención Cuartil Q2 (50%)`, unit: `%`, min: 2, max: 100, step: 1, help: `Porcentaje que alcanza la mitad del video.` },
+          { k: 'q75', label: `Retención Cuartil Q3 (75%)`, unit: `%`, min: 1, max: 100, step: 1, help: `Porcentaje que alcanza el 75% del video.` },
+          { k: 'q100', label: `VTR — Video completado (100%)`, unit: `%`, min: 1, max: 100, step: 1, help: `View-Through Rate al 100%.` },
+          { k: 'videoSpend', label: `Inversión en video / rich media`, unit: `USD`, min: 100, max: 100000, step: 100, help: `Presupuesto asignado al formato.` }
+        ]
+      },
+      '11.3': {
+        key: 'm3',
+        formula: `CTR = (Clics / Impresiones) × 100 | Breakage Clic–Sesión = ((Clics Ad Server − Sesiones Analytics) / Clics Ad Server) × 100`,
+        fields: [
+          { k: 'adFormat', label: `Formato de campaña`, type: `select`, options: [
+            { value: `display`, text: `Banner Display estándar (bench ~0.5%)` },
+            { value: `social`, text: `Social Feed Ads (bench ~1.2%)` },
+            { value: `search`, text: `Paid Search SEM (bench ~2.5%)` },
+            { value: `internal_cta`, text: `Botón CTA / Navegación interna (bench ~8%)` }
+          ], help: `Baseline comparativo de CTR según ubicación.` },
+          { k: 'impressions', label: `Impresiones servidas`, unit: `imp.`, min: 10000, max: 5000000, step: 10000, help: `Total de exposiciones del enlace o anuncio.` },
+          { k: 'adClicks', label: `Clics en Ad Server`, unit: `clics`, min: 50, max: 200000, step: 50, help: `Peticiones de clic registradas por el servidor de pauta.` },
+          { k: 'repeatClickPct', label: `Clics repetidos / doble clic`, unit: `%`, min: 0, max: 40, step: 1, help: `Un mismo usuario haciendo múltiples clics.` },
+          { k: 'landedSessions', label: `Sesiones válidas en Analytics`, unit: `sesiones`, min: 20, max: 200000, step: 20, help: `Sesiones que completaron la carga y dispararon el tag.` },
+          { k: 'loadTimeSec', label: `Tiempo de carga Landing Page`, unit: `seg`, min: 0.5, max: 10, step: 0.1, help: `Latencia técnica antes de registrar sesión.` }
+        ]
+      },
+      '11.4': {
+        key: 'm4',
+        formula: `Break-Even ROAS = 1 / Margen Bruto | ROAS = Ingresos / Pauta | MROI = [(Ingresos × Margen) − Costo Total] / Costo Total`,
+        fields: [
+          { k: 'mediaSpend', label: `Inversión en pauta (Medios)`, unit: `USD`, min: 500, max: 200000, step: 500, help: `Gasto directo en compra de medios.` },
+          { k: 'creativeCost', label: `Costos creativos y agencia`, unit: `USD`, min: 0, max: 50000, step: 200, help: `Incluidos en MROI financiero integral, omitidos en ROAS.` },
+          { k: 'impressions', label: `Impresiones compradas`, unit: `imp.`, min: 10000, max: 10000000, step: 10000, help: `Volumen total del embudo superior.` },
+          { k: 'ctr', label: `CTR promedio`, unit: `%`, min: 0.1, max: 10, step: 0.1, help: `Proporción de impresiones que generan clic.` },
+          { k: 'breakage', label: `Breakage clic–sesión`, unit: `%`, min: 0, max: 50, step: 1, help: `Pérdida técnica entre clic y sesión.` },
+          { k: 'cvr', label: `Tasa de conversión (CVR)`, unit: `%`, min: 0.2, max: 15, step: 0.1, help: `Órdenes sobre sesiones efectivas.` },
+          { k: 'aov', label: `Ticket promedio (AOV)`, unit: `USD`, min: 10, max: 5000, step: 5, help: `Ingreso promedio por orden completada.` },
+          { k: 'marginPct', label: `Margen bruto sobre ventas`, unit: `%`, min: 5, max: 90, step: 1, help: `Determina el Break-Even ROAS mínimo rentable.` }
+        ]
+      },
+      '11.5': {
+        key: 'm5',
+        formula: `Abandonment Rate = (Carritos Iniciados − Compras) / Carritos Iniciados | Conversión = Compras / Visitantes`,
+        fields: [
+          { k: 'pageviews', label: `Pageviews totales`, unit: `vistas`, min: 5000, max: 2000000, step: 5000, help: `Nivel externo de la jerarquía concéntrica.` },
+          { k: 'visits', label: `Visitas (Sesiones)`, unit: `sesiones`, min: 1000, max: 1000000, step: 1000, help: `Sesiones totales en el periodo.` },
+          { k: 'cookieVisitors', label: `Unique Visitors (Cookies)`, unit: `cookies`, min: 500, max: 800000, step: 500, help: `Navegadores únicos detectados.` },
+          { k: 'multiDeviceInflation', label: `Inflación multi-dispositivo / VPN`, unit: `%`, min: 0, max: 45, step: 1, help: `Una misma persona contada en múltiples dispositivos.` },
+          { k: 'cartsInitiated', label: `Carritos / Cotizaciones iniciadas`, unit: `carritos`, min: 50, max: 100000, step: 50, help: `Usuarios que agregaron ítems a la canasta.` },
+          { k: 'ordersCompleted', label: `Compras completadas`, unit: `órdenes`, min: 10, max: 80000, step: 10, help: `Transacciones finalizadas con éxito.` },
+          { k: 'aov', label: `Valor promedio de carrito`, unit: `USD`, min: 10, max: 5000, step: 5, help: `Ticket medio de cada canasta.` },
+          { k: 'recoveryRate', label: `Tasa de rescate de carritos`, unit: `%`, min: 0, max: 60, step: 1, help: `Carritos abandonados recuperados vía email/push.` },
+          { k: 'recoveryIncentivePct', label: `Incentivo / descuento de rescate`, unit: `%`, min: 0, max: 30, step: 1, help: `Costo del cupón ofrecido para cerrar el rescate.` }
+        ]
+      },
+      '11.6': {
+        key: 'm6',
+        formula: `Bounce Rate = Visitas 1 pág. / Visitas | Stickiness = Frecuencia (V/UU(T)) × Duración (min/V) × Alcance (UU(T)/UU)`,
+        fields: [
+          { k: 'siteType', label: `Tipología de sitio web`, type: `select`, options: [
+            { value: `ecommerce`, text: `E-Commerce Transaccional (Bounce sano 25–45%)` },
+            { value: `content_portal`, text: `Portal Editorial / Medios (Sticky máximo)` },
+            { value: `b2b_catalog`, text: `Catálogo B2B / Cotizador Técnico` },
+            { value: `support_landing`, text: `Landing / Soporte / Contacto (Slippery 60–85%)` }
+          ], help: `Define la dualidad interpretativa Sticky vs. Slippery.` },
+          { k: 'totalVisits', label: `Visitas totales (V)`, unit: `visitas`, min: 1000, max: 1000000, step: 1000, help: `Sesiones totales registradas.` },
+          { k: 'singlePageVisits', label: `Visitas de una sola página`, unit: `rebotes`, min: 100, max: 900000, step: 100, help: `Sesiones que terminan en la página de entrada.` },
+          { k: 'uniqueUsersPeriod', label: `Usuarios únicos del periodo UU(T)`, unit: `usuarios`, min: 500, max: 500000, step: 500, help: `Visitantes únicos en el mes T.` },
+          { k: 'totalTargetUniverse', label: `Universo total de usuarios UU`, unit: `universo`, min: 1000, max: 1000000, step: 1000, help: `Base potencial para calcular el Alcance del sitio.` },
+          { k: 'totalMinutes', label: `Tiempo total en sitio`, unit: `minutos`, min: 5000, max: 5000000, step: 5000, help: `Suma acumulada de minutos de navegación.` },
+          { k: 'focusIndex', label: `Índice de enfoque (0=foco, 1=disperso)`, unit: `índice`, min: 0.05, max: 0.95, step: 0.01, help: `Matriz Kozielski: concentración vs. dispersión de rutas.` }
+        ]
+      },
+      '11.7': {
+        key: 'm7',
+        formula: `Engagement = (Likes+Com.+Shares) / Alcance | Outcomes/Follower = Resultados / Seguidores | Valor Causal = Brecha × (1 − Sesgo)`,
+        fields: [
+          { k: 'followers', label: `Seguidores / Fans acumulados`, unit: `cuentas`, min: 1000, max: 1000000, step: 1000, help: `Tamaño nominal de la comunidad.` },
+          { k: 'reach', label: `Alcance del periodo`, unit: `cuentas`, min: 500, max: 1000000, step: 500, help: `Usuarios únicos que vieron las publicaciones.` },
+          { k: 'likes', label: `Likes / Reacciones`, unit: `reacciones`, min: 10, max: 200000, step: 10, help: `Interacción ligera de aprobación.` },
+          { k: 'comments', label: `Comentarios`, unit: `comentarios`, min: 0, max: 50000, step: 10, help: `Interacción conversacional.` },
+          { k: 'shares', label: `Compartidos (Advocacy)`, unit: `shares`, min: 0, max: 50000, step: 10, help: `Recomendaciones orgánicas que amplifican alcance.` },
+          { k: 'outcomes', label: `Outcomes atribuibles (leads/ventas)`, unit: `resultados`, min: 0, max: 50000, step: 10, help: `Acciones de negocio generadas por el canal social.` },
+          { k: 'fanAvgSpend', label: `Gasto anual promedio de un Fan`, unit: `USD`, min: 10, max: 10000, step: 10, help: `Observado en CRM para seguidores de la página.` },
+          { k: 'nonFanAvgSpend', label: `Gasto anual promedio de un No-Fan`, unit: `USD`, min: 5, max: 10000, step: 10, help: `Observado en CRM para no seguidores.` },
+          { k: 'selectionBiasPct', label: `Sesgo de autoselección (Lealtad previa)`, unit: `%`, min: 0, max: 95, step: 1, help: `Proporción de la diferencia que NO es causada por el Like.` }
+        ]
+      },
+      '11.8': {
+        key: 'm8',
+        formula: `Completion Rate = (Descargas Completadas / Iniciadas) × 100 | CPI = Inversión / Completadas | CPA Activación = Inversión / Aperturas`,
+        fields: [
+          { k: 'storeClicks', label: `Clics hacia App Store / Play Store`, unit: `clics`, min: 500, max: 500000, step: 500, help: `Tráfico enviado a la ficha de tienda.` },
+          { k: 'downloadsInitiated', label: `Descargas iniciadas`, unit: `inicios`, min: 100, max: 300000, step: 100, help: `Usuarios que presionaron Instalar.` },
+          { k: 'downloadsCompleted', label: `Descargas completadas (Installs)`, unit: `installs`, min: 50, max: 300000, step: 50, help: `Paquete descargado e instalado completamente.` },
+          { k: 'firstOpens', label: `Primeras aperturas (Activaciones)`, unit: `activos`, min: 20, max: 300000, step: 20, help: `Usuarios que abrieron la app al menos una vez.` },
+          { k: 'appAdSpend', label: `Inversión en pauta de App`, unit: `USD`, min: 100, max: 200000, step: 100, help: `Presupuesto invertido en campañas de instalación.` },
+          { k: 'packageSizeMb', label: `Peso del instalador (APK/IPA)`, unit: `MB`, min: 5, max: 400, step: 1, help: `Tamaños elevados incrementan abandono en datos móviles.` }
+        ]
+      },
+      '11.9': {
+        key: 'm9',
+        formula: `Stickiness = (DAU / MAU) × 100 | ARPU = Ingresos / MAU | ARPPU = Ingresos / Pagadores | O2O = Visitas Tienda / Expuestos`,
+        fields: [
+          { k: 'dau', label: `DAU (Usuarios Activos Diarios)`, unit: `usuarios`, min: 100, max: 500000, step: 100, help: `Promedio diario de usuarios activos.` },
+          { k: 'mau', label: `MAU (Usuarios Activos Mensuales)`, unit: `usuarios`, min: 500, max: 1000000, step: 500, help: `Base mensual activa única.` },
+          { k: 'payingSharePct', label: `% de MAU pagadores`, unit: `%`, min: 1, max: 95, step: 1, help: `Proporción de MAU que transaccionan.` },
+          { k: 'mobileRevenue', label: `Ingresos mensuales vía App`, unit: `USD`, min: 1000, max: 20000000, step: 1000, help: `Facturación generada dentro del canal móvil.` },
+          { k: 'avgSessionMin', label: `Duración media de sesión`, unit: `min`, min: 0.5, max: 45, step: 0.2, help: `Tiempo promedio de uso por sesión.` },
+          { k: 'o2oExposed', label: `Usuarios expuestos geolocalizados`, unit: `usuarios`, min: 500, max: 500000, step: 500, help: `Audiencia móvil impactada cerca de tienda.` },
+          { k: 'o2oStoreVisits', label: `Visitas físicas O2O verificadas`, unit: `visitas`, min: 10, max: 100000, step: 10, help: `Store Visits atribuidas (Offline-to-Online / O2O).` },
+          { k: 'd1Retention', label: `Retención Cohorte Día 1 (D1)`, unit: `%`, min: 5, max: 95, step: 1, help: `% de usuarios que regresan al día siguiente.` },
+          { k: 'd7Retention', label: `Retención Cohorte Día 7 (D7)`, unit: `%`, min: 2, max: 85, step: 1, help: `% activo una semana después de instalar.` },
+          { k: 'd30Retention', label: `Retención Cohorte Día 30 (D30)`, unit: `%`, min: 1, max: 75, step: 1, help: `% retenido a los 30 días.` }
+        ]
+      },
+      '11.10': {
+        key: 'm10',
+        formula: `Delivery = (Enviados − Rebotes) / Enviados | Open Ajustado = Aperturas Humanas / Entregados | CTOR = Clics / Aperturas`,
+        fields: [
+          { k: 'emailsSent', label: `Emails enviados`, unit: `emails`, min: 1000, max: 1000000, step: 1000, help: `Volumen total despachado por el ESP.` },
+          { k: 'hardBounces', label: `Hard Bounces (inválidos)`, unit: `rebotes`, min: 0, max: 50000, step: 50, help: `Direcciones inexistentes o bloqueos permanentes.` },
+          { k: 'softBounces', label: `Soft Bounces (temporales)`, unit: `rebotes`, min: 0, max: 50000, step: 50, help: `Buzón lleno o fallo temporal de servidor.` },
+          { k: 'reportedOpens', label: `Aperturas únicas reportadas`, unit: `aperturas`, min: 100, max: 800000, step: 100, help: `Incluye descargas automáticas de píxeles Apple MPP.` },
+          { k: 'mppSharePct', label: `Inflación Apple MPP sobre aperturas`, unit: `%`, min: 0, max: 75, step: 1, help: `Proporción de aperturas pre-cargadas automáticamente.` },
+          { k: 'uniqueClicks', label: `Clics únicos en enlaces`, unit: `clics`, min: 10, max: 200000, step: 10, help: `Señal humana verificada de interés en el contenido.` },
+          { k: 'unsubscribes', label: `Bajas (Unsubscribes)`, unit: `bajas`, min: 0, max: 20000, step: 10, help: `Contactos que cancelan su suscripción.` },
+          { k: 'emailCost', label: `Costo total campaña Email`, unit: `USD`, min: 50, max: 50000, step: 50, help: `Plataforma + diseño + producción.` }
+        ]
+      }
+    };
+
+    let appState = {
+      activeModule: '11.1',
+      activePreset: 'ecommerce',
+      data: deepClone(PRESETS.ecommerce)
+    };
+
+    let activeChart = null;
+
+    /* =========================================================================
+       2. UTILITY & FORMATTING HELPERS
+       ========================================================================= */
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtNum(val, dec) {
+      if (!isFinite(val)) return `0`;
+      const d = typeof dec === 'number' ? dec : 0;
+      return Number(val).toLocaleString('es-BO', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+
+    function fmtCur(val, dec) {
+      const d = typeof dec === 'number' ? dec : 2;
+      return `$` + fmtNum(val, d);
+    }
+
+    function fmtPct(val, dec) {
+      const d = typeof dec === 'number' ? dec : 1;
+      return fmtNum(val, d) + `%`;
+    }
+
+    function showFeedback(message, type) {
+      const box = document.getElementById('io-feedback');
+      const txt = document.getElementById('io-feedback-text');
+      if (!box || !txt) return;
+      box.classList.remove('is-error', 'is-success');
+      if (type === 'error') box.classList.add('is-error');
+      if (type === 'success') box.classList.add('is-success');
+      txt.textContent = message;
+      box.classList.add('is-visible');
+    }
+
+    function hideFeedback() {
+      const box = document.getElementById('io-feedback');
+      if (box) box.classList.remove('is-visible');
+    }
+
+    /* =========================================================================
+       3. CORE CALCULATION & GOVERNANCE ENGINE (ALL 10 MODULES)
+       ========================================================================= */
+
+    function computeAllModules(d) {
+      const res = {};
+      const alerts = [];
+
+      // --- 11.1 ---
+      const s1 = d.m1;
+      const imp1 = s1.reach * s1.frequency;
+      const validImp1 = imp1 * (1 - s1.ivtRate / 100);
+      const viewImp1 = validImp1 * (s1.viewabilityRate / 100);
+      const hits1 = s1.pageviews * s1.filesPerPage;
+      const cpm1 = imp1 > 0 ? (s1.adSpend / imp1) * 1000 : 0;
+      const vcpm1 = viewImp1 > 0 ? (s1.adSpend / viewImp1) * 1000 : 0;
+      const wasted1 = s1.adSpend * (1 - (viewImp1 / (imp1 || 1)));
+      const a1 = [];
+      if (s1.viewabilityRate < 50) a1.push({ level: 'err', mod: '11.1', title: `Visibilidad MRC Crítica (<50%)`, msg: `Solo ${fmtPct(s1.viewabilityRate, 0)} cumple estándar MRC. Tu vCPM real (${fmtCur(vcpm1)}) infla el CPM nominal (${fmtCur(cpm1)}).` });
+      if (s1.ivtRate > 10) a1.push({ level: 'warn', mod: '11.1', title: `Tráfico Inválido / Bots Elevado`, msg: `IVT de ${fmtPct(s1.ivtRate, 1)} erosiona el alcance efectivo; activar filtros pre-bid.` });
+      if (s1.filesPerPage > 25) a1.push({ level: 'warn', mod: '11.1', title: `Trampa Técnica de Hits`, msg: `${s1.filesPerPage} objetos por página multiplican los Hits (${fmtNum(hits1)}) sin aportar más visitantes.` });
+      if (a1.length === 0) a1.push({ level: 'ok', mod: '11.1', title: `Gobernanza MRC Saludable`, msg: `Visibilidad MRC en ${fmtPct(s1.viewabilityRate, 0)} con tráfico inválido controlado (${fmtPct(s1.ivtRate, 1)}).` });
+      res['11.1'] = { imp1, validImp1, viewImp1, nonViewImp1: Math.max(0, imp1 - viewImp1), hits1, cpm1, vcpm1, wasted1, alerts: a1 };
+
+      // --- 11.2 ---
+      const s2 = d.m2;
+      const avgDisp2 = s2.richImpressions > 0 ? s2.totalDisplaySec / s2.richImpressions : 0;
+      const interRate2 = s2.richImpressions > 0 ? (s2.interactions / s2.richImpressions) * 100 : 0;
+      const avgInterTime2 = s2.interactions > 0 ? s2.totalInteractSec / s2.interactions : 0;
+      const completedViews2 = s2.videoStarts * (s2.q100 / 100);
+      const cpcv2 = completedViews2 > 0 ? s2.videoSpend / completedViews2 : 0;
+      const a2 = [];
+      if (s2.q25 < s2.q50 || s2.q50 < s2.q75 || s2.q75 < s2.q100) a2.push({ level: 'err', mod: '11.2', title: `Inconsistencia en Cuartiles`, msg: `Un cuartil posterior supera al anterior (Q1→Q4 debe ser monotónico decreciente).` });
+      if (avgDisp2 > 30 && interRate2 < 3) a2.push({ level: 'err', mod: '11.2', title: `Sesgo de Pestaña Inactiva`, msg: `Display Time alto (${fmtNum(avgDisp2, 1)}s) con Interaction Rate muy bajo (${fmtPct(interRate2, 1)}): exposición pasiva sin atención.` });
+      if (s2.q100 < 20) a2.push({ level: 'warn', mod: '11.2', title: `VTR Bajo (<20%)`, msg: `Solo ${fmtPct(s2.q100, 0)} completa el video; revisar gancho en los primeros 3 segundos.` });
+      if (a2.length === 0) a2.push({ level: 'ok', mod: '11.2', title: `Atención Rich Media & Video Óptima`, msg: `Interaction Rate de ${fmtPct(interRate2, 1)} y VTR de ${fmtPct(s2.q100, 0)} (CPCV ${fmtCur(cpcv2, 3)}).` });
+      res['11.2'] = { avgDisp2, interRate2, avgInterTime2, completedViews2, cpcv2, vtr2: s2.q100, alerts: a2 };
+
+      // --- 11.3 ---
+      const s3 = d.m3;
+      const ctrGross3 = s3.impressions > 0 ? (s3.adClicks / s3.impressions) * 100 : 0;
+      const uniqueClicks3 = s3.adClicks * (1 - s3.repeatClickPct / 100);
+      const ctrUnique3 = s3.impressions > 0 ? (uniqueClicks3 / s3.impressions) * 100 : 0;
+      const landed3 = Math.min(s3.landedSessions, s3.adClicks);
+      const breakage3 = s3.adClicks > 0 ? Math.max(0, ((s3.adClicks - landed3) / s3.adClicks) * 100) : 0;
+      const effCtr3 = s3.impressions > 0 ? (landed3 / s3.impressions) * 100 : 0;
+      const benchMap3 = { display: 0.5, social: 1.2, search: 2.5, internal_cta: 8.0 };
+      const bench3 = benchMap3[s3.adFormat] || 1.2;
+      const a3 = [];
+      if (s3.landedSessions > s3.adClicks) a3.push({ level: 'warn', mod: '11.3', title: `Sesiones Superan a Clics`, msg: `Analytics registra más sesiones que clics del Ad Server (revisar tráfico directo o ventanas de atribución).` });
+      if (breakage3 > 20) a3.push({ level: 'err', mod: '11.3', title: `Breakage Clic–Sesión Crítico (>20%)`, msg: `Se pierde ${fmtPct(breakage3, 1)} del tráfico pagado entre el clic y la carga efectiva de Analytics.` });
+      if (s3.loadTimeSec > 3.5) a3.push({ level: 'warn', mod: '11.3', title: `Latencia Elevada de Landing`, msg: `Carga de ${fmtNum(s3.loadTimeSec, 1)}s aumenta el abandono antes de disparar el píxel.` });
+      if (ctrGross3 < bench3 * 0.6) a3.push({ level: 'warn', mod: '11.3', title: `CTR Debajo de Baseline`, msg: `CTR bruto (${fmtPct(ctrGross3, 2)}) inferior al referente de formato (${fmtPct(bench3, 1)}).` });
+      if (a3.length === 0) a3.push({ level: 'ok', mod: '11.3', title: `Integridad Técnica Clic–Sesión`, msg: `CTR efectivo ${fmtPct(effCtr3, 2)} con Breakage controlado (${fmtPct(breakage3, 1)}).` });
+      res['11.3'] = { ctrGross3, uniqueClicks3, ctrUnique3, landed3, breakage3, effCtr3, bench3, alerts: a3 };
+
+      // --- 11.4 ---
+      const s4 = d.m4;
+      const totalCost4 = s4.mediaSpend + s4.creativeCost;
+      const clicks4 = s4.impressions * (s4.ctr / 100);
+      const sessions4 = clicks4 * (1 - s4.breakage / 100);
+      const orders4 = sessions4 * (s4.cvr / 100);
+      const cpm4 = s4.impressions > 0 ? (s4.mediaSpend / s4.impressions) * 1000 : 0;
+      const cpc4 = clicks4 > 0 ? s4.mediaSpend / clicks4 : 0;
+      const cpo4 = orders4 > 0 ? totalCost4 / orders4 : 0;
+      const rev4 = orders4 * s4.aov;
+      const grossProfit4 = rev4 * (s4.marginPct / 100);
+      const netProfit4 = grossProfit4 - totalCost4;
+      const roas4 = s4.mediaSpend > 0 ? (rev4 / s4.mediaSpend) * 100 : 0;
+      const beRoas4 = s4.marginPct > 0 ? 100 / (s4.marginPct / 100) : 0;
+      const mroi4 = totalCost4 > 0 ? (netProfit4 / totalCost4) * 100 : 0;
+      const a4 = [];
+      if (roas4 >= 100 && mroi4 < 0) {
+        a4.push({ level: 'err', mod: '11.4', title: `Trampa ROAS vs. MROI Financiero`, msg: `ROAS positivo (${fmtPct(roas4, 0)}) pero MROI negativo (${fmtPct(mroi4, 1)}): debajo del Break-Even ROAS (${fmtPct(beRoas4, 0)}).` });
+      } else if (mroi4 < 0) {
+        a4.push({ level: 'err', mod: '11.4', title: `MROI Negativo — Destrucción de Margen`, msg: `Pérdida neta de ${fmtCur(Math.abs(netProfit4), 0)}. Elevar CVR o reducir CPC.` });
+      }
+      if (a4.length === 0) a4.push({ level: 'ok', mod: '11.4', title: `Rentabilidad Financiera Positiva`, msg: `MROI de ${fmtPct(mroi4, 1)} superando el Break-Even ROAS de ${fmtPct(beRoas4, 0)}.` });
+      res['11.4'] = { totalCost4, clicks4, sessions4, orders4, cpm4, cpc4, cpo4, rev4, grossProfit4, netProfit4, roas4, beRoas4, mroi4, alerts: a4 };
+
+      // --- 11.5 ---
+      const s5 = d.m5;
+      const visitsPerVisitor5 = s5.cookieVisitors > 0 ? s5.visits / s5.cookieVisitors : 0;
+      const pagesPerVisit5 = s5.visits > 0 ? s5.pageviews / s5.visits : 0;
+      const adjUsers5 = s5.cookieVisitors * (1 - s5.multiDeviceInflation / 100);
+      const abandoned5 = Math.max(0, s5.cartsInitiated - s5.ordersCompleted);
+      const abandonRate5 = s5.cartsInitiated > 0 ? (abandoned5 / s5.cartsInitiated) * 100 : 0;
+      const convVisitor5 = s5.cookieVisitors > 0 ? (s5.ordersCompleted / s5.cookieVisitors) * 100 : 0;
+      const lostRev5 = abandoned5 * s5.aov;
+      const rescuedCarts5 = abandoned5 * (s5.recoveryRate / 100);
+      const rescuedNetRev5 = rescuedCarts5 * s5.aov * (1 - s5.recoveryIncentivePct / 100);
+      const a5 = [];
+      if (s5.visits < s5.cookieVisitors) a5.push({ level: 'err', mod: '11.5', title: `Violación de Jerarquía Concéntrica`, msg: `Las Visitas (${fmtNum(s5.visits)}) deben ser mayores o iguales que los Visitantes Únicos.` });
+      if (abandonRate5 > 70) a5.push({ level: 'err', mod: '11.5', title: `Abandono de Carrito Crítico (>70%)`, msg: `${fmtPct(abandonRate5, 1)} de abandono (${fmtCur(lostRev5, 0)} en riesgo). Revisar costos ocultos de envío en checkout.` });
+      if (s5.multiDeviceInflation > 20) a5.push({ level: 'warn', mod: '11.5', title: `Sesgo de Cookies Multi-Dispositivo`, msg: `Inflación de ${fmtPct(s5.multiDeviceInflation, 0)} distorsiona la base de visitantes únicos.` });
+      if (a5.length === 0) a5.push({ level: 'ok', mod: '11.5', title: `Embudo de Carrito y Rescate Saludable`, msg: `Abandono ${fmtPct(abandonRate5, 1)} con rescate neto de ${fmtCur(rescuedNetRev5, 0)}.` });
+      res['11.5'] = { visitsPerVisitor5, pagesPerVisit5, adjUsers5, abandoned5, abandonRate5, convVisitor5, lostRev5, rescuedCarts5, rescuedNetRev5, alerts: a5 };
+
+      // --- 11.6 ---
+      const s6 = d.m6;
+      const singlePageClamped = Math.min(s6.singlePageVisits, s6.totalVisits);
+      const bounce6 = s6.totalVisits > 0 ? (singlePageClamped / s6.totalVisits) * 100 : 0;
+      const freq6 = s6.uniqueUsersPeriod > 0 ? s6.totalVisits / s6.uniqueUsersPeriod : 0;
+      const dur6 = s6.totalVisits > 0 ? s6.totalMinutes / s6.totalVisits : 0;
+      const reach6 = s6.totalTargetUniverse > 0 ? s6.uniqueUsersPeriod / s6.totalTargetUniverse : 0;
+      const stickiness6 = freq6 * dur6 * reach6;
+      const avgTimeUU6 = s6.uniqueUsersPeriod > 0 ? s6.totalMinutes / s6.uniqueUsersPeriod : 0;
+      const benchRanges6 = {
+        ecommerce: { min: 25, max: 45, label: `E-Commerce (25%–45%)`, mode: `Híbrido: Sticky en catálogo, Slippery en checkout` },
+        content_portal: { min: 35, max: 60, label: `Portal Editorial (35%–60%)`, mode: `Máximo Sticky: retención de lectura profunda` },
+        b2b_catalog: { min: 30, max: 50, label: `Catálogo B2B (30%–50%)`, mode: `Sticky técnico: fichas, especificaciones y cotización` },
+        support_landing: { min: 60, max: 85, label: `Soporte / Landing (60%–85%)`, mode: `Slippery eficiente: respuesta rápida en 1 página` }
+      };
+      const b6 = benchRanges6[s6.siteType] || benchRanges6.ecommerce;
+      const a6 = [];
+      if (s6.siteType === 'support_landing' && bounce6 >= 55 && bounce6 <= 88) {
+        a6.push({ level: 'ok', mod: '11.6', title: `Dualidad Interpretativa (Slippery Positivo)`, msg: `Bounce Rate de ${fmtPct(bounce6, 1)} es saludable para soporte/landing: el usuario halla la solución en la primera página.` });
+      } else if (bounce6 > b6.max) {
+        a6.push({ level: 'err', mod: '11.6', title: `Bounce Rate Sobre Benchmark`, msg: `${fmtPct(bounce6, 1)} supera el techo recomendado (${b6.label}). Evaluar relevancia de entrada y foco.` });
+      } else if (bounce6 < b6.min && s6.siteType === 'support_landing') {
+        a6.push({ level: 'warn', mod: '11.6', title: `Posible Fricción de Búsqueda`, msg: `Bounce inusualmente bajo en sitio de respuesta rápida: el usuario requiere múltiples clics para hallar un dato simple.` });
+      } else {
+        a6.push({ level: 'ok', mod: '11.6', title: `Balance Bounce / Stickiness Adecuado`, msg: `Bounce ${fmtPct(bounce6, 1)} dentro de rango ${b6.label}; Stickiness ${fmtNum(stickiness6, 2)} min/UU.` });
+      }
+      res['11.6'] = { bounce6, freq6, dur6, reach6, stickiness6, avgTimeUU6, bench: b6, alerts: a6 };
+
+      // --- 11.7 ---
+      const s7 = d.m7;
+      const totalInter7 = s7.likes + s7.comments + s7.shares;
+      const erReach7 = s7.reach > 0 ? (totalInter7 / s7.reach) * 100 : 0;
+      const erFol7 = s7.followers > 0 ? (totalInter7 / s7.followers) * 100 : 0;
+      const outcomesPer1k7 = s7.followers > 0 ? (s7.outcomes / s7.followers) * 1000 : 0;
+      const advocacy7 = s7.reach > 0 ? (s7.shares / s7.reach) * 100 : 0;
+      const naiveLike7 = s7.fanAvgSpend - s7.nonFanAvgSpend;
+      const causalLike7 = naiveLike7 * (1 - s7.selectionBiasPct / 100);
+      const a7 = [];
+      if (s7.selectionBiasPct >= 60) {
+        a7.push({ level: 'err', mod: '11.7', title: `Trampa Causal "Value of a Like"`, msg: `Sesgo de autoselección de ${fmtPct(s7.selectionBiasPct, 0)}: el valor real incremental (${fmtCur(causalLike7, 1)}) es muy inferior al ingenuo (${fmtCur(naiveLike7, 1)}).` });
+      }
+      if (erReach7 < 1.5) a7.push({ level: 'warn', mod: '11.7', title: `Engagement Rate Bajo (<1.5%)`, msg: `Engagement sobre alcance en ${fmtPct(erReach7, 2)}; revisar creatividad y frecuencia.` });
+      if (a7.length === 0) a7.push({ level: 'ok', mod: '11.7', title: `Comunidad Social Saludable`, msg: `Engagement ${fmtPct(erReach7, 2)}, Advocacy ${fmtPct(advocacy7, 2)} y ${fmtNum(outcomesPer1k7, 2)} outcomes por cada 1.000 seguidores.` });
+      res['11.7'] = { totalInter7, erReach7, erFol7, outcomesPer1k7, advocacy7, naiveLike7, causalLike7, alerts: a7 };
+
+      // --- 11.8 ---
+      const s8 = d.m8;
+      const storeCvr8 = s8.storeClicks > 0 ? (s8.downloadsInitiated / s8.storeClicks) * 100 : 0;
+      const compRate8 = s8.downloadsInitiated > 0 ? (Math.min(s8.downloadsCompleted, s8.downloadsInitiated) / s8.downloadsInitiated) * 100 : 0;
+      const actRate8 = s8.downloadsCompleted > 0 ? (Math.min(s8.firstOpens, s8.downloadsCompleted) / s8.downloadsCompleted) * 100 : 0;
+      const cpi8 = s8.downloadsCompleted > 0 ? s8.appAdSpend / s8.downloadsCompleted : 0;
+      const cpaAct8 = s8.firstOpens > 0 ? s8.appAdSpend / s8.firstOpens : 0;
+      const a8 = [];
+      if (compRate8 < 85) a8.push({ level: 'err', mod: '11.8', title: `Abandono Técnico en Descarga (<85%)`, msg: `Completion Rate de ${fmtPct(compRate8, 1)} con paquete de ${s8.packageSizeMb} MB; optimizar tamaño del binario.` });
+      if (actRate8 < 65) a8.push({ level: 'warn', mod: '11.8', title: `Instalaciones sin Activación (<65%)`, msg: `CPA por usuario activado (${fmtCur(cpaAct8)}) supera ampliamente al CPI nominal (${fmtCur(cpi8)}).` });
+      if (a8.length === 0) a8.push({ level: 'ok', mod: '11.8', title: `Adquisición Móvil Eficiente`, msg: `Completion Rate ${fmtPct(compRate8, 1)}, Activación ${fmtPct(actRate8, 1)}, CPI ${fmtCur(cpi8)}.` });
+      res['11.8'] = { storeCvr8, compRate8, actRate8, cpi8, cpaAct8, alerts: a8 };
+
+      // --- 11.9 ---
+      const s9 = d.m9;
+      const stick9 = s9.mau > 0 ? (s9.dau / s9.mau) * 100 : 0;
+      const activeDays9 = 30 * (stick9 / 100);
+      const arpu9 = s9.mau > 0 ? s9.mobileRevenue / s9.mau : 0;
+      const payingUsers9 = s9.mau * (s9.payingSharePct / 100);
+      const arppu9 = payingUsers9 > 0 ? s9.mobileRevenue / payingUsers9 : 0;
+      const o2oRate9 = s9.o2oExposed > 0 ? (s9.o2oStoreVisits / s9.o2oExposed) * 100 : 0;
+      const d3Interp = Math.round((s9.d1Retention * 0.65 + s9.d7Retention * 0.35) * 10) / 10;
+      const d14Interp = Math.round((s9.d7Retention * 0.55 + s9.d30Retention * 0.45) * 10) / 10;
+      const a9 = [];
+      if (s9.dau > s9.mau) a9.push({ level: 'err', mod: '11.9', title: `Inconsistencia DAU > MAU`, msg: `Los usuarios diarios no pueden superar la base mensual.` });
+      if (s9.d1Retention < 25) a9.push({ level: 'err', mod: '11.9', title: `Caída Crítica de Cohorte D1 (<25%)`, msg: `Retención Día 1 en ${fmtPct(s9.d1Retention, 0)}: fricción severa en el onboarding inicial.` });
+      if (stick9 < 15) a9.push({ level: 'warn', mod: '11.9', title: `Stickiness Móvil Baja (<15%)`, msg: `Solo ${fmtNum(activeDays9, 1)} días activos/mes por usuario; activar dinámicas de hábito.` });
+      if (a9.length === 0) a9.push({ level: 'ok', mod: '11.9', title: `Retención y Monetización Sólidas`, msg: `Stickiness ${fmtPct(stick9, 1)} (${fmtNum(activeDays9, 1)} d/mes), ARPPU ${fmtCur(arppu9)} y O2O ${fmtPct(o2oRate9, 1)}.` });
+      res['11.9'] = { stick9, activeDays9, arpu9, arppu9, payingUsers9, o2oRate9, d3Interp, d14Interp, alerts: a9 };
+
+      // --- 11.10 ---
+      const s10 = d.m10;
+      const delivered10 = Math.max(0, s10.emailsSent - s10.hardBounces - s10.softBounces);
+      const delivRate10 = s10.emailsSent > 0 ? (delivered10 / s10.emailsSent) * 100 : 0;
+      const hardRate10 = s10.emailsSent > 0 ? (s10.hardBounces / s10.emailsSent) * 100 : 0;
+      const softRate10 = s10.emailsSent > 0 ? (s10.softBounces / s10.emailsSent) * 100 : 0;
+      const repOpenRate10 = delivered10 > 0 ? (s10.reportedOpens / delivered10) * 100 : 0;
+      const humanOpens10 = s10.reportedOpens * (1 - s10.mppSharePct / 100);
+      const adjOpenRate10 = delivered10 > 0 ? (humanOpens10 / delivered10) * 100 : 0;
+      const mppGap10 = repOpenRate10 - adjOpenRate10;
+      const ctr10 = delivered10 > 0 ? (s10.uniqueClicks / delivered10) * 100 : 0;
+      const ctorRep10 = s10.reportedOpens > 0 ? (s10.uniqueClicks / s10.reportedOpens) * 100 : 0;
+      const ctorAdj10 = humanOpens10 > 0 ? (s10.uniqueClicks / humanOpens10) * 100 : 0;
+      const unsubRate10 = delivered10 > 0 ? (s10.unsubscribes / delivered10) * 100 : 0;
+      const cpe10 = (humanOpens10 + s10.uniqueClicks) > 0 ? s10.emailCost / (humanOpens10 + s10.uniqueClicks) : 0;
+      const cpmEmail10 = delivered10 > 0 ? (s10.emailCost / delivered10) * 1000 : 0;
+
+      // Quadrant (Adjusted Open >= 20%, Adjusted CTOR >= 12%)
+      let quadId = 'q4';
+      if (adjOpenRate10 >= 20 && ctorAdj10 >= 12) quadId = 'q1';
+      else if (adjOpenRate10 >= 20 && ctorAdj10 < 12) quadId = 'q2';
+      else if (adjOpenRate10 < 20 && ctorAdj10 >= 12) quadId = 'q3';
+
+      const a10 = [];
+      if (hardRate10 > 2) a10.push({ level: 'err', mod: '11.10', title: `Hard Bounce Crítico (>2%)`, msg: `${fmtPct(hardRate10, 2)} daña la reputación de dominio; depurar base de contactos.` });
+      if (unsubRate10 > 0.5) a10.push({ level: 'warn', mod: '11.10', title: `Tasa de Bajas Alta (>0.5%)`, msg: `Unsubscribe en ${fmtPct(unsubRate10, 2)}; reducir frecuencia o re-segmentar.` });
+      if (mppGap10 > 10) a10.push({ level: 'warn', mod: '11.10', title: `Sesgo Apple MPP Severo (+${fmtNum(mppGap10, 1)} pp)`, msg: `Open Rate reportado (${fmtPct(repOpenRate10)}) sobreestima al humano (${fmtPct(adjOpenRate10)}). Priorizar CTOR y Email CTR.` });
+      if (a10.length === 0) a10.push({ level: 'ok', mod: '11.10', title: `Entregabilidad y CTOR Óptimos`, msg: `Delivery ${fmtPct(delivRate10, 1)}, CTOR ajustado ${fmtPct(ctorAdj10, 1)} y bajas en ${fmtPct(unsubRate10, 2)}.` });
+      res['11.10'] = { delivered10, delivRate10, hardRate10, softRate10, repOpenRate10, adjOpenRate10, mppGap10, ctr10, ctorRep10, ctorAdj10, unsubRate10, cpe10, cpmEmail10, quadId, alerts: a10 };
+
+      // Collect all non-ok alerts for global governance bar
+      Object.keys(res).forEach(function (modId) {
+        res[modId].alerts.forEach(function (al) {
+          if (al.level !== 'ok') alerts.push(al);
+        });
+      });
+
+      return { modules: res, globalAlerts: alerts };
+    }
+
+    function getModuleWorstLevel(alerts) {
+      if (alerts.some(function (a) { return a.level === 'err'; })) return 'err';
+      if (alerts.some(function (a) { return a.level === 'warn'; })) return 'warn';
+      return 'ok';
+    }
+
+    /* =========================================================================
+       4. PERSISTENT SHELL UPDATES (KPI STRIP, GOVERNANCE BAR, SIDE NAV)
+       ========================================================================= */
+
+    function updateShellReadouts(computed) {
+      const m = computed.modules;
+
+      // 1. Executive KPI Strip
+      const strip = document.getElementById('exec-kpi-strip');
+      if (strip) {
+        const kpis = [
+          {
+            label: `11.1 vCPM Real (MRC)`,
+            value: fmtCur(m['11.1'].vcpm1, 2),
+            meta: `Visibilidad ${fmtPct(appState.data.m1.viewabilityRate, 0)} · Nominal ${fmtCur(m['11.1'].cpm1, 2)}`,
+            key: true
+          },
+          {
+            label: `11.4 MROI Financiero`,
+            value: fmtPct(m['11.4'].mroi4, 1),
+            meta: `ROAS ${fmtPct(m['11.4'].roas4, 0)} vs BE-ROAS ${fmtPct(m['11.4'].beRoas4, 0)}`,
+            key: false
+          },
+          {
+            label: `11.5 Abandono Carrito`,
+            value: fmtPct(m['11.5'].abandonRate5, 1),
+            meta: `Rescate neto +${fmtCur(m['11.5'].rescuedNetRev5, 0)}`,
+            key: false
+          },
+          {
+            label: `11.9 Stickiness Móvil`,
+            value: fmtPct(m['11.9'].stick9, 1),
+            meta: `${fmtNum(m['11.9'].activeDays9, 1)} días/mes · ARPPU ${fmtCur(m['11.9'].arppu9, 0)}`,
+            key: false
+          },
+          {
+            label: `11.10 Email CTOR (Ajust.)`,
+            value: fmtPct(m['11.10'].ctorAdj10, 1),
+            meta: `Sesgo MPP +${fmtNum(m['11.10'].mppGap10, 1)} pp · CTR ${fmtPct(m['11.10'].ctr10, 2)}`,
+            key: false
+          }
+        ];
+        strip.innerHTML = kpis.map(function (k) {
+          return `<div class="kpi-tile ${k.key ? 'key-tile' : ''}">
+            <span class="kpi-label">${k.label}</span>
+            <span class="kpi-value">${k.value}</span>
+            <span class="kpi-meta">${k.meta}</span>
+          </div>`;
+        }).join('');
+      }
+
+      // 2. Governance Summary Strip
+      const govBar = document.getElementById('governance-summary-bar');
+      const govBadge = document.getElementById('gov-summary-badge');
+      const govList = document.getElementById('gov-summary-list');
+      if (govBar && govBadge && govList) {
+        const ga = computed.globalAlerts;
+        const hasErr = ga.some(function (a) { return a.level === 'err'; });
+        const hasWarn = ga.some(function (a) { return a.level === 'warn'; });
+        govBar.classList.remove('has-err', 'has-warn');
+        if (hasErr) govBar.classList.add('has-err');
+        else if (hasWarn) govBar.classList.add('has-warn');
+
+        govBadge.className = 'tag ' + (hasErr ? 'tag-err' : hasWarn ? 'tag-warn' : 'tag-ok');
+        govBadge.textContent = ga.length === 0 ? `0 alertas críticas — Gobernanza óptima` : `${ga.length} alerta(s) activa(s)`;
+
+        if (ga.length === 0) {
+          govList.innerHTML = `<span class="field-help">Todos los módulos 11.1–11.10 operan dentro de los umbrales de gobernanza digital de Farris et al.</span>`;
+        } else {
+          govList.innerHTML = ga.map(function (a) {
+            return `<button type="button" class="gov-chip" onclick="selectModule('${a.mod}')">
+              <span class="status-dot ${a.level}"></span>
+              <strong>${a.mod}</strong>
+              <span>${a.title}</span>
+            </button>`;
+          }).join('');
+        }
+      }
+
+      // 3. Side Nav (with live status dot & primary metric)
+      const sideNav = document.getElementById('side-nav');
+      if (sideNav) {
+        const navMetrics = {
+          '00': `${computed.globalAlerts.length} alertas`,
+          '11.1': fmtCur(m['11.1'].vcpm1, 2),
+          '11.2': fmtPct(m['11.2'].vtr2, 0) + ` VTR`,
+          '11.3': fmtPct(m['11.3'].breakage3, 1) + ` Brk`,
+          '11.4': fmtPct(m['11.4'].mroi4, 0) + ` MROI`,
+          '11.5': fmtPct(m['11.5'].abandonRate5, 0) + ` Ab.`,
+          '11.6': fmtPct(m['11.6'].bounce6, 0) + ` Bnc`,
+          '11.7': fmtCur(m['11.7'].causalLike7, 1) + `/Like`,
+          '11.8': fmtCur(m['11.8'].cpi8, 2) + ` CPI`,
+          '11.9': fmtPct(m['11.9'].stick9, 0) + ` Stk`,
+          '11.10': fmtPct(m['11.10'].ctorAdj10, 1) + ` CTOR`
+        };
+        sideNav.innerHTML = `<div class="side-nav-header">Módulos Tema 11</div>` + MODULE_META.map(function (mod) {
+          const activeClass = appState.activeModule === mod.id ? 'is-active' : '';
+          let dotHtml = `<span class="status-dot"></span>`;
+          if (mod.id === '00') {
+            const worstGlobal = computed.globalAlerts.some(function (a) { return a.level === 'err'; }) ? 'err' : (computed.globalAlerts.length > 0 ? 'warn' : 'ok');
+            dotHtml = `<span class="status-dot ${worstGlobal}"></span>`;
+          } else {
+            const lvl = getModuleWorstLevel(m[mod.id].alerts);
+            dotHtml = `<span class="status-dot ${lvl}"></span>`;
+          }
+          return `<button type="button" class="nav-item ${activeClass}" onclick="selectModule('${mod.id}')">
+            <span class="nav-code">${mod.code}</span>
+            <span class="nav-title">${mod.short}</span>
+            <span class="nav-metric" style="display:inline-flex;align-items:center;gap:6px;">${navMetrics[mod.id] || ''} ${dotHtml}</span>
+          </button>`;
+        }).join('');
+      }
+
+      const presetInd = document.getElementById('active-preset-indicator');
+      if (presetInd) {
+        const pObj = PRESETS[appState.activePreset];
+        presetInd.textContent = `Escenario activo: ` + (pObj ? pObj.label : `Personalizado`);
+      }
+    }
+
+    /* =========================================================================
+       5. MODULE CANVAS RENDERING (STATIC FORM SHELL + LIVE OUTPUT PATCHING)
+       ========================================================================= */
+
+    function buildModuleInputsHtml(modId) {
+      const schema = MODULE_SCHEMAS[modId];
+      if (!schema) return '';
+      const modData = appState.data[schema.key];
+      return schema.fields.map(function (f) {
+        const val = modData[f.k];
+        if (f.type === 'select') {
+          const opts = f.options.map(function (o) {
+            return `<option value="${o.value}" ${val === o.value ? 'selected' : ''}>${o.text}</option>`;
+          }).join('');
+          return `<div class="field-block">
+            <div class="field-header">
+              <label class="field-label" for="sel-${modId}-${f.k}">${f.label}</label>
+            </div>
+            <select id="sel-${modId}-${f.k}" class="select-input" onchange="onSelectChange('${modId}','${schema.key}','${f.k}',this.value)">${opts}</select>
+            <span class="field-help">${f.help}</span>
+          </div>`;
+        }
+        return `<div class="field-block">
+          <div class="field-header">
+            <label class="field-label" for="num-${modId}-${f.k}">${f.label}</label>
+            <span class="field-unit">${f.unit}</span>
+          </div>
+          <div class="dual-input-row">
+            <input type="range" id="rng-${modId}-${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}"
+              aria-label="${f.label} deslizador"
+              oninput="onSliderInput('${modId}','${schema.key}','${f.k}',this.value)">
+            <input type="number" id="num-${modId}-${f.k}" class="num-input" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}"
+              oninput="onNumberInput('${modId}','${schema.key}','${f.k}',this.value)">
+          </div>
+          <span class="field-help">${f.help}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderActiveModuleShell() {
+      const modId = appState.activeModule;
+      const meta = MODULE_META.find(function (m) { return m.id === modId; }) || MODULE_META[0];
+      const computed = computeAllModules(appState.data);
+      updateShellReadouts(computed);
+
+      if (activeChart) {
+        activeChart.destroy();
+        activeChart = null;
+      }
+
+      const eyebrowEl = document.getElementById('mod-eyebrow');
+      const titleEl = document.getElementById('mod-title');
+      const descEl = document.getElementById('mod-desc');
+      const presetTagEl = document.getElementById('mod-preset-tag');
+      const ovChartCard = document.getElementById('overview-chart-card');
+      const ovTableWrap = document.getElementById('overview-table-wrap');
+      const modSplit = document.getElementById('mod-split');
+      const inputsStack = document.getElementById('mod-inputs-stack');
+      const inputsCount = document.getElementById('mod-inputs-count');
+      const formulaCode = document.getElementById('mod-formula-code');
+
+      const presetLabel = PRESETS[appState.activePreset] ? PRESETS[appState.activePreset].label : `Personalizado`;
+      if (presetTagEl) presetTagEl.textContent = presetLabel;
+
+      if (modId === '00') {
+        if (eyebrowEl) eyebrowEl.textContent = `Vista Ejecutiva Integrada`;
+        if (titleEl) titleEl.innerHTML = `<strong>Tablero Consolidado Tema 11 (11.1–11.10)</strong>`;
+        if (descEl) descEl.textContent = `Auditoría simultánea de los 10 bloques de métricas digitales, estado de gobernanza y síntesis de eficiencia económica.`;
+        if (ovChartCard) ovChartCard.style.display = 'grid';
+        if (ovTableWrap) ovTableWrap.style.display = 'block';
+        if (modSplit) modSplit.style.display = 'none';
+        updateOverviewTable(computed);
+        initChartForModule('00', computed);
+        return;
+      }
+
+      const schema = MODULE_SCHEMAS[modId];
+      if (!schema) return;
+      if (eyebrowEl) eyebrowEl.textContent = `Subtítulo Ampliado ${meta.code} · Farris et al.`;
+      if (titleEl) titleEl.innerHTML = `<strong>${meta.title}</strong>`;
+      if (descEl) descEl.textContent = PRESETS[appState.activePreset] ? PRESETS[appState.activePreset].description : `Simulación personalizada.`;
+      if (ovChartCard) ovChartCard.style.display = 'none';
+      if (ovTableWrap) ovTableWrap.style.display = 'none';
+      if (modSplit) modSplit.style.display = 'grid';
+      if (inputsCount) inputsCount.textContent = `${schema.fields.length} variables`;
+      if (inputsStack) inputsStack.innerHTML = buildModuleInputsHtml(modId);
+      if (formulaCode) formulaCode.textContent = schema.formula;
+
+      updateModuleOutputsOnly(modId, computed, true);
+    }
+
+    function updateOverviewTable(computed) {
+      const tbody = document.getElementById('overview-tbody');
+      if (!tbody) return;
+      const m = computed.modules;
+      const rows = [
+        { id: '11.1', name: `Impresiones, Hits y vCPM`, kpi1: `vCPM: ${fmtCur(m['11.1'].vcpm1)}`, kpi2: `Visibilidad MRC: ${fmtPct(appState.data.m1.viewabilityRate, 0)}`, kpi3: `Hits: ${fmtNum(m['11.1'].hits1)}`, lvl: getModuleWorstLevel(m['11.1'].alerts) },
+        { id: '11.2', name: `Display Time, Interacción y VTR`, kpi1: `VTR: ${fmtPct(m['11.2'].vtr2, 0)}`, kpi2: `Interaction Rate: ${fmtPct(m['11.2'].interRate2, 1)}`, kpi3: `Display Prom.: ${fmtNum(m['11.2'].avgDisp2, 1)}s`, lvl: getModuleWorstLevel(m['11.2'].alerts) },
+        { id: '11.3', name: `CTR y Breakage Clic–Sesión`, kpi1: `CTR Efectivo: ${fmtPct(m['11.3'].effCtr3, 2)}`, kpi2: `Breakage: ${fmtPct(m['11.3'].breakage3, 1)}`, kpi3: `Sesiones: ${fmtNum(m['11.3'].landed3)}`, lvl: getModuleWorstLevel(m['11.3'].alerts) },
+        { id: '11.4', name: `Embudo Costes, ROAS y MROI`, kpi1: `MROI: ${fmtPct(m['11.4'].mroi4, 1)}`, kpi2: `ROAS / BE: ${fmtPct(m['11.4'].roas4, 0)} / ${fmtPct(m['11.4'].beRoas4, 0)}`, kpi3: `CPA: ${fmtCur(m['11.4'].cpo4, 2)}`, lvl: getModuleWorstLevel(m['11.4'].alerts) },
+        { id: '11.5', name: `Visits, Clickstream y Carrito`, kpi1: `Abandono: ${fmtPct(m['11.5'].abandonRate5, 1)}`, kpi2: `Rescate Neto: ${fmtCur(m['11.5'].rescuedNetRev5, 0)}`, kpi3: `Vis/Vis.: ${fmtNum(m['11.5'].visitsPerVisitor5, 2)}`, lvl: getModuleWorstLevel(m['11.5'].alerts) },
+        { id: '11.6', name: `Bounce Rate y Stickiness`, kpi1: `Bounce: ${fmtPct(m['11.6'].bounce6, 1)}`, kpi2: `Stickiness: ${fmtNum(m['11.6'].stickiness6, 2)} m/UU`, kpi3: `Duración: ${fmtNum(m['11.6'].dur6, 2)} min`, lvl: getModuleWorstLevel(m['11.6'].alerts) },
+        { id: '11.7', name: `Social Media y Trampa Like`, kpi1: `ER Alcance: ${fmtPct(m['11.7'].erReach7, 2)}`, kpi2: `Like Causal: ${fmtCur(m['11.7'].causalLike7, 1)}`, kpi3: `Advocacy: ${fmtPct(m['11.7'].advocacy7, 2)}`, lvl: getModuleWorstLevel(m['11.7'].alerts) },
+        { id: '11.8', name: `Downloads, Completion y CPI`, kpi1: `Completion: ${fmtPct(m['11.8'].compRate8, 1)}`, kpi2: `CPI: ${fmtCur(m['11.8'].cpi8, 2)}`, kpi3: `CPA Activ.: ${fmtCur(m['11.8'].cpaAct8, 2)}`, lvl: getModuleWorstLevel(m['11.8'].alerts) },
+        { id: '11.9', name: `Mobile DAU/MAU, O2O y Cohortes`, kpi1: `DAU/MAU: ${fmtPct(m['11.9'].stick9, 1)}`, kpi2: `ARPPU: ${fmtCur(m['11.9'].arppu9, 0)}`, kpi3: `Ret. D30: ${fmtPct(appState.data.m9.d30Retention, 0)}`, lvl: getModuleWorstLevel(m['11.9'].alerts) },
+        { id: '11.10', name: `Email, Apple MPP y CTOR`, kpi1: `Open Ajust.: ${fmtPct(m['11.10'].adjOpenRate10, 1)}`, kpi2: `CTOR Ajust.: ${fmtPct(m['11.10'].ctorAdj10, 1)}`, kpi3: `Delivery: ${fmtPct(m['11.10'].delivRate10, 1)}`, lvl: getModuleWorstLevel(m['11.10'].alerts) }
+      ];
+
+      tbody.innerHTML = rows.map(function (r) {
+        const badgeClass = r.lvl === 'err' ? 'tag-err' : r.lvl === 'warn' ? 'tag-warn' : 'tag-ok';
+        const badgeText = r.lvl === 'err' ? 'Crítico' : r.lvl === 'warn' ? 'Atención' : 'Saludable';
+        return `<tr>
+          <td><strong>${r.id}</strong></td>
+          <td>${r.name}</td>
+          <td class="num">${r.kpi1}</td>
+          <td class="num">${r.kpi2}</td>
+          <td class="num">${r.kpi3}</td>
+          <td><span class="tag ${badgeClass}">${badgeText}</span></td>
+          <td><button type="button" class="btn btn-ghost" style="min-height:32px;padding:2px 10px;" onclick="selectModule('${r.id}')">Simular</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateModuleOutputsOnly(modId, computed, createNewChart) {
+      if (modId === '00') {
+        updateOverviewTable(computed);
+        if (createNewChart || !activeChart) initChartForModule('00', computed);
+        else updateExistingChartData('00', computed);
+        return;
+      }
+      const m = computed.modules[modId];
+      const outGrid = document.getElementById('mod-output-grid');
+      const alertsBox = document.getElementById('mod-alerts-box');
+      const extraBox = document.getElementById('mod-extra-panel');
+      const chartTitle = document.getElementById('mod-chart-title');
+      const chartUnits = document.getElementById('mod-chart-units');
+      if (!outGrid || !alertsBox || !extraBox) return;
+
+      const cards = getCardsForModule(modId, m);
+      outGrid.innerHTML = cards.map(function (c) {
+        const cls = c.tone === 'primary' ? 'is-primary' : c.tone === 'warn' ? 'is-warn' : c.tone === 'err' ? 'is-err' : '';
+        return `<div class="metric-card ${cls}">
+          <span class="kpi-label">${c.label}</span>
+          <span class="metric-card-val">${c.value}</span>
+          <span class="metric-card-sub">${c.sub}</span>
+        </div>`;
+      }).join('');
+
+      alertsBox.innerHTML = m.alerts.map(function (a) {
+        return `<div class="alert-banner ${a.level}">
+          <span class="alert-title">${a.title}</span>
+          <span>${a.msg}</span>
+        </div>`;
+      }).join('');
+
+      // Extra module-specific diagnostic panels (e.g. 11.4 5x5 Sensitivity Matrix, 11.10 2x2 Quadrant, 11.6 Matrix)
+      extraBox.innerHTML = buildExtraPanelHtml(modId, m);
+
+      const chartMeta = getChartMetaForModule(modId);
+      if (chartTitle) chartTitle.textContent = chartMeta.title;
+      if (chartUnits) chartUnits.textContent = chartMeta.units;
+
+      if (createNewChart || !activeChart) {
+        initChartForModule(modId, computed);
+      } else {
+        updateExistingChartData(modId, computed);
+      }
+    }
+
+    function getCardsForModule(modId, m) {
+      const d = appState.data;
+      if (modId === '11.1') {
+        return [
+          { label: `vCPM Real (MRC)`, value: fmtCur(m.vcpm1, 2), sub: `vs. CPM Nominal ${fmtCur(m.cpm1, 2)}`, tone: 'primary' },
+          { label: `Impresiones Visibles`, value: fmtNum(m.viewImp1), sub: `de ${fmtNum(m.imp1)} servidas`, tone: '' },
+          { label: `Desperdicio No Visible`, value: fmtCur(m.wasted1, 0), sub: `IVT + No visibles MRC`, tone: m.wasted1 > d.m1.adSpend * 0.45 ? 'err' : 'warn' },
+          { label: `Hits del Servidor`, value: fmtNum(m.hits1), sub: `${d.m1.filesPerPage} objetos/pág. (métrica IT)`, tone: '' }
+        ];
+      }
+      if (modId === '11.2') {
+        return [
+          { label: `VTR (Completado 100%)`, value: fmtPct(m.vtr2, 0), sub: `${fmtNum(m.completedViews2)} vistas completas`, tone: 'primary' },
+          { label: `Interaction Rate`, value: fmtPct(m.interRate2, 1), sub: `${fmtNum(d.m2.interactions)} interacciones`, tone: '' },
+          { label: `Display Time Prom.`, value: fmtNum(m.avgDisp2, 1) + ` s`, sub: `Interacción activa: ${fmtNum(m.avgInterTime2, 1)} s`, tone: '' },
+          { label: `Costo por Vista (CPCV)`, value: fmtCur(m.cpcv2, 3), sub: `Sobre inversión ${fmtCur(d.m2.videoSpend, 0)}`, tone: '' }
+        ];
+      }
+      if (modId === '11.3') {
+        return [
+          { label: `Breakage Clic–Sesión`, value: fmtPct(m.breakage3, 1), sub: `Pérdida entre servidor y Analytics`, tone: m.breakage3 > 20 ? 'err' : 'primary' },
+          { label: `CTR Bruto Ad Server`, value: fmtPct(m.ctrGross3, 2), sub: `Referente formato: ${fmtPct(m.bench3, 1)}`, tone: '' },
+          { label: `CTR Único Estimado`, value: fmtPct(m.ctrUnique3, 2), sub: `${fmtNum(m.uniqueClicks3)} clics únicos`, tone: '' },
+          { label: `CTR Efectivo (Sesiones)`, value: fmtPct(m.effCtr3, 2), sub: `${fmtNum(m.landed3)} sesiones reales`, tone: '' }
+        ];
+      }
+      if (modId === '11.4') {
+        return [
+          { label: `MROI Financiero`, value: fmtPct(m.mroi4, 1), sub: `Utilidad neta: ${fmtCur(m.netProfit4, 0)}`, tone: m.mroi4 < 0 ? 'err' : 'primary' },
+          { label: `ROAS vs. Break-Even`, value: fmtPct(m.roas4, 0), sub: `Mínimo rentable: ${fmtPct(m.beRoas4, 0)}`, tone: m.roas4 < m.beRoas4 ? 'warn' : '' },
+          { label: `CPC / CPA Integral`, value: `${fmtCur(m.cpc4, 2)} / ${fmtCur(m.cpo4, 2)}`, sub: `${fmtNum(m.orders4)} órdenes estimadas`, tone: '' },
+          { label: `Ingresos Incrementales`, value: fmtCur(m.rev4, 0), sub: `Margen bruto: ${fmtCur(m.grossProfit4, 0)}`, tone: '' }
+        ];
+      }
+      if (modId === '11.5') {
+        return [
+          { label: `Shopping Cart Abandonment`, value: fmtPct(m.abandonRate5, 1), sub: `${fmtNum(m.abandoned5)} carritos no cerrados`, tone: m.abandonRate5 > 70 ? 'err' : 'primary' },
+          { label: `Rescate Neto Carritos`, value: fmtCur(m.rescuedNetRev5, 0), sub: `${fmtNum(m.rescuedCarts5)} órdenes rescatadas`, tone: '' },
+          { label: `Ingresos en Riesgo`, value: fmtCur(m.lostRev5, 0), sub: `Sin automatización de rescate`, tone: 'warn' },
+          { label: `Visitas / Visitante`, value: fmtNum(m.visitsPerVisitor5, 2), sub: `Personas reales aprox.: ${fmtNum(m.adjUsers5)}`, tone: '' }
+        ];
+      }
+      if (modId === '11.6') {
+        return [
+          { label: `Bounce Rate Sitio`, value: fmtPct(m.bounce6, 1), sub: `Rango: ${m.bench.label}`, tone: 'primary' },
+          { label: `Stickiness (min/UU)`, value: fmtNum(m.stickiness6, 2), sub: `Tiempo/UU activo: ${fmtNum(m.avgTimeUU6, 1)} min`, tone: '' },
+          { label: `Frecuencia × Duración`, value: `${fmtNum(m.freq6, 2)}× · ${fmtNum(m.dur6, 2)}m`, sub: `Alcance universo: ${fmtPct(m.reach6 * 100, 1)}`, tone: '' },
+          { label: `Perfil Sticky / Slippery`, value: d.m6.focusIndex < 0.45 ? `Enfocado` : `Disperso`, sub: `Índice de foco: ${fmtNum(d.m6.focusIndex, 2)}`, tone: '' }
+        ];
+      }
+      if (modId === '11.7') {
+        return [
+          { label: `Valor Causal Real (Like)`, value: fmtCur(m.causalLike7, 2), sub: `vs. Ingenuo ${fmtCur(m.naiveLike7, 2)}`, tone: d.m7.selectionBiasPct >= 60 ? 'err' : 'primary' },
+          { label: `Engagement Rate (Alcance)`, value: fmtPct(m.erReach7, 2), sub: `Sobre seguidores: ${fmtPct(m.erFol7, 2)}`, tone: '' },
+          { label: `Outcomes / 1K Seguidores`, value: fmtNum(m.outcomesPer1k7, 2), sub: `${fmtNum(d.m7.outcomes)} resultados totales`, tone: '' },
+          { label: `Advocacy Rate`, value: fmtPct(m.advocacy7, 2), sub: `${fmtNum(d.m7.shares)} compartidos`, tone: '' }
+        ];
+      }
+      if (modId === '11.8') {
+        return [
+          { label: `Download Completion Rate`, value: fmtPct(m.compRate8, 1), sub: `${fmtNum(d.m8.downloadsCompleted)} descargas completas`, tone: m.compRate8 < 85 ? 'err' : 'primary' },
+          { label: `CPI Nominal`, value: fmtCur(m.cpi8, 2), sub: `Por instalación completada`, tone: '' },
+          { label: `CPA Usuario Activado`, value: fmtCur(m.cpaAct8, 2), sub: `Activación post-install: ${fmtPct(m.actRate8, 1)}`, tone: m.actRate8 < 65 ? 'warn' : '' },
+          { label: `Conversión Store`, value: fmtPct(m.storeCvr8, 1), sub: `Clics → Descargas iniciadas`, tone: '' }
+        ];
+      }
+      if (modId === '11.9') {
+        return [
+          { label: `Stickiness (DAU / MAU)`, value: fmtPct(m.stick9, 1), sub: `${fmtNum(m.activeDays9, 1)} días activos/mes`, tone: 'primary' },
+          { label: `ARPU / ARPPU`, value: `${fmtCur(m.arpu9, 2)} / ${fmtCur(m.arppu9, 0)}`, sub: `${fmtNum(m.payingUsers9)} usuarios pagadores`, tone: '' },
+          { label: `Tasa O2O (Store Visits)`, value: fmtPct(m.o2oRate9, 1), sub: `${fmtNum(d.m9.o2oStoreVisits)} visitas físicas`, tone: '' },
+          { label: `Retención D1 → D30`, value: `${fmtPct(d.m9.d1Retention, 0)} → ${fmtPct(d.m9.d30Retention, 0)}`, sub: `Sesión media: ${fmtNum(d.m9.avgSessionMin, 1)} min`, tone: '' }
+        ];
+      }
+      if (modId === '11.10') {
+        return [
+          { label: `CTOR Humano Ajustado`, value: fmtPct(m.ctorAdj10, 1), sub: `CTOR bruto reportado: ${fmtPct(m.ctorRep10, 1)}`, tone: 'primary' },
+          { label: `Open Rate Humano vs. MPP`, value: fmtPct(m.adjOpenRate10, 1), sub: `Reportado: ${fmtPct(m.repOpenRate10, 1)} (+${fmtNum(m.mppGap10, 1)} pp)`, tone: m.mppGap10 > 10 ? 'warn' : '' },
+          { label: `Delivery / Hard Bounce`, value: fmtPct(m.delivRate10, 1), sub: `Hard: ${fmtPct(m.hardRate10, 2)} · Soft: ${fmtPct(m.softRate10, 2)}`, tone: m.hardRate10 > 2 ? 'err' : '' },
+          { label: `Email CTR / Bajas`, value: fmtPct(m.ctr10, 2), sub: `Unsubscribe: ${fmtPct(m.unsubRate10, 2)} · CPE ${fmtCur(m.cpe10, 3)}`, tone: '' }
+        ];
+      }
+      return [];
+    }
+
+    function buildExtraPanelHtml(modId, m) {
+      if (modId === '11.4') {
+        const s4 = appState.data.m4;
+        const cpcMults = [0.7, 0.85, 1.0, 1.15, 1.3];
+        const cvrMults = [0.7, 0.85, 1.0, 1.15, 1.3];
+        const headerCols = cvrMults.map(function (cm) {
+          const cvrVal = s4.cvr * cm;
+          return `<th class="num">CVR ${fmtPct(cvrVal, 2)}</th>`;
+        }).join('');
+        const bodyRows = cpcMults.map(function (pm) {
+          const effMedia = s4.mediaSpend * pm;
+          const totalC = effMedia + s4.creativeCost;
+          const effCpc = m.cpc4 * pm;
+          const cells = cvrMults.map(function (cm) {
+            const ord = m.sessions4 * ((s4.cvr * cm) / 100);
+            const rev = ord * s4.aov;
+            const gp = rev * (s4.marginPct / 100);
+            const cellMroi = totalC > 0 ? ((gp - totalC) / totalC) * 100 : 0;
+            const isCurr = pm === 1.0 && cm === 1.0;
+            const cls = cellMroi >= 20 ? 'matrix-cell-pos' : (cellMroi >= 0 ? 'matrix-cell-warn' : 'matrix-cell-neg');
+            return `<td class="num ${cls} ${isCurr ? 'matrix-cell-current' : ''}">${fmtPct(cellMroi, 1)}</td>`;
+          }).join('');
+          return `<tr><th>CPC ${fmtCur(effCpc, 2)} (${Math.round(pm * 100)}%)</th>${cells}</tr>`;
+        }).join('');
+        return `<div class="layer">
+          <h3 class="panel-title"><span>Matriz de Sensibilidad MROI (%): CPC vs. Tasa de Conversión (CVR)</span><span class="kpi-label">CELDA AZUL = ESCENARIO ACTUAL</span></h3>
+          <div class="table-wrap">
+            <table class="carbon-table">
+              <thead><tr><th>Costo por Clic (CPC) ↓ / CVR →</th>${headerCols}</tr></thead>
+              <tbody>${bodyRows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }
+
+      if (modId === '11.6') {
+        const s6 = appState.data.m6;
+        const highStick = m.stickiness6 >= 3.0;
+        const focused = s6.focusIndex < 0.5;
+        return `<div class="layer">
+          <h3 class="panel-title"><span>Matriz de Diagnóstico Web (Stickiness vs. Enfoque)</span><span class="kpi-label">${m.bench.mode}</span></h3>
+          <div class="quadrant-grid">
+            <div class="quadrant-box ${highStick && !focused ? 'is-hit' : ''}">
+              <span class="kpi-label">Alta Stickiness + Dispersión</span>
+              <strong>Exploración Rica y Profunda</strong>
+              <span class="field-help">Alta satisfacción con contenido variado; navega múltiples secciones.</span>
+            </div>
+            <div class="quadrant-box ${highStick && focused ? 'is-hit' : ''}">
+              <span class="kpi-label">Alta Stickiness + Enfoque</span>
+              <strong>Consumo / Tarea Sostenida</strong>
+              <span class="field-help">Uso recurrente y focalizado en herramientas o catálogo técnico.</span>
+            </div>
+            <div class="quadrant-box ${!highStick && !focused ? 'is-hit' : ''}">
+              <span class="kpi-label">Baja Stickiness + Dispersión</span>
+              <strong>Desorientación o Rebote</strong>
+              <span class="field-help">Contenido poco atractivo o títulos confusos que provocan salida temprana.</span>
+            </div>
+            <div class="quadrant-box ${!highStick && focused ? 'is-hit' : ''}">
+              <span class="kpi-label">Baja Stickiness + Enfoque</span>
+              <strong>Slippery Eficiente (Consulta Rápida)</strong>
+              <span class="field-help">Encuentra información puntual o compra rápida sin fricción.</span>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      if (modId === '11.10') {
+        return `<div class="layer">
+          <h3 class="panel-title"><span>Matriz Diagnóstica 2×2: Open Rate Ajustado vs. CTOR</span><span class="kpi-label">UMBRAL OPEN 20% · CTOR 12%</span></h3>
+          <div class="quadrant-grid">
+            <div class="quadrant-box ${m.quadId === 'q1' ? 'is-hit' : ''}">
+              <span class="kpi-label">Open ≥20% · CTOR ≥12%</span>
+              <strong>Campaña Estrella</strong>
+              <span class="field-help">Asunto atractivo y contenido/CTA altamente relevantes para el segmento.</span>
+            </div>
+            <div class="quadrant-box ${m.quadId === 'q2' ? 'is-hit' : ''}">
+              <span class="kpi-label">Open ≥20% · CTOR &lt;12%</span>
+              <strong>Falla de Oferta / Sesgo MPP</strong>
+              <span class="field-help">Buena apertura (o inflación Apple MPP), pero el cuerpo del email no convence al clic.</span>
+            </div>
+            <div class="quadrant-box ${m.quadId === 'q3' ? 'is-hit' : ''}">
+              <span class="kpi-label">Open &lt;20% · CTOR ≥12%</span>
+              <strong>Falla de Asunto / Remitente</strong>
+              <span class="field-help">Quienes abren hacen clic con fuerza; optimizar Subject Line y Preheader.</span>
+            </div>
+            <div class="quadrant-box ${m.quadId === 'q4' ? 'is-hit' : ''}">
+              <span class="kpi-label">Open &lt;20% · CTOR &lt;12%</span>
+              <strong>Desalineación de Audiencia</strong>
+              <span class="field-help">Fatiga de lista o propuesta sin ajuste; re-segmentar y depurar inactivos.</span>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      return '';
+    }
+
+    /* =========================================================================
+       6. CHART.JS REAL-TIME VISUALIZATIONS (CARBON DESIGN TOKENS)
+       ========================================================================= */
+
+    function getChartMetaForModule(modId) {
+      const map = {
+        '00': { title: `Índice de Salud por Módulo (0–100 pts)`, units: `ESCALA NORMALIZADA` },
+        '11.1': { title: `Desglose de Impresiones y Eficiencia CPM vs. vCPM`, units: `IMPRESIONES / USD` },
+        '11.2': { title: `Curva de Retención de Video por Cuartiles`, units: `% SOBRE INICIOS DE VIDEO` },
+        '11.3': { title: `Embudo Técnico del Clic al Registro de Sesión`, units: `VOLUMEN DE EVENTOS` },
+        '11.4': { title: `Puente Financiero: Inversión Total vs. Ingresos vs. Margen Neto`, units: `USD` },
+        '11.5': { title: `Jerarquía Concéntrica Web y Rescate de Carritos`, units: `ESCALA LOGARÍTMICA / CARTS` },
+        '11.6': { title: `Bounce Rate Actual vs. Bandas Saludables por Tipología`, units: `PORCENTAJE (%)` },
+        '11.7': { title: `Trampa Causal "Value of a Like": Valor Ingenuo vs. Incremental Real`, units: `USD ANUAL / FAN` },
+        '11.8': { title: `Embudo de Adquisición de App (Store → Activación)`, units: `USUARIOS` },
+        '11.9': { title: `Curva de Retención por Cohortes (D0–D30) vs. Referente Sano`, units: `% USUARIOS RETENIDOS` },
+        '11.10': { title: `Plano Diagnóstico: Open Rate (Reportado vs. Humano) vs. CTOR`, units: `OPEN RATE % (X) VS CTOR % (Y)` }
+      };
+      return map[modId] || { title: `Gráfico`, units: `` };
+    }
+
+    function buildChartConfig(modId, computed) {
+      const c1 = getCssVar('--data-1');
+      const c2 = getCssVar('--data-2');
+      const c3 = getCssVar('--data-3');
+      const c4 = getCssVar('--data-4');
+      const cCtx = getCssVar('--data-context');
+      const cErr = getCssVar('--error');
+      const cOk = getCssVar('--positive');
+      const gridColor = getCssVar('--outline-variant');
+      const tickColor = getCssVar('--on-surface-variant');
+      const m = computed.modules[modId];
+      const d = appState.data;
+
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 180 },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'start',
+            labels: { boxWidth: 10, boxHeight: 10, color: getCssVar('--on-surface'), font: { family: `'IBM Plex Mono', monospace`, size: 11 } }
+          }
+        },
+        scales: {
+          x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { family: `'IBM Plex Mono', monospace`, size: 11 } } },
+          y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { family: `'IBM Plex Mono', monospace`, size: 11 } }, beginAtZero: true }
+        }
+      };
+
+      if (modId === '00') {
+        const scores = ['11.1','11.2','11.3','11.4','11.5','11.6','11.7','11.8','11.9','11.10'].map(function (id) {
+          const lvl = getModuleWorstLevel(computed.modules[id].alerts);
+          return lvl === 'ok' ? 92 : (lvl === 'warn' ? 68 : 38);
+        });
+        const colors = scores.map(function (s) { return s >= 85 ? cOk : (s >= 60 ? c2 : cErr); });
+        return {
+          type: 'bar',
+          data: {
+            labels: ['11.1','11.2','11.3','11.4','11.5','11.6','11.7','11.8','11.9','11.10'],
+            datasets: [{ label: `Salud Gobernanza (pts)`, data: scores, backgroundColor: colors, borderRadius: 0 }]
+          },
+          options: Object.assign({}, commonOptions, {
+            scales: Object.assign({}, commonOptions.scales, { y: Object.assign({}, commonOptions.scales.y, { max: 100 }) })
+          })
+        };
+      }
+
+      if (modId === '11.1') {
+        const ivtImp = m.imp1 * (d.m1.ivtRate / 100);
+        const nonViewValid = Math.max(0, m.validImp1 - m.viewImp1);
+        return {
+          type: 'bar',
+          data: {
+            labels: [`Visibles MRC`, `No Visibles (Válidas)`, `Tráfico Inválido (IVT)`],
+            datasets: [{ label: `Impresiones`, data: [Math.round(m.viewImp1), Math.round(nonViewValid), Math.round(ivtImp)], backgroundColor: [c1, cCtx, cErr], borderRadius: 0 }]
+          },
+          options: commonOptions
+        };
+      }
+
+      if (modId === '11.2') {
+        return {
+          type: 'line',
+          data: {
+            labels: [`Inicio (0%)`, `Q1 (25%)`, `Q2 (50%)`, `Q3 (75%)`, `VTR (100%)`],
+            datasets: [
+              { label: `Retención Video Actual (%)`, data: [100, d.m2.q25, d.m2.q50, d.m2.q75, d.m2.q100], borderColor: c1, backgroundColor: c1, borderWidth: 2, tension: 0.15 },
+              { label: `Benchmark Referencia (%)`, data: [100, 70, 50, 35, 25], borderColor: cCtx, borderDash: [5, 4], borderWidth: 1.5, tension: 0.15 }
+            ]
+          },
+          options: Object.assign({}, commonOptions, { scales: Object.assign({}, commonOptions.scales, { y: Object.assign({}, commonOptions.scales.y, { max: 100 }) }) })
+        };
+      }
+
+      if (modId === '11.3') {
+        return {
+          type: 'bar',
+          data: {
+            labels: [`Clics Ad Server`, `Clics Únicos`, `Sesiones Analytics`, `Pérdida Breakage`],
+            datasets: [{ label: `Volumen de Eventos`, data: [d.m3.adClicks, Math.round(m.uniqueClicks3), Math.round(m.landed3), Math.round(Math.max(0, d.m3.adClicks - m.landed3))], backgroundColor: [cCtx, c2, c1, cErr], borderRadius: 0 }]
+          },
+          options: commonOptions
+        };
+      }
+
+      if (modId === '11.4') {
+        return {
+          type: 'bar',
+          data: {
+            labels: [`Pauta Medios`, `Costo Creativo`, `Costo Total`, `Ingresos Incr.`, `Margen Bruto`, `Utilidad Neta`],
+            datasets: [{
+              label: `Flujo Financiero (USD)`,
+              data: [d.m4.mediaSpend, d.m4.creativeCost, m.totalCost4, Math.round(m.rev4), Math.round(m.grossProfit4), Math.round(m.netProfit4)],
+              backgroundColor: [cCtx, cCtx, c2, c1, c3, m.netProfit4 >= 0 ? cOk : cErr],
+              borderRadius: 0
+            }]
+          },
+          options: commonOptions
+        };
+      }
+
+      if (modId === '11.5') {
+        return {
+          type: 'bar',
+          data: {
+            labels: [`Carritos Iniciados`, `Compras Directas`, `Carritos Abandonados`, `Carritos Rescatados`],
+            datasets: [{ label: `Canastas`, data: [d.m5.cartsInitiated, d.m5.ordersCompleted, m.abandoned5, Math.round(m.rescuedCarts5)], backgroundColor: [cCtx, c1, cErr, cOk], borderRadius: 0 }]
+          },
+          options: commonOptions
+        };
+      }
+
+      if (modId === '11.6') {
+        return {
+          type: 'bar',
+          data: {
+            labels: [`Sitio Actual`, `Límite Inf. Tipología`, `Techo Tipología`],
+            datasets: [{ label: `Bounce Rate (%)`, data: [Number(m.bounce6.toFixed(1)), m.bench.min, m.bench.max], backgroundColor: [c1, cCtx, c3], borderRadius: 0 }]
+          },
+          options: Object.assign({}, commonOptions, { scales: Object.assign({}, commonOptions.scales, { y: Object.assign({}, commonOptions.scales.y, { max: 100 }) }) })
+        };
+      }
+
+      if (modId === '11.7') {
+        return {
+          type: 'bar',
+          data: {
+            labels: [`Gasto Fan`, `Gasto No-Fan`, `Valor Ingenuo (Like)`, `Valor Causal Real`],
+            datasets: [{ label: `USD Anual`, data: [d.m7.fanAvgSpend, d.m7.nonFanAvgSpend, Math.round(m.naiveLike7), Math.round(m.causalLike7)], backgroundColor: [cCtx, cCtx, cErr, cOk], borderRadius: 0 }]
+          },
+          options: commonOptions
+        };
+      }
+
+      if (modId === '11.8') {
+        return {
+          type: 'bar',
+          data: {
+            labels: [`Clics en Store`, `Descargas Iniciadas`, `Completadas (Installs)`, `Activaciones (Open)`],
+            datasets: [{ label: `Usuarios`, data: [d.m8.storeClicks, d.m8.downloadsInitiated, d.m8.downloadsCompleted, d.m8.firstOpens], backgroundColor: [cCtx, c2, c1, cOk], borderRadius: 0 }]
+          },
+          options: commonOptions
+        };
+      }
+
+      if (modId === '11.9') {
+        return {
+          type: 'line',
+          data: {
+            labels: [`D0`, `D1`, `D3`, `D7`, `D14`, `D30`],
+            datasets: [
+              { label: `Cohorte Actual (%)`, data: [100, d.m9.d1Retention, m.d3Interp, d.m9.d7Retention, m.d14Interp, d.m9.d30Retention], borderColor: c1, backgroundColor: c1, borderWidth: 2, tension: 0.2 },
+              { label: `Referente Categoría (%)`, data: [100, 40, 28, 20, 15, 10], borderColor: cCtx, borderDash: [5, 4], borderWidth: 1.5, tension: 0.2 }
+            ]
+          },
+          options: Object.assign({}, commonOptions, { scales: Object.assign({}, commonOptions.scales, { y: Object.assign({}, commonOptions.scales.y, { max: 100 }) }) })
+        };
+      }
+
+      // 11.10 Scatter: Reported vs Adjusted Open Rate vs CTOR
+      return {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: `Escenario Humano Ajustado (Sin Apple MPP)`,
+              data: [{ x: Number(m.adjOpenRate10.toFixed(2)), y: Number(m.ctorAdj10.toFixed(2)) }],
+              backgroundColor: c1,
+              pointRadius: 8
+            },
+            {
+              label: `Escenario Bruto Reportado (Con Apple MPP)`,
+              data: [{ x: Number(m.repOpenRate10.toFixed(2)), y: Number(m.ctorRep10.toFixed(2)) }],
+              backgroundColor: cErr,
+              pointRadius: 7
+            },
+            {
+              label: `Umbral Óptimo (20% Open, 12% CTOR)`,
+              data: [{ x: 20, y: 12 }],
+              backgroundColor: cCtx,
+              pointRadius: 5
+            }
+          ]
+        },
+        options: Object.assign({}, commonOptions, {
+          scales: {
+            x: { title: { display: true, text: `Open Rate (%)`, color: tickColor }, min: 0, max: 70, grid: { color: gridColor }, ticks: { color: tickColor } },
+            y: { title: { display: true, text: `CTOR (%)`, color: tickColor }, min: 0, max: 40, grid: { color: gridColor }, ticks: { color: tickColor } }
+          }
+        })
+      };
+    }
+
+    function initChartForModule(modId, computed) {
+      const targetId = modId === '00' ? 'overview-chart-canvas' : 'mod-chart-canvas';
+      const canvasEl = document.getElementById(targetId);
+      if (!canvasEl || typeof Chart === 'undefined') return;
+      if (activeChart) {
+        activeChart.destroy();
+        activeChart = null;
+      }
+      const cfg = buildChartConfig(modId, computed);
+      activeChart = new Chart(canvasEl.getContext('2d'), cfg);
+    }
+
+    function updateExistingChartData(modId, computed) {
+      if (!activeChart) {
+        initChartForModule(modId, computed);
+        return;
+      }
+      const newCfg = buildChartConfig(modId, computed);
+      activeChart.data.labels = newCfg.data.labels;
+      activeChart.data.datasets = newCfg.data.datasets;
+      activeChart.update('none');
+    }
+
+    /* =========================================================================
+       7. DEDICATED INPUT HANDLERS (HOISTED, NO SNAP-BACK BUG)
+       ========================================================================= */
+
+    function onSliderInput(modId, storeKey, fieldKey, rawVal) {
+      const val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      appState.data[storeKey][fieldKey] = val;
+      const numEl = document.getElementById(`num-${modId}-${fieldKey}`);
+      if (numEl) numEl.value = val;
+      recomputeAndPersist(modId);
+    }
+
+    function onNumberInput(modId, storeKey, fieldKey, rawVal) {
+      const val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      appState.data[storeKey][fieldKey] = val;
+      const rngEl = document.getElementById(`rng-${modId}-${fieldKey}`);
+      if (rngEl) rngEl.value = val;
+      recomputeAndPersist(modId);
+    }
+
+    function onSelectChange(modId, storeKey, fieldKey, rawVal) {
+      appState.data[storeKey][fieldKey] = rawVal;
+      recomputeAndPersist(modId);
+    }
+
+    function recomputeAndPersist(modId) {
+      const computed = computeAllModules(appState.data);
+      updateShellReadouts(computed);
+      updateModuleOutputsOnly(modId, computed, false);
+      persistAppState();
+    }
+
+    function selectModule(modId) {
+      appState.activeModule = modId;
+      renderActiveModuleShell();
+      persistAppState();
+    }
+
+    function applyPreset(presetKey) {
+      const p = PRESETS[presetKey];
+      if (!p) return;
+      appState.activePreset = presetKey;
+      appState.data = deepClone(p);
+      document.querySelectorAll('.btn-preset').forEach(function (b) {
+        b.classList.toggle('is-selected', b.dataset.preset === presetKey);
+      });
+      renderActiveModuleShell();
+      persistAppState();
+      showFeedback(`Escenario "${p.label}" cargado en los 10 módulos.`, 'success');
+    }
+
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.classList.add('btn-danger-armed');
+        btn.textContent = `¿Confirmar reinicio?`;
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.classList.remove('btn-danger-armed');
+            btn.textContent = `Restablecer`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.classList.remove('btn-danger-armed');
+      btn.textContent = `Restablecer`;
+      applyPreset(appState.activePreset || 'ecommerce');
+      showFeedback(`Valores restablecidos al escenario base.`, 'success');
+    }
+
+    /* =========================================================================
+       8. CSV / EXCEL IMPORT & EXPORT (UTF-8 BOM, VIA NOTEBOOKAPPAPI)
+       ========================================================================= */
+
+    function exportScenarioCsv(delimiter) {
+      const sep = delimiter || ',';
+      const computed = computeAllModules(appState.data);
+      const lines = [
+        [`tipo`, `modulo`, `clave`, `etiqueta`, `valor`].join(sep)
+      ];
+
+      Object.keys(MODULE_SCHEMAS).forEach(function (modId) {
+        const schema = MODULE_SCHEMAS[modId];
+        const modData = appState.data[schema.key];
+        schema.fields.forEach(function (f) {
+          const cleanLabel = String(f.label).replace(/["\r\n]/g, ' ');
+          lines.push([`INPUT`, modId, f.k, `"${cleanLabel}"`, modData[f.k]].join(sep));
+        });
+      });
+
+      // Append calculated KPIs
+      Object.keys(computed.modules).forEach(function (modId) {
+        const mObj = computed.modules[modId];
+        Object.keys(mObj).forEach(function (k) {
+          if (typeof mObj[k] === 'number') {
+            lines.push([`KPI`, modId, k, `"KPI ${modId} ${k}"`, Number(mObj[k].toFixed(4))].join(sep));
+          }
+        });
+      });
+
+      const csvContent = `\uFEFF` + lines.join(`\r\n`);
+      const suffix = sep === ';' ? `excel_latam` : `datos`;
+      const filename = `tema11_farris_${appState.activePreset}_${suffix}.csv`;
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: filename
+        });
+        showFeedback(`Archivo "${filename}" exportado correctamente (codificación UTF-8 con BOM para Excel).`, 'success');
+      } else {
+        showFeedback(`Exportación no disponible en este entorno.`, 'error');
+      }
+    }
+
+    function exportCsvTemplate() {
+      const lines = [`tipo,modulo,clave,etiqueta,valor`];
+      Object.keys(MODULE_SCHEMAS).forEach(function (modId) {
+        const schema = MODULE_SCHEMAS[modId];
+        const modData = appState.data[schema.key];
+        schema.fields.forEach(function (f) {
+          lines.push(`INPUT,${modId},${f.k},"${f.label}",${modData[f.k]}`);
+        });
+      });
+      const csvContent = `\uFEFF` + lines.join(`\r\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: `plantilla_tema11_farris.csv`
+        });
+        showFeedback(`Plantilla CSV descargada. Edita la columna "valor" e impórtala nuevamente.`, 'success');
+      }
+    }
+
+    function triggerCsvImport() {
+      const inp = document.getElementById('csv-file-input');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    function handleCsvFileSelected(inputEl) {
+      if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+      const file = inputEl.files[0];
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+        parseAndApplyCsv(text, file.name);
+      };
+      reader.onerror = function () {
+        showFeedback(`No se pudo leer el archivo "${file.name}".`, 'error');
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function parseAndApplyCsv(text, filename) {
+      const lines = text.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+      if (lines.length < 2) {
+        showFeedback(`El archivo "${filename}" no contiene filas válidas.`, 'error');
+        return;
+      }
+      const header = lines[0];
+      const sep = header.indexOf(';') !== -1 ? ';' : (header.indexOf('\t') !== -1 ? '\t' : ',');
+      const cols = header.split(sep).map(function (c) { return c.trim().toLowerCase().replace(/"/g, ''); });
+
+      const idxTipo = cols.indexOf('tipo');
+      const idxMod = cols.indexOf('modulo');
+      const idxKey = cols.indexOf('clave');
+      const idxVal = cols.indexOf('valor');
+
+      if (idxMod === -1 || idxKey === -1 || idxVal === -1) {
+        showFeedback(`Formato inválido en "${filename}". Debe incluir columnas: modulo, clave, valor.`, 'error');
+        return;
+      }
+
+      let updatedCount = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const parts = lines[i].split(sep);
+        if (parts.length <= Math.max(idxMod, idxKey, idxVal)) continue;
+        if (idxTipo !== -1 && parts[idxTipo].trim().toUpperCase() === 'KPI') continue;
+
+        const modId = parts[idxMod].trim().replace(/"/g, '');
+        const key = parts[idxKey].trim().replace(/"/g, '');
+        const rawVal = parts[idxVal].trim().replace(/"/g, '');
+
+        const schema = MODULE_SCHEMAS[modId];
+        if (!schema) continue;
+        const fieldDef = schema.fields.find(function (f) { return f.k === key; });
+        if (!fieldDef) continue;
+
+        if (fieldDef.type === 'select') {
+          appState.data[schema.key][key] = rawVal;
+          updatedCount++;
+        } else {
+          const num = parseFloat(rawVal.replace(',', '.'));
+          if (!isNaN(num)) {
+            appState.data[schema.key][key] = num;
+            updatedCount++;
+          }
+        }
+      }
+
+      if (updatedCount === 0) {
+        showFeedback(`No se reconocieron parámetros editables en "${filename}". Usa "Plantilla CSV" como guía.`, 'error');
+        return;
+      }
+
+      renderActiveModuleShell();
+      persistAppState();
+      showFeedback(`Importación completada: ${updatedCount} parámetros actualizados desde "${filename}".`, 'success');
+    }
+
+    /* =========================================================================
+       9. STATE PERSISTENCE (NOTEBOOKAPPAPI SHIM) & INIT
+       ========================================================================= */
+
+    async function persistAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({
+            activeModule: appState.activeModule,
+            activePreset: appState.activePreset,
+            data: appState.data
+          });
+        } catch (err) {
+          // Non-fatal persistence safeguard
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.data && saved.data.m1 && saved.data.m10) {
+            appState.activeModule = saved.activeModule || '11.1';
+            appState.activePreset = saved.activePreset || 'ecommerce';
+            appState.data = saved.data;
+          }
+        } catch (err) {
+          // Fallback to default preset
+        }
+      }
+
+      document.querySelectorAll('.btn-preset').forEach(function (b) {
+        b.classList.toggle('is-selected', b.dataset.preset === appState.activePreset);
+      });
+
+      renderActiveModuleShell();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

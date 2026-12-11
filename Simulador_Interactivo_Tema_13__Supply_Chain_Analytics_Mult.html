@@ -1,0 +1,3201 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="charter">
+  <title>Tema 13: Métricas de Cadena de Suministro, Logística y Creación de Valor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Charter base palette + Executive Slate, Emerald, Crimson adaptation */
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+
+      /* Ink: near-black + Slate Gray */
+      --on-surface: #1c1f26;
+      --on-surface-variant: #475569;
+
+      /* Rules: Burnished brass + hairline */
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+
+      /* Primary & Semantic Accents */
+      --primary: #14213d;                  /* Deep Navy Blue */
+      --on-primary: #f7f4ec;
+      --primary-container: #e2e8f0;        /* Cool Slate tint */
+      --on-primary-container: #14213d;
+
+      --secondary: #047857;                /* Emerald Green */
+      --tertiary: #8a6a35;                 /* Dark Brass */
+      --positive: #047857;                 /* Emerald Green for approvals */
+      --positive-container: #d1fae5;
+      --on-positive-container: #065f46;
+
+      --warning: #b45309;                  /* Amber */
+      --warning-container: #fef3c7;
+      --on-warning-container: #92400e;
+
+      --error: #be123c;                    /* Crimson for alerts */
+      --on-error: #fffdf8;
+      --error-container: #ffe4e6;
+      --on-error-container: #9f1239;
+
+      /* Data visualization series */
+      --data-1: #14213d;                   /* Navy Blue */
+      --data-2: #475569;                   /* Slate Gray */
+      --data-3: #047857;                   /* Emerald Green */
+      --data-4: #be123c;                   /* Crimson */
+      --data-5: #8a6a35;                   /* Dark Brass (Benchmark) */
+      --data-context: #94a3b8;             /* Muted Slate grid/context */
+      --data-1-fill: rgba(20, 33, 61, 0.16);
+      --data-1-fill-soft: rgba(20, 33, 61, 0.09);
+      --data-5-fill: rgba(138, 106, 53, 0.08);
+
+      /* Fonts */
+      --font-headline: 'Libre Caslon Text', Georgia, serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape: squared Charter corners */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+
+      /* Charter effects */
+      --brass-rule: 2px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+      --focus-ring: 0 0 0 2px var(--surface-container-low), 0 0 0 4px var(--primary);
+
+      /* Focus token */
+      --focus: var(--primary);
+
+      /* Type scale: Dashboard / Tool */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* 1. Navy Title Band (Charter Treatment #1 & #2) */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-bottom: 3px solid var(--outline);
+      padding: var(--space-lg) var(--space-lg);
+    }
+
+    .title-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .title-copy {
+      max-width: 78ch;
+    }
+
+    .eyebrow-band {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: color-mix(in srgb, var(--outline) 80%, var(--on-primary));
+      margin: 0 0 var(--space-xs) 0;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--display-size);
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--on-primary);
+    }
+
+    .title-band .lede {
+      margin: var(--space-sm) 0 0 0;
+      font-size: var(--body-size);
+      color: color-mix(in srgb, var(--on-primary) 82%, var(--primary));
+      max-width: 68ch;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn-header-primary,
+    .btn-header-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-header-primary {
+      background: var(--outline);
+      color: var(--primary);
+      border: 1px solid var(--outline);
+    }
+    .btn-header-primary:hover {
+      background: color-mix(in srgb, var(--outline) 85%, var(--on-primary));
+    }
+
+    .btn-header-secondary {
+      background: transparent;
+      color: var(--on-primary);
+      border: 1px solid color-mix(in srgb, var(--outline) 75%, var(--on-primary));
+    }
+    .btn-header-secondary:hover {
+      background: color-mix(in srgb, var(--on-primary) 12%, var(--primary));
+    }
+
+    .status-toast {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: color-mix(in srgb, var(--outline) 85%, var(--on-primary));
+      min-height: 1.25rem;
+    }
+
+    /* Main Container Grid */
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Section Headers (Charter Treatment #5) */
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    /* Archetype Selector Bar */
+    .archetype-section {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .archetype-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .archetype-btn {
+      text-align: left;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: 2px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .archetype-btn:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+
+    .archetype-btn.is-active {
+      background: var(--surface-container-low);
+      border-color: var(--primary);
+      border-top: 3px solid var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .archetype-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tertiary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .archetype-btn.is-active .archetype-code {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .archetype-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+
+    .archetype-case {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    .archetype-meta {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      margin-top: auto;
+      padding-top: var(--space-xs);
+      border-top: var(--hairline);
+    }
+
+    /* Industry Context Dossier Banner */
+    .dossier-strip {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-left: 4px solid var(--primary);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: center;
+    }
+
+    .dossier-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--primary);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .dossier-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      max-width: 72ch;
+    }
+
+    .dossier-specs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      border-left: var(--hairline);
+      padding-left: var(--space-md);
+    }
+
+    .spec-item-label {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .spec-item-val {
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Top KPI Strip (Charter Treatment #3 & #4) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .figure-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      border-right: var(--hairline);
+      border-left: var(--hairline);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .figure-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-xs);
+    }
+
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: clamp(1.625rem, 1.35rem + 0.8vw, 2rem);
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums lining-nums;
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .figure-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .figure-delta {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: auto;
+      padding-top: var(--space-xs);
+      border-top: var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Status Badges (Squared Charter Stamps) */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.125rem 0.4375rem;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: var(--rounded);
+      white-space: nowrap;
+    }
+
+    .badge-positive {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      border: 1px solid var(--positive);
+    }
+
+    .badge-warning {
+      background: var(--warning-container);
+      color: var(--on-warning-container);
+      border: 1px solid var(--warning);
+    }
+
+    .badge-error {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      border: 1px solid var(--error);
+    }
+
+    .badge-neutral {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--on-surface-variant);
+    }
+
+    /* Asymmetric Analytical Cockpit (Left Controls 5fr / Right Charts 7fr) */
+    .cockpit-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .controls-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .vertex-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .vertex-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+    }
+
+    .vertex-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--primary);
+      margin: 0;
+    }
+
+    .vertex-tag {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      letter-spacing: 0.06em;
+    }
+
+    /* Dual Slider + Numeric Input Controls */
+    .control-row {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .control-label-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .control-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .control-hint {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+    }
+
+    .control-inputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 6px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .num-input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding-right: var(--space-xs);
+      height: 40px;
+    }
+
+    .num-input-wrap:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .num-input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 0 var(--space-xs) 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      height: 100%;
+    }
+    .num-input:focus {
+      outline: none;
+    }
+
+    .num-unit {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      user-select: none;
+    }
+
+    /* Live Equation Bar inside Vertex Card */
+    .formula-box {
+      background: var(--surface-container);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .formula-math {
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--primary);
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .formula-note {
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    /* DuPont Breakdown Box */
+    .dupont-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+      text-align: center;
+      background: var(--background);
+      border: var(--hairline);
+      padding: var(--space-sm);
+    }
+
+    .dupont-cell-label {
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .dupont-cell-val {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Visualizations Stack */
+    .viz-stack {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .chart-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .chart-subtitle {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .chart-split {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      height: 310px;
+    }
+
+    .chart-canvas-wrap.tall {
+      min-height: 340px;
+      height: 340px;
+    }
+
+    .chart-side-notes {
+      display: grid;
+      gap: var(--space-sm);
+      border-left: var(--hairline);
+      padding-left: var(--space-md);
+    }
+
+    .metric-mini {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--hairline);
+      gap: var(--space-sm);
+    }
+
+    .metric-mini-name {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .metric-mini-val {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Governance Engine Alerts Panel */
+    .governance-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .governance-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .gov-alert {
+      padding: var(--space-sm) var(--space-md);
+      border-left: 4px solid var(--on-surface-variant);
+      background: var(--background);
+      display: grid;
+      gap: 0.2rem;
+    }
+
+    .gov-alert.is-positive {
+      border-left-color: var(--positive);
+      background: color-mix(in srgb, var(--positive-container) 38%, var(--surface-container-low));
+    }
+
+    .gov-alert.is-warning {
+      border-left-color: var(--warning);
+      background: color-mix(in srgb, var(--warning-container) 42%, var(--surface-container-low));
+    }
+
+    .gov-alert.is-error {
+      border-left-color: var(--error);
+      background: color-mix(in srgb, var(--error-container) 40%, var(--surface-container-low));
+    }
+
+    .gov-alert-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    .gov-alert-body {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Cost-to-Serve & Whale Curve Section */
+    .cts-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .cts-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .filter-btn {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      border-radius: var(--rounded);
+    }
+
+    .filter-btn:hover {
+      background: var(--surface-container);
+    }
+
+    .filter-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+    }
+
+    table.cts-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .cts-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      border-bottom: var(--brass-rule);
+      white-space: nowrap;
+    }
+
+    .cts-table thead th.num {
+      text-align: right;
+    }
+
+    .cts-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+
+    .cts-table tbody tr:hover {
+      background: var(--surface-container);
+    }
+
+    .cts-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .cts-table tfoot td {
+      background: var(--surface-container);
+      border-top: var(--brass-rule);
+      padding: var(--space-sm) var(--space-md);
+      font-weight: 700;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cts-table tfoot td.num {
+      text-align: right;
+    }
+
+    .cts-slider-cell {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-width: 150px;
+      justify-content: flex-end;
+    }
+
+    .cts-slider-cell input[type="range"] {
+      width: 90px;
+      min-height: 28px;
+    }
+
+    .sort-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      text-transform: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .sort-btn:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    /* Pedagogical Reference Cards */
+    .pedagogy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .pedagogy-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .pedagogy-card h3 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      margin: 0;
+      color: var(--primary);
+    }
+
+    .pedagogy-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    .pedagogy-rule {
+      margin-top: var(--space-xs);
+      padding-top: var(--space-xs);
+      border-top: var(--hairline);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+    }
+
+    footer.site-footer {
+      border-top: var(--brass-rule);
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-xl);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .cockpit-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .dossier-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .dossier-specs {
+        border-left: 0;
+        border-top: var(--hairline);
+        padding-left: 0;
+        padding-top: var(--space-sm);
+      }
+      .chart-split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .chart-side-notes {
+        border-left: 0;
+        border-top: var(--hairline);
+        padding-left: 0;
+        padding-top: var(--space-sm);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .title-band {
+        padding: var(--space-md);
+      }
+      .page-grid {
+        padding: var(--space-md) var(--space-sm);
+      }
+      .control-inputs {
+        grid-template-columns: minmax(0, 1fr) 84px;
+      }
+      .dupont-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Executive Navy Title Band -->
+  <header class="title-band">
+    <div class="title-inner">
+      <div class="title-copy">
+        <p class="eyebrow-band">
+          <span>Tema 13</span>
+          <span>·</span>
+          <span>Supply Chain Analytics &amp; Value Creation</span>
+        </p>
+        <h1>Métricas de Cadena de Suministro, Logística y Creación de Valor</h1>
+        <p class="lede">
+          Tablero ejecutivo interactivo del Triángulo de DeSmet (Servicio, Costo y Efectivo), descomposición DuPont del ROCE logístico, curva de compensación de stock de seguridad y matriz Cost-to-Serve.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-header-secondary" id="btn-reset" onclick="handleResetPreset(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          <span>Restablecer Arquetipo</span>
+        </button>
+        <button type="button" class="btn-header-primary" onclick="exportDashboardCSV()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Exportar Análisis CSV</span>
+        </button>
+        <div class="status-toast" id="status-toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-grid">
+
+    <!-- 1. Selector de Arquetipos Industriales -->
+    <section class="archetype-section" aria-labelledby="sec-archetypes">
+      <div class="section-head">
+        <h2 id="sec-archetypes">1. Selector de Arquetipo Industrial y Benchmark Sectorial</h2>
+        <span class="section-kicker">5 Modelos Calibrados · FANCESA · CBN · Amazon · Dell · Inti</span>
+      </div>
+
+      <div class="archetype-grid" id="archetype-grid" role="radiogroup" aria-label="Arquetipos industriales">
+        <!-- Populated by JS -->
+      </div>
+
+      <article class="dossier-strip" id="dossier-strip">
+        <div>
+          <h3 class="dossier-title" id="dossier-title">Cargando arquetipo…</h3>
+          <p class="dossier-desc" id="dossier-desc"></p>
+        </div>
+        <div class="dossier-specs" id="dossier-specs">
+          <!-- Populated by JS -->
+        </div>
+      </article>
+    </section>
+
+    <!-- 2. Top-Line KPI Statement Cards -->
+    <section aria-labelledby="sec-kpis">
+      <div class="section-head">
+        <h2 id="sec-kpis">2. Cuadro de Mando Ejecutivo en Vivo</h2>
+        <span class="section-kicker">Cálculo Simultáneo · SCOR Nivel 1 &amp; Triángulo Financiero</span>
+      </div>
+
+      <div class="kpi-grid" style="margin-top: var(--space-md);">
+        <article class="figure-card">
+          <div class="figure-top">
+            <span class="figure-label">Perfect Order Index (OTIF)</span>
+            <span class="badge" id="badge-poi">—</span>
+          </div>
+          <p class="figure-value tabular" id="kpi-poi">—</p>
+          <span class="figure-sub tabular" id="kpi-poi-sub">OT × IF × DF × AD</span>
+          <div class="figure-delta">
+            <span id="kpi-poi-bench">Benchmark: —</span>
+            <span id="kpi-poi-delta">—</span>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-top">
+            <span class="figure-label">Margen Operativo (EBIT)</span>
+            <span class="badge" id="badge-ebit">—</span>
+          </div>
+          <p class="figure-value tabular" id="kpi-ebit">—</p>
+          <span class="figure-sub tabular" id="kpi-ebit-sub">Utilidad operativa anual</span>
+          <div class="figure-delta">
+            <span id="kpi-ebit-bench">Benchmark: —</span>
+            <span id="kpi-ebit-delta">—</span>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-top">
+            <span class="figure-label">Ciclo Cash-to-Cash (C2C)</span>
+            <span class="badge" id="badge-c2c">—</span>
+          </div>
+          <p class="figure-value tabular" id="kpi-c2c">—</p>
+          <span class="figure-sub tabular" id="kpi-nwc-sub">Capital de Trabajo: —</span>
+          <div class="figure-delta">
+            <span id="kpi-c2c-bench">Benchmark: —</span>
+            <span id="kpi-c2c-delta">—</span>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-top">
+            <span class="figure-label">Supply Chain ROCE</span>
+            <span class="badge" id="badge-roce">—</span>
+          </div>
+          <p class="figure-value tabular" id="kpi-roce">—</p>
+          <span class="figure-sub tabular" id="kpi-roce-sub">DuPont: Margen × Rotación</span>
+          <div class="figure-delta">
+            <span id="kpi-roce-bench">Benchmark: —</span>
+            <span id="kpi-roce-delta">—</span>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-top">
+            <span class="figure-label">Equilibrio Triángulo DeSmet</span>
+            <span class="badge" id="badge-health">—</span>
+          </div>
+          <p class="figure-value tabular" id="kpi-health">—</p>
+          <span class="figure-sub tabular" id="kpi-health-sub">Índice ponderado 0–100</span>
+          <div class="figure-delta">
+            <span id="kpi-alerts-count">Alertas activas: —</span>
+            <span id="kpi-health-status">—</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. Simulador Interactivo (Controles + Gráficos Dinámicos) -->
+    <section aria-labelledby="sec-cockpit">
+      <div class="section-head">
+        <h2 id="sec-cockpit">3. Simulador del Triángulo de Cadena de Suministro y Tensión Financiera</h2>
+        <span class="section-kicker">Ajuste los tres vértices para observar la reacción en ROCE, Liquidez y Riesgo</span>
+      </div>
+
+      <div class="cockpit-grid" style="margin-top: var(--space-md);">
+
+        <!-- Columna Izquierda: 3 Vértices con Sliders y Campos Numéricos -->
+        <div class="controls-stack">
+
+          <!-- Vértice Servicio -->
+          <div class="vertex-card">
+            <div class="vertex-header">
+              <h3 class="vertex-title">Vértice I · Servicio (Pedido Perfecto)</h3>
+              <span class="vertex-tag">SCOR RL.1.1 / OTIF</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-ot">Cumplimiento On-Time (OT)</label>
+                <span class="control-hint">Entregas en ventana pactada</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-ot" min="70" max="100" step="0.1" oninput="syncFromSlider('ot', this.value)" aria-label="Slider On-Time">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-ot" min="70" max="100" step="0.1" oninput="syncFromNumber('ot', this.value)">
+                  <span class="num-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-if">Cumplimiento In-Full (IF)</label>
+                <span class="control-hint">Cantidad exacta solicitada</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-if" min="70" max="100" step="0.1" oninput="syncFromSlider('if', this.value)" aria-label="Slider In-Full">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-if" min="70" max="100" step="0.1" oninput="syncFromNumber('if', this.value)">
+                  <span class="num-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-df">Libre de Daños (Damage-Free)</label>
+                <span class="control-hint">Integridad física / envase</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-df" min="80" max="100" step="0.1" oninput="syncFromSlider('df', this.value)" aria-label="Slider Damage-Free">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-df" min="80" max="100" step="0.1" oninput="syncFromNumber('df', this.value)">
+                  <span class="num-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-ad">Documentación Exacta (Accurate-Docs)</label>
+                <span class="control-hint">Facturas, guías y certificados</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-ad" min="80" max="100" step="0.1" oninput="syncFromSlider('ad', this.value)" aria-label="Slider Accurate-Docs">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-ad" min="80" max="100" step="0.1" oninput="syncFromNumber('ad', this.value)">
+                  <span class="num-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="formula-box">
+              <div class="formula-math" id="formula-poi">POI = OT × IF × DF × AD = —</div>
+              <p class="formula-note">
+                <strong>Efecto multiplicativo (Christopher):</strong> Si cada dimensión logra 95%, el cliente solo recibe un pedido perfecto el 81.5% de las veces (0.95⁴). Los errores se acumulan en cascada.
+              </p>
+            </div>
+          </div>
+
+          <!-- Vértice Costo y Operaciones -->
+          <div class="vertex-card">
+            <div class="vertex-header">
+              <h3 class="vertex-title">Vértice II · Costo y Operaciones (P&amp;L)</h3>
+              <span class="vertex-tag">SCOR CO.1.1 / EBIT</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-rev">Facturación Anual</label>
+                <span class="control-hint">Ingresos netos anuales</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-rev" min="20" max="1200" step="5" oninput="syncFromSlider('rev', this.value)" aria-label="Slider Facturación">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-rev" min="20" max="5000" step="5" oninput="syncFromNumber('rev', this.value)">
+                  <span class="num-unit">$M</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-cogs">Costo Directo (COGS %)</label>
+                <span class="control-hint">Materiales y manufactura directa</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-cogs" min="25" max="88" step="0.5" oninput="syncFromSlider('cogs', this.value)" aria-label="Slider COGS">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-cogs" min="25" max="88" step="0.5" oninput="syncFromNumber('cogs', this.value)">
+                  <span class="num-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-log">Gastos Logísticos y Transporte (%)</label>
+                <span class="control-hint">Flete, almacenaje, aduana, picking</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-log" min="2" max="42" step="0.5" oninput="syncFromSlider('log', this.value)" aria-label="Slider Logística">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-log" min="2" max="42" step="0.5" oninput="syncFromNumber('log', this.value)">
+                  <span class="num-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-ga">Gastos Generales y Adm. (G&amp;A %)</label>
+                <span class="control-hint">Estructura comercial y soporte</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-ga" min="4" max="35" step="0.5" oninput="syncFromSlider('ga', this.value)" aria-label="Slider G&A">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-ga" min="4" max="35" step="0.5" oninput="syncFromNumber('ga', this.value)">
+                  <span class="num-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="formula-box">
+              <div class="formula-math" id="formula-ebit">EBIT = Ventas − (COGS + Logística + G&amp;A) = —</div>
+              <p class="formula-note" id="note-freight">
+                <strong>Peso del flete sobre costo operativo:</strong> En cargas de bajo valor/peso como cemento, el transporte absorbe entre 35% y 40% del costo puesto en destino.
+              </p>
+            </div>
+          </div>
+
+          <!-- Vértice Capital y Liquidez -->
+          <div class="vertex-card">
+            <div class="vertex-header">
+              <h3 class="vertex-title">Vértice III · Capital, Liquidez y ROCE</h3>
+              <span class="vertex-tag">SCOR AM.1.1 / DuPont</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-dio">Días de Inventario (DIO)</label>
+                <span class="control-hint">Inventario / (COGS / 365)</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-dio" min="2" max="120" step="0.5" oninput="syncFromSlider('dio', this.value)" aria-label="Slider DIO">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-dio" min="2" max="180" step="0.5" oninput="syncFromNumber('dio', this.value)">
+                  <span class="num-unit">d</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-dso">Días de Cobro (DSO)</label>
+                <span class="control-hint">Cuentas por Cobrar / (Ventas / 365)</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-dso" min="0" max="90" step="0.5" oninput="syncFromSlider('dso', this.value)" aria-label="Slider DSO">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-dso" min="0" max="150" step="0.5" oninput="syncFromNumber('dso', this.value)">
+                  <span class="num-unit">d</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-dpo">Días de Pago (DPO)</label>
+                <span class="control-hint">Cuentas por Pagar / (COGS / 365)</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-dpo" min="10" max="100" step="0.5" oninput="syncFromSlider('dpo', this.value)" aria-label="Slider DPO">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-dpo" min="10" max="150" step="0.5" oninput="syncFromNumber('dpo', this.value)">
+                  <span class="num-unit">d</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label-bar">
+                <label class="control-label" for="num-assets">Activos Fijos Logísticos</label>
+                <span class="control-hint">Plantas, CDs, flota y cadena de frío</span>
+              </div>
+              <div class="control-inputs">
+                <input type="range" id="slider-assets" min="10" max="300" step="5" oninput="syncFromSlider('assets', this.value)" aria-label="Slider Activos Fijos">
+                <div class="num-input-wrap">
+                  <input type="number" class="num-input" id="num-assets" min="5" max="1000" step="5" oninput="syncFromNumber('assets', this.value)">
+                  <span class="num-unit">$M</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="dupont-grid" aria-label="Descomposición DuPont del ROCE">
+              <div>
+                <div class="dupont-cell-label">Margen EBIT (%)</div>
+                <div class="dupont-cell-val tabular" id="dupont-margin">—</div>
+              </div>
+              <div>
+                <div class="dupont-cell-label">Rotación Capital</div>
+                <div class="dupont-cell-val tabular" id="dupont-turnover">—</div>
+              </div>
+              <div>
+                <div class="dupont-cell-label">Supply Chain ROCE</div>
+                <div class="dupont-cell-val tabular" id="dupont-roce">—</div>
+              </div>
+            </div>
+
+            <div class="formula-box">
+              <div class="formula-math" id="formula-c2c">C2C = DIO + DSO − DPO = —</div>
+              <p class="formula-note">
+                <strong>Creación de Valor (DuPont):</strong> ROCE = Margen EBIT % × (Ventas / Capital Empleado). Un C2C negativo libera caja para financiar el crecimiento sin deuda adicional.
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Columna Derecha: Gobernanza + Gráficos Dinámicos -->
+        <div class="viz-stack">
+
+          <!-- Reglas de Gobernanza en Vivo -->
+          <div class="governance-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Motor de Gobernanza Ejecutiva y Diagnóstico</h3>
+                <span class="chart-subtitle">Evaluación automática de tensiones entre Servicio, Costo y Caja</span>
+              </div>
+              <span class="badge badge-neutral" id="gov-summary-badge">Analizando…</span>
+            </div>
+            <div class="governance-list" id="governance-list">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Gráfico 1: Radar Triángulo DeSmet -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Triángulo de la Cadena de Suministro (DeSmet)</h3>
+                <span class="chart-subtitle">Índice normalizado 0–100 · Escenario actual vs. Benchmark del sector</span>
+              </div>
+            </div>
+            <div class="chart-split">
+              <div class="chart-canvas-wrap">
+                <canvas id="chart-radar" aria-label="Gráfico de Radar del Triángulo de DeSmet"></canvas>
+              </div>
+              <div class="chart-side-notes" id="radar-notes">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráfico 2: Cascada de Liquidez C2C -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Cascada de Liquidez: Ciclo Cash-to-Cash (C2C)</h3>
+                <span class="chart-subtitle">Descomposición temporal (días) e impacto en Capital de Trabajo ($M USD)</span>
+              </div>
+            </div>
+            <div class="chart-split">
+              <div class="chart-canvas-wrap">
+                <canvas id="chart-waterfall" aria-label="Gráfico de Cascada Cash-to-Cash"></canvas>
+              </div>
+              <div class="chart-side-notes" id="waterfall-notes">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráfico 3: Curva de Compensación (Trade-off OTIF vs Stock de Seguridad) -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Curva de Compensación: Nivel de Servicio OTIF vs. Capital Inmovilizado</h3>
+                <span class="chart-subtitle">Comportamiento exponencial del Stock de Seguridad (Modelo z-score)</span>
+              </div>
+            </div>
+            <div class="chart-split">
+              <div class="chart-canvas-wrap">
+                <canvas id="chart-tradeoff" aria-label="Gráfica de Curva de Compensación OTIF vs Stock"></canvas>
+              </div>
+              <div class="chart-side-notes" id="tradeoff-notes">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 4. Módulo Cost-to-Serve (CTS) y Curva de Ballena -->
+    <section class="cts-layout" aria-labelledby="sec-cts">
+      <div class="section-head">
+        <h2 id="sec-cts">4. Análisis Cost-to-Serve (CTS) y Curva de Ballena (Whale Curve)</h2>
+        <span class="section-kicker">Rentabilidad Real por Segmento · Ángeles, Pasajeros y Vampiros</span>
+      </div>
+
+      <!-- Whale Curve Chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title">Curva de Ballena: Utilidad Neta Acumulada por Segmento de Cliente</h3>
+            <span class="chart-subtitle">El 20–30% superior genera &gt;100% del EBIT; los Vampiros destruyen valor logístico</span>
+          </div>
+          <span class="badge" id="badge-whale-peak">Pico: —</span>
+        </div>
+        <div class="chart-canvas-wrap tall">
+          <canvas id="chart-whale" aria-label="Gráfico de Curva de Ballena Cost-to-Serve"></canvas>
+        </div>
+      </div>
+
+      <!-- Interactive CTS Table -->
+      <div class="cts-toolbar">
+        <div class="filter-group" role="group" aria-label="Filtrar segmentos por clasificación">
+          <button type="button" class="filter-btn is-active" data-filter="all" onclick="setCTSFilter('all')">Todos</button>
+          <button type="button" class="filter-btn" data-filter="angel" onclick="setCTSFilter('angel')">Ángeles</button>
+          <button type="button" class="filter-btn" data-filter="pasajero" onclick="setCTSFilter('pasajero')">Pasajeros</button>
+          <button type="button" class="filter-btn" data-filter="vampiro" onclick="setCTSFilter('vampiro')">Vampiros</button>
+        </div>
+        <span class="section-kicker">Ajuste el % de Costo Logístico (CTS) en cada fila para simular renegociación de fletes o pedidos mínimos</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="cts-table">
+          <thead>
+            <tr>
+              <th>
+                <button type="button" class="sort-btn" onclick="sortCTSTable('name')">Segmento de Cliente</button>
+              </th>
+              <th>Clasificación</th>
+              <th class="num">
+                <button type="button" class="sort-btn" onclick="sortCTSTable('revenue')">Facturación ($M)</button>
+              </th>
+              <th class="num">
+                <button type="button" class="sort-btn" onclick="sortCTSTable('grossMarginPct')">Margen Bruto (%)</button>
+              </th>
+              <th class="num">
+                <button type="button" class="sort-btn" onclick="sortCTSTable('ctsPct')">Simulador CTS (% Venta)</button>
+              </th>
+              <th class="num">Costo Logístico ($M)</th>
+              <th class="num">
+                <button type="button" class="sort-btn" onclick="sortCTSTable('netMargin')">Margen Neto Real ($M)</button>
+              </th>
+              <th class="num">Margen Neto (%)</th>
+              <th>Regla de Gobernanza Comercial</th>
+            </tr>
+          </thead>
+          <tbody id="cts-tbody">
+            <!-- Populated by JS -->
+          </tbody>
+          <tfoot id="cts-tfoot">
+            <!-- Populated by JS -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Guía Pedagógica de Fórmulas y Reglas de Gobernanza -->
+    <section aria-labelledby="sec-pedagogy">
+      <div class="section-head">
+        <h2 id="sec-pedagogy">5. Fundamentos Metodológicos, Fórmulas y Reglas de Gobernanza</h2>
+        <span class="section-kicker">Referencia Didáctica · Christopher · SCOR · Marr · DeSmet</span>
+      </div>
+
+      <div class="pedagogy-grid" style="margin-top: var(--space-md);">
+        <article class="pedagogy-card">
+          <h3>Perfect Order Index (POI / OTIF)</h3>
+          <div class="formula-math">POI (%) = OT × IF × DF × AD</div>
+          <p>
+            Mide el porcentaje de pedidos entregados a tiempo (<em>On-Time</em>), completos (<em>In-Full</em>), sin daños ni rechazos (<em>Damage-Free</em>) y con documentación exacta (<em>Accurate-Docs</em>). Es la métrica madre de confiabilidad en el modelo SCOR (RL.1.1).
+          </p>
+          <div class="pedagogy-rule">
+            <strong>Regla de Gobernanza:</strong> Nunca promediar los 4 componentes; deben multiplicarse. Un 95% en cada eslabón equivale a solo 81.5% de órdenes perfectas.
+          </div>
+        </article>
+
+        <article class="pedagogy-card">
+          <h3>Ciclo Cash-to-Cash (C2C) y Liquidez</h3>
+          <div class="formula-math">C2C (días) = DIO + DSO − DPO</div>
+          <p>
+            Calcula los días transcurridos desde que la empresa paga por sus insumos (<em>DPO</em>) hasta que cobra la venta del producto terminado (<em>DIO + DSO</em>). Un C2C negativo implica que los clientes financian la operación antes de vencer el pago a proveedores.
+          </p>
+          <div class="pedagogy-rule">
+            <strong>Regla de Gobernanza:</strong> Reducir el DIO mediante pronósticos y visibilidad IIoT libera caja directa sin sacrificar el margen comercial ni presionar abusivamente al proveedor.
+          </div>
+        </article>
+
+        <article class="pedagogy-card">
+          <h3>Supply Chain ROCE y Modelo DuPont</h3>
+          <div class="formula-math">ROCE = (EBIT / Ventas) × (Ventas / Capital Empleado)</div>
+          <p>
+            Integra los tres vértices del triángulo de DeSmet en un único retorno sobre el capital empleado (Capital de Trabajo Neto + Activos Fijos Logísticos). Muestra si la empresa crea valor mediante margen operativo o mediante velocidad de rotación de activos.
+          </p>
+          <div class="pedagogy-rule">
+            <strong>Regla de Gobernanza:</strong> Evitar la «trampa del costo unitario»: comprar lotes gigantes por descuento baja el COGS, pero infla el DIO y destruye el ROCE.
+          </div>
+        </article>
+
+        <article class="pedagogy-card">
+          <h3>Curva de Compensación del Stock de Seguridad</h3>
+          <div class="formula-math">SS = z(CSL) × σ_demanda × √L</div>
+          <p>
+            La relación entre el nivel de servicio (CSL / OTIF) y el inventario de seguridad es no lineal. Pasar de 95% a 99.5% exige aumentar el factor estadístico <em>z</em> de 1.645 a 2.576 (+56% de stock de seguridad) para cubrir colas estadísticas de demanda.
+          </p>
+          <div class="pedagogy-rule">
+            <strong>Regla de Gobernanza:</strong> Reservar niveles de servicio &gt;99% únicamente para productos críticos (clase A / cadena de frío FEFO) y segmentar la promesa por rentabilidad.
+          </div>
+        </article>
+
+        <article class="pedagogy-card">
+          <h3>Cost-to-Serve (CTS) y Curva de Ballena</h3>
+          <div class="formula-math">Margen Neto Real = Margen Bruto − CTS Logístico</div>
+          <p>
+            El margen bruto contable oculta el costo real de atender pedidos urgentes, entregas fraccionadas, esperas en obra, devoluciones o rutas dispersas. La Curva de Ballena ordena los clientes de mayor a menor contribución neta acumulada.
+          </p>
+          <div class="pedagogy-rule">
+            <strong>Regla de Gobernanza:</strong> Proteger a los <em>Ángeles</em> con SLA prioritarios, automatizar a los <em>Pasajeros</em> y exigir lote mínimo, recargo logístico o re-precio a los <em>Vampiros</em>.
+          </div>
+        </article>
+
+        <article class="pedagogy-card">
+          <h3>Posicionamiento OPP (MTS, ATO, BTO, ETO)</h3>
+          <div class="formula-math">Días de Respuesta vs. Riesgo de Obsolescencia</div>
+          <p>
+            El Punto de Desacoplamiento del Pedido (<em>Order Penetration Point</em>) define si la cadena produce contra pronóstico (MTS en cemento/consumo) o ensambla bajo pedido (BTO en tecnología). Cuanto más aguas arriba está el OPP, menor es el DIO.
+          </p>
+          <div class="pedagogy-rule">
+            <strong>Regla de Gobernanza:</strong> En industrias MTS con alta estacionalidad o bloqueos viales, dimensionar días de inventario de seguridad dinámicos con Gemelos Digitales (DSCT).
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div>
+        <strong>Marco Teórico Integrado:</strong> Martin Christopher (<em>Logistics &amp; Supply Chain Management</em>), Bernard Marr (<em>KPIs: DIFOT, DIO, DSO, DPO, OFCT</em>), Modelo SCOR (<em>RL.1.1, CO.1.1, AM.1.1</em>), Bram DeSmet (<em>Supply Chain Triangle</em>) y casos aplicados en industria cementera, consumo masivo, retail, BTO y cadena de frío.
+      </div>
+      <div class="tabular">
+        Tema 13 · Supply Chain Analytics
+      </div>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* ============================================================
+       1. INDUSTRY ARCHETYPES DATA (5 CALIBRATED CASES)
+       ============================================================ */
+    const ARCHETYPES = {
+      fancesa: {
+        id: `fancesa`,
+        code: `ARQUETIPO 01`,
+        title: `Manufactura Pesada / Cemento`,
+        caseName: `Caso FANCESA S.A. (Bolivia)`,
+        opp: `MTS (Make-to-Stock)`,
+        freightIntensity: `35%–40% del costo puesto en obra`,
+        description: `Industria de proceso continuo con relación valor/peso muy baja, alta intensidad de capital en hornos/molinos y rutas troncales vulnerables a bloqueos. El costo de transporte por tonelada y la confiabilidad de entrega en obra determinan el margen neto.`,
+        params: {
+          ot: 95.0,
+          if: 98.0,
+          df: 99.0,
+          ad: 98.95,
+          rev: 120,
+          cogs: 48.0,
+          log: 22.0,
+          ga: 14.0,
+          dio: 42.5,
+          dso: 38.0,
+          dpo: 45.0,
+          assets: 85
+        },
+        benchmark: {
+          poi: 91.2,
+          ebitPct: 16.0,
+          c2c: 35.5,
+          roce: 19.6,
+          radarService: 76,
+          radarCost: 72,
+          radarCash: 58
+        },
+        tradeoffScale: 1.15,
+        ctsSegments: [
+          { id: `f1`, name: `Constructoras Troncales (Carga Completa 28t)`, tier: `angel`, revenue: 46.0, grossMarginPct: 54.0, ctsPct: 14.0, rule: `Prioridad de despacho y programación JIT en silos` },
+          { id: `f2`, name: `Distribuidores Mayoristas Departamentales`, tier: `angel`, revenue: 34.0, grossMarginPct: 52.0, ctsPct: 18.5, rule: `Bonificación por retiro en planta (Ex-Works)` },
+          { id: `f3`, name: `Ferreterías Urbanas (Pallet Mixto)`, tier: `pasajero`, revenue: 24.0, grossMarginPct: 50.0, ctsPct: 24.5, rule: `Consolidar rutas semanales y pedido mínimo 10t` },
+          { id: `f4`, name: `Obras Dispersas / Rutas Secundarias`, tier: `pasajero`, revenue: 10.0, grossMarginPct: 49.0, ctsPct: 33.0, rule: `Transferir recargo por estadía y retorno vacío` },
+          { id: `f5`, name: `Pedidos Fraccionados de Emergencia (<5t)`, tier: `vampiro`, revenue: 6.0, grossMarginPct: 47.0, ctsPct: 56.0, rule: `Exigir recargo de flete falso o migrar a distribuidor` }
+        ]
+      },
+      cbn: {
+        id: `cbn`,
+        code: `ARQUETIPO 02`,
+        title: `Consumo Masivo / Bebidas`,
+        caseName: `Caso CBN / AB InBev / Unilever`,
+        opp: `MTS Alta Rotación + Logística Inversa`,
+        freightIntensity: `Retornabilidad y capilaridad urbana`,
+        description: `Alta frecuencia de reposición en miles de puntos de venta (canal tradicional y moderno), con fuerte componente de logística inversa por envases retornables. La extensión del DPO (60 días) genera un ciclo Cash-to-Cash negativo.`,
+        params: {
+          ot: 98.5,
+          if: 99.0,
+          df: 99.5,
+          ad: 99.46,
+          rev: 450,
+          cogs: 54.0,
+          log: 11.0,
+          ga: 17.0,
+          dio: 24.0,
+          dso: 28.0,
+          dpo: 60.0,
+          assets: 95
+        },
+        benchmark: {
+          poi: 96.5,
+          ebitPct: 18.0,
+          c2c: -8.0,
+          roce: 88.2,
+          radarService: 89,
+          radarCost: 84,
+          radarCash: 86
+        },
+        tradeoffScale: 0.90,
+        ctsSegments: [
+          { id: `c1`, name: `Cadenas de Supermercados (Cross-Docking)`, tier: `angel`, revenue: 165.0, grossMarginPct: 47.5, ctsPct: 7.5, rule: `Integración EDI / VMI y descarga en ventana fija` },
+          { id: `c2`, name: `Macro-Distribuidores Regionales`, tier: `angel`, revenue: 130.0, grossMarginPct: 46.0, ctsPct: 9.0, rule: `Incentivos por retorno rápido de envases y cajas` },
+          { id: `c3`, name: `Tiendas de Barrio y Kioscos (Preventa)`, tier: `pasajero`, revenue: 95.0, grossMarginPct: 45.0, ctsPct: 15.5, rule: `Ruteo dinámico por GPS y preventa digital B2B` },
+          { id: `c4`, name: `Eventos y Canal HORECA Estacional`, tier: `pasajero`, revenue: 38.0, grossMarginPct: 44.0, ctsPct: 22.0, rule: `Cobro anticipado por equipamiento frío prestado` },
+          { id: `c5`, name: `Puntos Remotos con Alta Merma de Envase`, tier: `vampiro`, revenue: 22.0, grossMarginPct: 42.0, ctsPct: 48.0, rule: `Migrar a envase no retornable o sub-distribuidor local` }
+        ]
+      },
+      amazon: {
+        id: `amazon`,
+        code: `ARQUETIPO 03`,
+        title: `Retail Omnicanal y E-Commerce`,
+        caseName: `Caso Amazon / Walmart`,
+        opp: `Cross-Docking & Fulfillment Densificado`,
+        freightIntensity: `Última milla y tasa de devoluciones`,
+        description: `Competencia basada en velocidad de entrega y disponibilidad en góndola (OSA). El cobro inmediato al consumidor (DSO ~3d) combinado con pago a 45 días produce caja negativa que financia centros de distribución automatizados.`,
+        params: {
+          ot: 99.2,
+          if: 99.6,
+          df: 99.8,
+          ad: 99.9,
+          rev: 800,
+          cogs: 72.0,
+          log: 12.0,
+          ga: 9.5,
+          dio: 30.0,
+          dso: 3.0,
+          dpo: 45.0,
+          assets: 140
+        },
+        benchmark: {
+          poi: 98.5,
+          ebitPct: 6.5,
+          c2c: -12.0,
+          roce: 45.2,
+          radarService: 95,
+          radarCost: 70,
+          radarCash: 90
+        },
+        tradeoffScale: 1.00,
+        ctsSegments: [
+          { id: `a1`, name: `Suscriptores Recurrentes (Cesta Consolidada)`, tier: `angel`, revenue: 310.0, grossMarginPct: 30.0, ctsPct: 8.0, rule: `Promesa Same-Day con consolidación en un envío` },
+          { id: `a2`, name: `Retiro en Tienda (Click & Collect / BOPIS)`, tier: `angel`, revenue: 220.0, grossMarginPct: 29.0, ctsPct: 6.5, rule: `Incentivar BOPIS para eliminar costo de última milla` },
+          { id: `a3`, name: `Compradores Estacionales de Electrónica`, tier: `pasajero`, revenue: 155.0, grossMarginPct: 26.0, ctsPct: 14.5, rule: `Umbral de envío gratuito sobre ticket promedio` },
+          { id: `a4`, name: `Envíos Express Rurales Dispersos`, tier: `pasajero`, revenue: 70.0, grossMarginPct: 27.0, ctsPct: 23.0, rule: `Uso de lockers de terceros y puntos aliados` },
+          { id: `a5`, name: `Devoluciones Seriales de Moda (Logística Inversa)`, tier: `vampiro`, revenue: 45.0, grossMarginPct: 28.0, ctsPct: 39.0, rule: `Cargo por recolección inversa y validación virtual de talla` }
+        ]
+      },
+      dell: {
+        id: `dell`,
+        code: `ARQUETIPO 04`,
+        title: `Tecnología y Ensamble BTO`,
+        caseName: `Caso Dell Technologies`,
+        opp: `BTO / ATO (Ensamble Bajo Pedido)`,
+        freightIntensity: `Aéreo / multimodal de alta densidad de valor`,
+        description: `Desacoplamiento del inventario en componentes modulares (OPP en ensamble final). Con solo 8 días de inventario y 2 días de cobro frente a 45 días de pago, logra un C2C de -35 días: la cadena genera liquidez masiva por cada dólar vendido.`,
+        params: {
+          ot: 98.5,
+          if: 99.2,
+          df: 99.7,
+          ad: 99.78,
+          rev: 600,
+          cogs: 76.0,
+          log: 5.5,
+          ga: 10.5,
+          dio: 8.0,
+          dso: 2.0,
+          dpo: 45.0,
+          assets: 65
+        },
+        benchmark: {
+          poi: 97.2,
+          ebitPct: 8.0,
+          c2c: -35.0,
+          roce: 217.0,
+          radarService: 91,
+          radarCost: 78,
+          radarCash: 98
+        },
+        tradeoffScale: 0.72,
+        ctsSegments: [
+          { id: `d1`, name: `Contratos Corporativos B2B (Lotes Estandarizados)`, tier: `angel`, revenue: 260.0, grossMarginPct: 25.5, ctsPct: 3.5, rule: `Configuración pre-validada y entrega directa de fábrica` },
+          { id: `d2`, name: `Sector Público y Educación (Volumen Programado)`, tier: `angel`, revenue: 145.0, grossMarginPct: 24.0, ctsPct: 4.5, rule: `Transporte consolidado marítimo/terrestre planificado` },
+          { id: `d3`, name: `Venta Directa E-Commerce Configurable`, tier: `pasajero`, revenue: 115.0, grossMarginPct: 23.0, ctsPct: 8.0, rule: `Optimizar modularidad de SKU para evitar demoras` },
+          { id: `d4`, name: `PyMEs con Soporte On-Site Urgente`, tier: `pasajero`, revenue: 52.0, grossMarginPct: 22.0, ctsPct: 16.5, rule: `Cobrar SLA de reposición de repuestos en 24h` },
+          { id: `d5`, name: `Pedidos Custom de 1 Unidad con Flete Aéreo Urgente`, tier: `vampiro`, revenue: 28.0, grossMarginPct: 21.0, ctsPct: 31.0, rule: `Restringir envío aéreo sin cargo; agrupar órdenes` }
+        ]
+      },
+      inti: {
+        id: `inti`,
+        code: `ARQUETIPO 05`,
+        title: `Farmacéutica y Cadena de Frío`,
+        caseName: `Caso Droguería Inti S.A.`,
+        opp: `FEFO Estricto + Trazabilidad Térmica`,
+        freightIntensity: `Cadena de frío validada y cumplimiento sanitario`,
+        description: `Nivel de servicio crítico (CSL > 99.5%) por impacto en salud pública. Exige inventario regulatorio de resguardo (DIO ~75d), rotación estricta por vencimiento (FEFO) y cobranza institucional lenta (DSO ~45d), demandando alto Capital de Trabajo.`,
+        params: {
+          ot: 99.8,
+          if: 99.9,
+          df: 99.9,
+          ad: 99.9,
+          rev: 180,
+          cogs: 46.0,
+          log: 14.0,
+          ga: 22.0,
+          dio: 75.0,
+          dso: 45.0,
+          dpo: 30.0,
+          assets: 65
+        },
+        benchmark: {
+          poi: 99.5,
+          ebitPct: 18.0,
+          c2c: 90.0,
+          roce: 34.4,
+          radarService: 98,
+          radarCost: 75,
+          radarCash: 34
+        },
+        tradeoffScale: 1.45,
+        ctsSegments: [
+          { id: `i1`, name: `Cadenas de Farmacias Privadas (Reposición Programada)`, tier: `angel`, revenue: 72.0, grossMarginPct: 56.0, ctsPct: 9.0, rule: `Ventanas fijas de recepción y trazabilidad lote/FEFO` },
+          { id: `i2`, name: `Clínicas Privadas de Alta Complejidad`, tier: `angel`, revenue: 44.0, grossMarginPct: 55.0, ctsPct: 11.5, rule: `Consignación controlada con reposición automática` },
+          { id: `i3`, name: `Farmacias Independientes Urbanas`, tier: `pasajero`, revenue: 36.0, grossMarginPct: 52.0, ctsPct: 18.0, rule: `Portal B2B con frecuencia de entrega cada 48 horas` },
+          { id: `i4`, name: `Hospitales Públicos (Licitación / Cobro Largo)`, tier: `pasajero`, revenue: 18.0, grossMarginPct: 50.0, ctsPct: 24.0, rule: `Factoring o ajuste de precio por DSO > 90 días` },
+          { id: `i5`, name: `Despachos Urgentes Refrigerados Rurales (<2 cajas)`, tier: `vampiro`, revenue: 10.0, grossMarginPct: 48.0, ctsPct: 54.0, rule: `Operar vía operador logístico especializado consolidado` }
+        ]
+      }
+    };
+
+    /* ============================================================
+       2. GLOBAL STATE & PALETTE TOKENS
+       ============================================================ */
+    let currentState = {
+      archetypeId: `fancesa`,
+      params: { ...ARCHETYPES.fancesa.params },
+      ctsOverrides: {},
+      ctsFilter: `all`,
+      ctsSortKey: `netMargin`,
+      ctsSortDir: `desc`
+    };
+
+    const charts = {
+      radar: null,
+      waterfall: null,
+      tradeoff: null,
+      whale: null
+    };
+
+    function getCSSColor(varName) {
+      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    }
+
+    /* ============================================================
+       3. CORE ANALYTICAL ENGINE
+       ============================================================ */
+    function computeMetrics(p) {
+      const poi = (p.ot / 100) * (p.if / 100) * (p.df / 100) * (p.ad / 100) * 100;
+      const totalCostPct = p.cogs + p.log + p.ga;
+      const ebitPct = 100 - totalCostPct;
+      const ebitUsd = p.rev * (ebitPct / 100);
+      const cogsUsd = p.rev * (p.cogs / 100);
+      const logUsd = p.rev * (p.log / 100);
+      const gaUsd = p.rev * (p.ga / 100);
+
+      const c2c = p.dio + p.dso - p.dpo;
+      const invUsd = (cogsUsd / 365) * p.dio;
+      const arUsd = (p.rev / 365) * p.dso;
+      const apUsd = (cogsUsd / 365) * p.dpo;
+      const nwcUsd = invUsd + arUsd - apUsd;
+
+      const capitalEmployed = nwcUsd + p.assets;
+      const isSelfFunded = capitalEmployed <= 0.5;
+      const capitalTurnover = isSelfFunded ? null : (p.rev / capitalEmployed);
+      const roce = isSelfFunded ? null : ((ebitUsd / capitalEmployed) * 100);
+
+      // Normalized 0-100 DeSmet Triangle scores
+      const scoreService = Math.max(0, Math.min(100, ((poi - 70) / 30) * 100));
+      const scoreCost = Math.max(0, Math.min(100, ((ebitPct + 5) / 30) * 100));
+      const scoreCash = Math.max(0, Math.min(100, ((110 - c2c) / 155) * 100));
+      const healthIndex = Math.round((scoreService * 0.34) + (scoreCost * 0.33) + (scoreCash * 0.33));
+
+      // Safety stock statistical curve helper (inverse normal approximation)
+      const invTurns = p.dio > 0 ? 365 / p.dio : 0;
+      const freightShareOfOp = (p.cogs + p.log) > 0 ? (p.log / (p.cogs + p.log)) * 100 : 0;
+
+      return {
+        poi,
+        totalCostPct,
+        ebitPct,
+        ebitUsd,
+        cogsUsd,
+        logUsd,
+        gaUsd,
+        c2c,
+        invUsd,
+        arUsd,
+        apUsd,
+        nwcUsd,
+        capitalEmployed,
+        isSelfFunded,
+        capitalTurnover,
+        roce,
+        scoreService,
+        scoreCost,
+        scoreCash,
+        healthIndex,
+        invTurns,
+        freightShareOfOp
+      };
+    }
+
+    // Rational approximation of inverse normal CDF for CSL -> z-score
+    function cslToZScore(cslPct) {
+      const p = Math.max(0.51, Math.min(0.9995, cslPct / 100));
+      const t = Math.sqrt(-2 * Math.log(1 - p));
+      const c0 = 2.515517, c1 = 0.802853, c2 = 0.010328;
+      const d1 = 1.432788, d2 = 0.189269, d3 = 0.001308;
+      return t - (c0 + c1 * t + c2 * t * t) / (1 + d1 * t + d2 * t * t + d3 * t * t * t);
+    }
+
+    function computeSafetyStockUsd(cslPct, p, arch) {
+      const z = cslToZScore(cslPct);
+      const dailyCogs = (p.rev * (p.cogs / 100)) / 365;
+      // Calibrated safety stock buffer as function of z-score & industry volatility
+      const scale = arch.tradeoffScale || 1.0;
+      const ssDays = z * 6.5 * scale;
+      return {
+        z,
+        ssDays,
+        ssUsd: dailyCogs * ssDays
+      };
+    }
+
+    /* ============================================================
+       4. GOVERNANCE RULES ENGINE
+       ============================================================ */
+    function evaluateGovernance(p, m, arch) {
+      const alerts = [];
+
+      // Rule 1: Multiplicative POI penalty / Service compliance
+      if (m.poi < arch.benchmark.poi - 3.0) {
+        alerts.push({
+          type: `error`,
+          badge: `ALERTA DE SERVICIO`,
+          title: `Ruptura de Promesa al Cliente (POI ${m.poi.toFixed(1)}% vs ${arch.benchmark.poi.toFixed(1)}% sector)`,
+          body: `La multiplicación de errores (OT×IF×DF×AD) degrada la experiencia real. Priorizar el eslabón más débil entre entrega a tiempo (${p.ot.toFixed(1)}%) y despacho completo (${p.if.toFixed(1)}%).`
+        });
+      } else if (m.poi >= arch.benchmark.poi) {
+        alerts.push({
+          type: `positive`,
+          badge: `APROBADO · SERVICIO`,
+          title: `Confiabilidad SCOR por encima del Benchmark (${m.poi.toFixed(1)}%)`,
+          body: `El cumplimiento multiplicativo sostiene la retención de clientes sin recurrir a descuentos compensatorios.`
+        });
+      } else {
+        alerts.push({
+          type: `warning`,
+          badge: `VIGILANCIA`,
+          title: `Brecha Moderada de Pedido Perfecto (${m.poi.toFixed(1)}%)`,
+          body: `Se ubica ${(arch.benchmark.poi - m.poi).toFixed(1)} pp debajo del estándar sectorial. Auditar precisión documental (${p.ad.toFixed(1)}%) para mejoras de bajo costo.`
+        });
+      }
+
+      // Rule 2: EBIT Margin & Freight Pressure
+      if (m.ebitPct <= 0) {
+        alerts.push({
+          type: `error`,
+          badge: `ALERTA CRÍTICA P&L`,
+          title: `Destrucción Operativa de Valor (EBIT ${m.ebitPct.toFixed(1)}%)`,
+          body: `La suma de COGS (${p.cogs}%), Logística (${p.log}%) y G&A (${p.ga}%) excede el 100% de las ventas. Reestructurar tarifas de flete o mezcla de segmentos Vampiro.`
+        });
+      } else if (p.log > 20 && arch.id === `fancesa`) {
+        alerts.push({
+          type: `warning`,
+          badge: `TENSIÓN DE FLETE`,
+          title: `Alta Presión de Transporte (${p.log.toFixed(1)}% s/ ventas · ${m.freightShareOfOp.toFixed(1)}% del costo operativo)`,
+          body: `En cargas pesadas como cemento, optimizar utilización de flota y backhaul es más rentable que recortar el precio comercial.`
+        });
+      } else if (m.ebitPct >= arch.benchmark.ebitPct) {
+        alerts.push({
+          type: `positive`,
+          badge: `APROBADO · MARGEN`,
+          title: `Margen EBIT Saludable (${m.ebitPct.toFixed(1)}% · $${m.ebitUsd.toFixed(1)}M)`,
+          body: `La eficiencia operativa supera la referencia sectorial de ${arch.benchmark.ebitPct.toFixed(1)}%.`
+        });
+      }
+
+      // Rule 3: Cash-to-Cash & Working Capital Trap
+      if (m.c2c < 0) {
+        alerts.push({
+          type: `positive`,
+          badge: `MOTOR DE LIQUIDEZ`,
+          title: `Ciclo Cash-to-Cash Negativo (${m.c2c.toFixed(1)} días · NWC $${m.nwcUsd.toFixed(1)}M)`,
+          body: `Los clientes y proveedores financian la operación por $${Math.abs(m.nwcUsd).toFixed(1)}M. El crecimiento en ventas genera caja neta inmediata.`
+        });
+      } else if (m.c2c > 65 && arch.id !== `inti`) {
+        alerts.push({
+          type: `error`,
+          badge: `ESTRÉS DE CAJA`,
+          title: `Inmovilización Crítica de Capital (C2C ${m.c2c.toFixed(1)} días)`,
+          body: `Mantener $${m.nwcUsd.toFixed(1)}M atrapados en inventario y cuentas por cobrar erosiona el ROCE. Verificar la «trampa del costo unitario» por sobre-compra.`
+        });
+      } else if (m.c2c > arch.benchmark.c2c + 12) {
+        alerts.push({
+          type: `warning`,
+          badge: `VIGILANCIA CAJA`,
+          title: `Deterioro de Liquidez frente al Sector (+${(m.c2c - arch.benchmark.c2c).toFixed(1)} días)`,
+          body: `Cada día adicional de DIO cuesta $${(m.cogsUsd / 365).toFixed(2)}M en capital inmovilizado.`
+        });
+      }
+
+      // Rule 4: Exponential Safety Stock Warning
+      if (m.poi > 98.8 && p.dio > 35 && arch.id !== `inti`) {
+        alerts.push({
+          type: `warning`,
+          badge: `RENDIMIENTO DECRECIENTE`,
+          title: `Sobrecosto Exponencial de Stock de Seguridad`,
+          body: `Sostener un OTIF >98.8% junto con ${p.dio.toFixed(0)} días de inventario eleva el riesgo de obsolescencia sin aporte proporcional en margen.`
+        });
+      }
+
+      // Rule 5: ROCE check
+      if (m.isSelfFunded && m.ebitUsd > 0) {
+        alerts.push({
+          type: `positive`,
+          badge: `ROCE AUTOFINANCIADO`,
+          title: `Capital de Trabajo Negativo supera Activos Logísticos`,
+          body: `La rotación extrema de caja cubre el 100% de la inversión logística fija.`
+        });
+      } else if (m.roce !== null && m.roce < 12 && m.ebitUsd > 0) {
+        alerts.push({
+          type: `error`,
+          badge: `ALERTA DE VALOR`,
+          title: `ROCE (${m.roce.toFixed(1)}%) por debajo del Costo de Capital WACC típico (12%)`,
+          body: `La cadena de suministro opera con bajo retorno sobre activos. Se requiere elevar rotación de capital (${m.capitalTurnover.toFixed(2)}x) o depurar activos ociosos.`
+        });
+      }
+
+      return alerts.slice(0, 4);
+    }
+
+    /* ============================================================
+       5. UI RENDERING & SYNC HANDLERS
+       ============================================================ */
+    function renderArchetypeCards() {
+      const container = document.getElementById(`archetype-grid`);
+      if (!container) return;
+
+      container.innerHTML = Object.values(ARCHETYPES).map((arch) => {
+        const isActive = arch.id === currentState.archetypeId;
+        const c2c = (arch.params.dio + arch.params.dso - arch.params.dpo).toFixed(1);
+        return `
+          <button
+            type="button"
+            class="archetype-btn ${isActive ? `is-active` : ``}"
+            role="radio"
+            aria-checked="${isActive ? `true` : `false`}"
+            onclick="selectArchetype('${arch.id}')"
+          >
+            <span class="archetype-code">
+              <span>${arch.code}</span>
+              <span>${isActive ? `ACTIVO` : ``}</span>
+            </span>
+            <span class="archetype-title">${arch.title}</span>
+            <span class="archetype-case">${arch.caseName}</span>
+            <span class="archetype-meta tabular">OTIF ${arch.benchmark.poi}% · C2C ${c2c}d</span>
+          </button>
+        `;
+      }).join(``);
+    }
+
+    function renderDossier(arch) {
+      const titleEl = document.getElementById(`dossier-title`);
+      const descEl = document.getElementById(`dossier-desc`);
+      const specsEl = document.getElementById(`dossier-specs`);
+      if (titleEl) titleEl.textContent = `${arch.title} — ${arch.caseName}`;
+      if (descEl) descEl.textContent = arch.description;
+      if (specsEl) {
+        specsEl.innerHTML = `
+          <div>
+            <div class="spec-item-label">Modelo OPP</div>
+            <div class="spec-item-val">${arch.opp}</div>
+          </div>
+          <div>
+            <div class="spec-item-label">Perfil Logístico</div>
+            <div class="spec-item-val">${arch.freightIntensity}</div>
+          </div>
+          <div>
+            <div class="spec-item-label">Benchmark OTIF</div>
+            <div class="spec-item-val tabular">${arch.benchmark.poi.toFixed(1)}%</div>
+          </div>
+          <div>
+            <div class="spec-item-label">Benchmark C2C</div>
+            <div class="spec-item-val tabular">${arch.benchmark.c2c.toFixed(1)} días</div>
+          </div>
+        `;
+      }
+    }
+
+    function populateInputsFromState() {
+      const p = currentState.params;
+      const keys = [`ot`, `if`, `df`, `ad`, `rev`, `cogs`, `log`, `ga`, `dio`, `dso`, `dpo`, `assets`];
+      keys.forEach((k) => {
+        const slider = document.getElementById(`slider-${k}`);
+        const num = document.getElementById(`num-${k}`);
+        if (slider) slider.value = p[k];
+        if (num) num.value = p[k];
+      });
+    }
+
+    function syncFromSlider(key, rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      currentState.params[key] = val;
+      const numEl = document.getElementById(`num-${key}`);
+      if (numEl) numEl.value = val;
+      updateDashboard();
+      persistState();
+    }
+
+    function syncFromNumber(key, rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      const sliderEl = document.getElementById(`slider-${key}`);
+      let clamped = val;
+      if (sliderEl) {
+        const min = parseFloat(sliderEl.min);
+        const max = parseFloat(sliderEl.max);
+        // Allow numeric field slightly wider bounds for rev/dio/assets if configured, else keep within sane bounds
+        if (key === `ot` || key === `if` || key === `df` || key === `ad`) {
+          clamped = Math.max(0, Math.min(100, val));
+        } else {
+          clamped = Math.max(0, val);
+        }
+        sliderEl.value = Math.max(min, Math.min(max, clamped));
+      }
+      currentState.params[key] = clamped;
+      updateDashboard();
+      persistState();
+    }
+
+    function selectArchetype(archId) {
+      const arch = ARCHETYPES[archId];
+      if (!arch) return;
+      currentState.archetypeId = archId;
+      currentState.params = { ...arch.params };
+      currentState.ctsOverrides = {};
+      currentState.ctsFilter = `all`;
+      renderArchetypeCards();
+      renderDossier(arch);
+      populateInputsFromState();
+      syncFilterButtons();
+      updateDashboard();
+      showToast(`Cargado: ${arch.caseName}`);
+      persistState();
+    }
+
+    function handleResetPreset(btn) {
+      const arch = ARCHETYPES[currentState.archetypeId];
+      if (!arch) return;
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Confirmar Restablecimiento`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            if (span) span.textContent = `Restablecer Arquetipo`;
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Restablecer Arquetipo`;
+      }
+      currentState.params = { ...arch.params };
+      currentState.ctsOverrides = {};
+      populateInputsFromState();
+      updateDashboard();
+      showToast(`Parámetros restablecidos al caso base.`);
+      persistState();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById(`status-toast`);
+      if (!el) return;
+      el.textContent = msg;
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.textContent = ``;
+      }, 3200);
+    }
+
+    function setBadge(elId, type, text) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = `badge badge-${type}`;
+      el.textContent = text;
+    }
+
+    /* ============================================================
+       6. KPI, FORMULA, RADAR, WATERFALL, TRADEOFF, WHALE UPDATES
+       ============================================================ */
+    function updateDashboard() {
+      const arch = ARCHETYPES[currentState.archetypeId] || ARCHETYPES.fancesa;
+      const p = currentState.params;
+      const m = computeMetrics(p);
+      const alerts = evaluateGovernance(p, m, arch);
+
+      // Update KPI Cards
+      const elPoi = document.getElementById(`kpi-poi`);
+      const elPoiSub = document.getElementById(`kpi-poi-sub`);
+      const elPoiBench = document.getElementById(`kpi-poi-bench`);
+      const elPoiDelta = document.getElementById(`kpi-poi-delta`);
+      if (elPoi) elPoi.textContent = `${m.poi.toFixed(1)}%`;
+      if (elPoiSub) elPoiSub.textContent = `${p.ot.toFixed(1)}% × ${p.if.toFixed(1)}% × ${p.df.toFixed(1)}% × ${p.ad.toFixed(1)}%`;
+      if (elPoiBench) elPoiBench.textContent = `Benchmark: ${arch.benchmark.poi.toFixed(1)}%`;
+      const poiDiff = m.poi - arch.benchmark.poi;
+      if (elPoiDelta) {
+        elPoiDelta.textContent = `${poiDiff >= 0 ? `+` : ``}${poiDiff.toFixed(1)} pp`;
+        elPoiDelta.style.color = poiDiff >= 0 ? `var(--positive)` : `var(--error)`;
+      }
+      if (m.poi >= arch.benchmark.poi) setBadge(`badge-poi`, `positive`, `ÓPTIMO`);
+      else if (m.poi >= arch.benchmark.poi - 3) setBadge(`badge-poi`, `warning`, `VIGILANCIA`);
+      else setBadge(`badge-poi`, `error`, `ALERTA`);
+
+      // EBIT KPI
+      const elEbit = document.getElementById(`kpi-ebit`);
+      const elEbitSub = document.getElementById(`kpi-ebit-sub`);
+      const elEbitBench = document.getElementById(`kpi-ebit-bench`);
+      const elEbitDelta = document.getElementById(`kpi-ebit-delta`);
+      if (elEbit) elEbit.textContent = `${m.ebitPct.toFixed(1)}%`;
+      if (elEbitSub) elEbitSub.textContent = `$${m.ebitUsd.toFixed(1)}M EBIT sobre $${p.rev.toFixed(0)}M`;
+      if (elEbitBench) elEbitBench.textContent = `Benchmark: ${arch.benchmark.ebitPct.toFixed(1)}%`;
+      const ebitDiff = m.ebitPct - arch.benchmark.ebitPct;
+      if (elEbitDelta) {
+        elEbitDelta.textContent = `${ebitDiff >= 0 ? `+` : ``}${ebitDiff.toFixed(1)} pp`;
+        elEbitDelta.style.color = ebitDiff >= 0 ? `var(--positive)` : `var(--error)`;
+      }
+      if (m.ebitPct <= 0) setBadge(`badge-ebit`, `error`, `PÉRDIDA`);
+      else if (m.ebitPct >= arch.benchmark.ebitPct) setBadge(`badge-ebit`, `positive`, `ÓPTIMO`);
+      else setBadge(`badge-ebit`, `warning`, `AJUSTADO`);
+
+      // C2C KPI
+      const elC2c = document.getElementById(`kpi-c2c`);
+      const elNwcSub = document.getElementById(`kpi-nwc-sub`);
+      const elC2cBench = document.getElementById(`kpi-c2c-bench`);
+      const elC2cDelta = document.getElementById(`kpi-c2c-delta`);
+      if (elC2c) elC2c.textContent = `${m.c2c.toFixed(1)} d`;
+      if (elNwcSub) elNwcSub.textContent = `Capital Trabajo: ${m.nwcUsd < 0 ? `-$` + Math.abs(m.nwcUsd).toFixed(1) : `$` + m.nwcUsd.toFixed(1)}M`;
+      if (elC2cBench) elC2cBench.textContent = `Benchmark: ${arch.benchmark.c2c.toFixed(1)} d`;
+      const c2cDiff = m.c2c - arch.benchmark.c2c;
+      if (elC2cDelta) {
+        elC2cDelta.textContent = `${c2cDiff >= 0 ? `+` : ``}${c2cDiff.toFixed(1)} d`;
+        elC2cDelta.style.color = c2cDiff <= 0 ? `var(--positive)` : `var(--error)`;
+      }
+      if (m.c2c < 0 || m.c2c <= arch.benchmark.c2c) setBadge(`badge-c2c`, `positive`, m.c2c < 0 ? `CAJA LIBRE` : `ÓPTIMO`);
+      else if (m.c2c <= arch.benchmark.c2c + 15) setBadge(`badge-c2c`, `warning`, `VIGILANCIA`);
+      else setBadge(`badge-c2c`, `error`, `ESTRÉS`);
+
+      // ROCE KPI
+      const elRoce = document.getElementById(`kpi-roce`);
+      const elRoceSub = document.getElementById(`kpi-roce-sub`);
+      const elRoceBench = document.getElementById(`kpi-roce-bench`);
+      const elRoceDelta = document.getElementById(`kpi-roce-delta`);
+      if (elRoce) elRoce.textContent = m.isSelfFunded ? `Autofin.` : `${m.roce.toFixed(1)}%`;
+      if (elRoceSub) elRoceSub.textContent = m.isSelfFunded ? `Capital Empleado ≤ 0 ($${m.capitalEmployed.toFixed(1)}M)` : `Capital Empleado: $${m.capitalEmployed.toFixed(1)}M`;
+      if (elRoceBench) elRoceBench.textContent = `Benchmark: ${arch.benchmark.roce.toFixed(1)}%`;
+      if (elRoceDelta) {
+        if (m.isSelfFunded) {
+          elRoceDelta.textContent = `∞ Eficiencia`;
+          elRoceDelta.style.color = `var(--positive)`;
+        } else {
+          const rDiff = m.roce - arch.benchmark.roce;
+          elRoceDelta.textContent = `${rDiff >= 0 ? `+` : ``}${rDiff.toFixed(1)} pp`;
+          elRoceDelta.style.color = rDiff >= 0 ? `var(--positive)` : `var(--error)`;
+        }
+      }
+      if (m.isSelfFunded && m.ebitUsd > 0) setBadge(`badge-roce`, `positive`, `AUTOFINANCIADO`);
+      else if (m.roce !== null && m.roce >= Math.min(18, arch.benchmark.roce * 0.9)) setBadge(`badge-roce`, `positive`, `CREA VALOR`);
+      else if (m.roce !== null && m.roce >= 10) setBadge(`badge-roce`, `warning`, `VIGILANCIA`);
+      else setBadge(`badge-roce`, `error`, `DESTRUYE VALOR`);
+
+      // Health Index KPI
+      const elHealth = document.getElementById(`kpi-health`);
+      const elAlertsCnt = document.getElementById(`kpi-alerts-count`);
+      const elHealthStatus = document.getElementById(`kpi-health-status`);
+      const errorCount = alerts.filter((a) => a.type === `error`).length;
+      const warnCount = alerts.filter((a) => a.type === `warning`).length;
+      if (elHealth) elHealth.textContent = `${m.healthIndex} / 100`;
+      if (elAlertsCnt) elAlertsCnt.textContent = `Críticas: ${errorCount} · Vigilancia: ${warnCount}`;
+      if (elHealthStatus) {
+        elHealthStatus.textContent = errorCount > 0 ? `Requiere Acción` : (warnCount > 0 ? `Balance Parcial` : `Alineado`);
+        elHealthStatus.style.color = errorCount > 0 ? `var(--error)` : (warnCount > 0 ? `var(--warning)` : `var(--positive)`);
+      }
+      if (errorCount > 0) setBadge(`badge-health`, `error`, `DESEQUILIBRIO`);
+      else if (m.healthIndex >= 72) setBadge(`badge-health`, `positive`, `BALANCEADO`);
+      else setBadge(`badge-health`, `warning`, `EN AJUSTE`);
+
+      // Update Live Formula Readouts & DuPont
+      const fPoi = document.getElementById(`formula-poi`);
+      if (fPoi) {
+        fPoi.textContent = `POI = ${(p.ot / 100).toFixed(3)} × ${(p.if / 100).toFixed(3)} × ${(p.df / 100).toFixed(3)} × ${(p.ad / 100).toFixed(3)} = ${m.poi.toFixed(2)}%`;
+      }
+      const fEbit = document.getElementById(`formula-ebit`);
+      if (fEbit) {
+        fEbit.textContent = `EBIT = $${p.rev.toFixed(0)}M − ($${m.cogsUsd.toFixed(1)}M + $${m.logUsd.toFixed(1)}M + $${m.gaUsd.toFixed(1)}M) = $${m.ebitUsd.toFixed(1)}M (${m.ebitPct.toFixed(1)}%)`;
+      }
+      const noteFreight = document.getElementById(`note-freight`);
+      if (noteFreight) {
+        noteFreight.innerHTML = `<strong>Intensidad logística actual:</strong> El gasto logístico ($${m.logUsd.toFixed(1)}M) representa el <strong>${m.freightShareOfOp.toFixed(1)}%</strong> de los costos directos + logísticos totales.`;
+      }
+      const fC2c = document.getElementById(`formula-c2c`);
+      if (fC2c) {
+        fC2c.textContent = `C2C = ${p.dio.toFixed(1)}d + ${p.dso.toFixed(1)}d − ${p.dpo.toFixed(1)}d = ${m.c2c.toFixed(1)} días (NWC: $${m.nwcUsd.toFixed(1)}M)`;
+      }
+      const dMargin = document.getElementById(`dupont-margin`);
+      const dTurn = document.getElementById(`dupont-turnover`);
+      const dRoce = document.getElementById(`dupont-roce`);
+      if (dMargin) dMargin.textContent = `${m.ebitPct.toFixed(1)}%`;
+      if (dTurn) dTurn.textContent = m.isSelfFunded ? `∞ (NWC<0)` : `${m.capitalTurnover.toFixed(2)}x`;
+      if (dRoce) dRoce.textContent = m.isSelfFunded ? `Autofin.` : `${m.roce.toFixed(1)}%`;
+
+      // Render Governance List
+      renderGovernanceList(alerts, errorCount, warnCount);
+
+      // Update Side Notes & Charts
+      renderRadarNotes(m, arch);
+      renderWaterfallNotes(p, m);
+      renderTradeoffNotes(p, m, arch);
+
+      updateRadarChart(m, arch);
+      updateWaterfallChart(p, m);
+      updateTradeoffChart(p, m, arch);
+
+      // Update CTS Table & Whale Curve
+      renderCTSTableAndWhale(arch);
+    }
+
+    function renderGovernanceList(alerts, errorCount, warnCount) {
+      const container = document.getElementById(`governance-list`);
+      const badge = document.getElementById(`gov-summary-badge`);
+      if (badge) {
+        if (errorCount > 0) {
+          badge.className = `badge badge-error`;
+          badge.textContent = `${errorCount} Alerta(s) Crítica(s)`;
+        } else if (warnCount > 0) {
+          badge.className = `badge badge-warning`;
+          badge.textContent = `${warnCount} En Vigilancia`;
+        } else {
+          badge.className = `badge badge-positive`;
+          badge.textContent = `Gobernanza Aprobada`;
+        }
+      }
+      if (!container) return;
+      container.innerHTML = alerts.map((a) => `
+        <div class="gov-alert is-${a.type}">
+          <div class="gov-alert-head">
+            <span>${a.title}</span>
+            <span class="badge badge-${a.type}">${a.badge}</span>
+          </div>
+          <p class="gov-alert-body">${a.body}</p>
+        </div>
+      `).join(``);
+    }
+
+    function renderRadarNotes(m, arch) {
+      const el = document.getElementById(`radar-notes`);
+      if (!el) return;
+      el.innerHTML = `
+        <div class="metric-mini">
+          <span class="metric-mini-name">Vértice Servicio (POI)</span>
+          <span class="metric-mini-val">${m.scoreService.toFixed(0)} / 100</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini-name">Vértice Costo (EBIT)</span>
+          <span class="metric-mini-val">${m.scoreCost.toFixed(0)} / 100</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini-name">Vértice Efectivo (C2C)</span>
+          <span class="metric-mini-val">${m.scoreCash.toFixed(0)} / 100</span>
+        </div>
+        <p class="formula-note" style="margin-top: var(--space-xs);">
+          El área azul marino muestra su desempeño actual frente al perímetro dorado punteado del sector (<strong>${arch.caseName}</strong>). Cuando un vértice se expande a costa de otro, se visualiza la tensión estratégica.
+        </p>
+      `;
+    }
+
+    function renderWaterfallNotes(p, m) {
+      const el = document.getElementById(`waterfall-notes`);
+      if (!el) return;
+      el.innerHTML = `
+        <div class="metric-mini">
+          <span class="metric-mini-name">+ Inventario (${p.dio.toFixed(1)}d)</span>
+          <span class="metric-mini-val" style="color: var(--data-1);">$${m.invUsd.toFixed(1)}M</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini-name">+ Cuentas por Cobrar (${p.dso.toFixed(1)}d)</span>
+          <span class="metric-mini-val" style="color: var(--data-2);">$${m.arUsd.toFixed(1)}M</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini-name">− Cuentas por Pagar (${p.dpo.toFixed(1)}d)</span>
+          <span class="metric-mini-val" style="color: var(--positive);">-$${m.apUsd.toFixed(1)}M</span>
+        </div>
+        <div class="metric-mini" style="border-bottom: 0;">
+          <span class="metric-mini-name"><strong>= Capital de Trabajo Neto</strong></span>
+          <span class="metric-mini-val" style="color: ${m.nwcUsd <= 0 ? `var(--positive)` : `var(--error)`};">
+            <strong>${m.nwcUsd < 0 ? `-$` + Math.abs(m.nwcUsd).toFixed(1) : `$` + m.nwcUsd.toFixed(1)}M</strong>
+          </span>
+        </div>
+        <p class="formula-note">
+          Rotación anual de inventario: <strong class="tabular">${m.invTurns.toFixed(1)}x</strong> al año.
+        </p>
+      `;
+    }
+
+    function renderTradeoffNotes(p, m, arch) {
+      const el = document.getElementById(`tradeoff-notes`);
+      if (!el) return;
+      const curSS = computeSafetyStockUsd(m.poi, p, arch);
+      const ss99 = computeSafetyStockUsd(99.5, p, arch);
+      el.innerHTML = `
+        <div class="metric-mini">
+          <span class="metric-mini-name">Nivel OTIF Actual</span>
+          <span class="metric-mini-val">${m.poi.toFixed(1)}% (z = ${curSS.z.toFixed(2)})</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini-name">Stock Seguridad Teórico</span>
+          <span class="metric-mini-val">$${curSS.ssUsd.toFixed(2)}M (${curSS.ssDays.toFixed(1)}d)</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini-name">Salto a 99.5% OTIF</span>
+          <span class="metric-mini-val" style="color: var(--error);">$${ss99.ssUsd.toFixed(2)}M (${ss99.ssDays.toFixed(1)}d)</span>
+        </div>
+        <p class="formula-note">
+          Llevar el servicio a 99.5% requiere <strong>+$${Math.max(0, ss99.ssUsd - curSS.ssUsd).toFixed(2)}M</strong> adicionales solo en inventario amortiguador por la asíntota estadística.
+        </p>
+      `;
+    }
+
+    /* ============================================================
+       7. CHART.JS RENDERERS
+       ============================================================ */
+    function updateRadarChart(m, arch) {
+      const canvas = document.getElementById(`chart-radar`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const navy = getCSSColor(`--data-1`);
+      const brass = getCSSColor(`--data-5`);
+      const gridColor = getCSSColor(`--outline-variant`);
+      const textColor = getCSSColor(`--on-surface`);
+
+      const dataCurrent = [
+        Number(m.scoreService.toFixed(1)),
+        Number(m.scoreCost.toFixed(1)),
+        Number(m.scoreCash.toFixed(1))
+      ];
+      const dataBench = [
+        arch.benchmark.radarService,
+        arch.benchmark.radarCost,
+        arch.benchmark.radarCash
+      ];
+
+      if (charts.radar) {
+        charts.radar.data.datasets[0].data = dataCurrent;
+        charts.radar.data.datasets[1].data = dataBench;
+        charts.radar.update(`none`);
+        return;
+      }
+
+      charts.radar = new Chart(canvas, {
+        type: `radar`,
+        data: {
+          labels: [
+            `Servicio (OTIF / POI)`,
+            `Costo y Margen (EBIT)`,
+            `Efectivo y Liquidez (C2C)`
+          ],
+          datasets: [
+            {
+              label: `Escenario Actual`,
+              data: dataCurrent,
+              borderColor: navy,
+              backgroundColor: getCSSColor(`--data-1-fill`),
+              borderWidth: 2.5,
+              pointBackgroundColor: navy,
+              pointRadius: 4
+            },
+            {
+              label: `Benchmark Sectorial`,
+              data: dataBench,
+              borderColor: brass,
+              backgroundColor: getCSSColor(`--data-5-fill`),
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointBackgroundColor: brass,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: {
+                stepSize: 25,
+                backdropColor: `transparent`,
+                color: getCSSColor(`--on-surface-variant`),
+                font: { family: `IBM Plex Mono`, size: 10 }
+              },
+              grid: { color: gridColor },
+              angleLines: { color: gridColor },
+              pointLabels: {
+                color: textColor,
+                font: { family: `Inter`, size: 12, weight: `600` }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: `bottom`,
+              labels: {
+                color: textColor,
+                boxWidth: 12,
+                font: { family: `Inter`, size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateWaterfallChart(p, m) {
+      const canvas = document.getElementById(`chart-waterfall`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const navy = getCSSColor(`--data-1`);
+      const slate = getCSSColor(`--data-2`);
+      const emerald = getCSSColor(`--data-3`);
+      const crimson = getCSSColor(`--data-4`);
+      const gridColor = getCSSColor(`--outline-variant`);
+      const textColor = getCSSColor(`--on-surface-variant`);
+
+      const step1End = p.dio;
+      const step2End = p.dio + p.dso;
+      const step3End = p.dio + p.dso - p.dpo;
+
+      const floatingData = [
+        [0, step1End],
+        [step1End, step2End],
+        [step3End, step2End],
+        [0, step3End]
+      ];
+      const barColors = [
+        navy,
+        slate,
+        emerald,
+        step3End <= 0 ? emerald : crimson
+      ];
+
+      if (charts.waterfall) {
+        charts.waterfall.data.datasets[0].data = floatingData;
+        charts.waterfall.data.datasets[0].backgroundColor = barColors;
+        charts.waterfall.update(`none`);
+        return;
+      }
+
+      charts.waterfall = new Chart(canvas, {
+        type: `bar`,
+        data: {
+          labels: [`+ DIO (Inventario)`, `+ DSO (Cobro)`, `− DPO (Pago)`, `= C2C Neto`],
+          datasets: [
+            {
+              label: `Días`,
+              data: floatingData,
+              backgroundColor: barColors,
+              borderRadius: 0,
+              borderSkipped: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              grid: {
+                color: (ctx) => (ctx.tick && ctx.tick.value === 0 ? getCSSColor(`--outline`) : gridColor),
+                lineWidth: (ctx) => (ctx.tick && ctx.tick.value === 0 ? 1.5 : 1)
+              },
+              ticks: {
+                color: textColor,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: (v) => `${v} d`
+              }
+            },
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: getCSSColor(`--on-surface`),
+                font: { family: `Inter`, size: 11, weight: `600` }
+              }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const raw = ctx.raw;
+                  if (!Array.isArray(raw)) return ``;
+                  const diff = Math.abs(raw[1] - raw[0]);
+                  if (ctx.dataIndex === 3) return `C2C Neto: ${raw[1].toFixed(1)} días`;
+                  if (ctx.dataIndex === 2) return `Financiamiento Proveedores: -${diff.toFixed(1)} días`;
+                  return `Inmovilización: +${diff.toFixed(1)} días`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateTradeoffChart(p, m, arch) {
+      const canvas = document.getElementById(`chart-tradeoff`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const navy = getCSSColor(`--data-1`);
+      const crimson = getCSSColor(`--data-4`);
+      const emerald = getCSSColor(`--data-3`);
+      const gridColor = getCSSColor(`--outline-variant`);
+      const textColor = getCSSColor(`--on-surface-variant`);
+
+      const xLevels = [85, 88, 90, 92, 94, 95, 96, 97, 98, 98.5, 99.0, 99.5, 99.8];
+      const curvePts = xLevels.map((lvl) => ({
+        x: lvl,
+        y: Number(computeSafetyStockUsd(lvl, p, arch).ssUsd.toFixed(2))
+      }));
+
+      const curClamped = Math.max(85, Math.min(99.8, m.poi));
+      const curPt = [{
+        x: Number(curClamped.toFixed(2)),
+        y: Number(computeSafetyStockUsd(curClamped, p, arch).ssUsd.toFixed(2))
+      }];
+
+      if (charts.tradeoff) {
+        charts.tradeoff.data.datasets[0].data = curvePts;
+        charts.tradeoff.data.datasets[1].data = curPt;
+        charts.tradeoff.data.datasets[1].backgroundColor = m.poi > 98.8 ? crimson : emerald;
+        charts.tradeoff.data.datasets[1].borderColor = m.poi > 98.8 ? crimson : emerald;
+        charts.tradeoff.update(`none`);
+        return;
+      }
+
+      charts.tradeoff = new Chart(canvas, {
+        type: `line`,
+        data: {
+          datasets: [
+            {
+              label: `Curva Teórica Stock de Seguridad ($M)`,
+              data: curvePts,
+              borderColor: navy,
+              backgroundColor: getCSSColor(`--data-1-fill-soft`),
+              fill: true,
+              tension: 0.32,
+              borderWidth: 2,
+              pointRadius: 2
+            },
+            {
+              label: `Su Posición OTIF Actual`,
+              data: curPt,
+              borderColor: emerald,
+              backgroundColor: emerald,
+              pointRadius: 7,
+              pointHoverRadius: 9,
+              showLine: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              type: `linear`,
+              min: 84,
+              max: 100,
+              title: {
+                display: true,
+                text: `Nivel de Servicio OTIF / CSL (%)`,
+                color: textColor,
+                font: { family: `IBM Plex Mono`, size: 11 }
+              },
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: (v) => `${v}%`
+              }
+            },
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: `Capital en Stock de Seguridad ($M)`,
+                color: textColor,
+                font: { family: `IBM Plex Mono`, size: 11 }
+              },
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: (v) => `$${v}M`
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: `bottom`,
+              labels: {
+                color: getCSSColor(`--on-surface`),
+                boxWidth: 12,
+                font: { family: `Inter`, size: 11 }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}M al ${ctx.parsed.x.toFixed(1)}% OTIF`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /* ============================================================
+       8. COST-TO-SERVE (CTS) & WHALE CURVE MODULE
+       ============================================================ */
+    function getComputedCTSSegments(arch) {
+      return arch.ctsSegments.map((seg) => {
+        const ctsPct = currentState.ctsOverrides[seg.id] !== undefined
+          ? currentState.ctsOverrides[seg.id]
+          : seg.ctsPct;
+        const grossMarginUsd = seg.revenue * (seg.grossMarginPct / 100);
+        const ctsUsd = seg.revenue * (ctsPct / 100);
+        const netMargin = grossMarginUsd - ctsUsd;
+        const netMarginPct = (netMargin / seg.revenue) * 100;
+
+        // Dynamic classification based on simulated net margin
+        let dynamicTier = `pasajero`;
+        if (netMarginPct >= 14 && netMargin > 0) dynamicTier = `angel`;
+        else if (netMargin < 0 || netMarginPct < 2) dynamicTier = `vampiro`;
+
+        return {
+          ...seg,
+          ctsPct,
+          grossMarginUsd,
+          ctsUsd,
+          netMargin,
+          netMarginPct,
+          dynamicTier
+        };
+      });
+    }
+
+    function setCTSFilter(filter) {
+      currentState.ctsFilter = filter;
+      syncFilterButtons();
+      const arch = ARCHETYPES[currentState.archetypeId];
+      if (arch) renderCTSTableAndWhale(arch);
+      persistState();
+    }
+
+    function syncFilterButtons() {
+      const btns = document.querySelectorAll(`.filter-btn`);
+      btns.forEach((b) => {
+        const isAct = b.getAttribute(`data-filter`) === currentState.ctsFilter;
+        b.classList.toggle(`is-active`, isAct);
+      });
+    }
+
+    function sortCTSTable(key) {
+      if (currentState.ctsSortKey === key) {
+        currentState.ctsSortDir = currentState.ctsSortDir === `desc` ? `asc` : `desc`;
+      } else {
+        currentState.ctsSortKey = key;
+        currentState.ctsSortDir = `desc`;
+      }
+      const arch = ARCHETYPES[currentState.archetypeId];
+      if (arch) renderCTSTableAndWhale(arch);
+    }
+
+    function updateSegmentCTS(segId, val, inputEl) {
+      const parsed = parseFloat(val);
+      if (Number.isNaN(parsed)) return;
+      currentState.ctsOverrides[segId] = parsed;
+      const arch = ARCHETYPES[currentState.archetypeId];
+      if (!arch) return;
+
+      // Update row in-place so the active slider never loses focus mid-drag
+      const allSegs = getComputedCTSSegments(arch);
+      const seg = allSegs.find((s) => s.id === segId);
+      const row = inputEl ? inputEl.closest(`tr`) : null;
+      if (seg && row) {
+        const tierMeta = seg.dynamicTier === `angel`
+          ? { cls: `positive`, label: `ÁNGEL` }
+          : (seg.dynamicTier === `vampiro`
+            ? { cls: `error`, label: `VAMPIRO` }
+            : { cls: `warning`, label: `PASAJERO` });
+
+        const badgeEl = row.querySelector(`[data-cell="tier"]`);
+        if (badgeEl) {
+          badgeEl.className = `badge badge-${tierMeta.cls}`;
+          badgeEl.textContent = tierMeta.label;
+        }
+        const pctLabelEl = row.querySelector(`[data-cell="cts-pct"]`);
+        if (pctLabelEl) pctLabelEl.textContent = `${seg.ctsPct.toFixed(1)}%`;
+
+        const ctsUsdEl = row.querySelector(`[data-cell="cts-usd"]`);
+        if (ctsUsdEl) ctsUsdEl.textContent = `$${seg.ctsUsd.toFixed(1)}M`;
+
+        const netUsdEl = row.querySelector(`[data-cell="net-usd"]`);
+        if (netUsdEl) {
+          netUsdEl.style.color = seg.netMargin >= 0 ? `var(--positive)` : `var(--error)`;
+          netUsdEl.textContent = seg.netMargin < 0 ? `-$${Math.abs(seg.netMargin).toFixed(1)}M` : `$${seg.netMargin.toFixed(1)}M`;
+        }
+        const netPctEl = row.querySelector(`[data-cell="net-pct"]`);
+        if (netPctEl) {
+          netPctEl.style.color = seg.netMarginPct >= 0 ? `var(--on-surface)` : `var(--error)`;
+          netPctEl.textContent = `${seg.netMarginPct.toFixed(1)}%`;
+        }
+
+        renderCTSTableAndWhale(arch, true);
+      } else {
+        renderCTSTableAndWhale(arch, false);
+      }
+      persistState();
+    }
+
+    function renderCTSTableAndWhale(arch, skipBodyRebuild = false) {
+      const allSegs = getComputedCTSSegments(arch);
+
+      // Build Whale Curve (always uses all segments sorted descending by Net Margin)
+      const sortedForWhale = [...allSegs].sort((a, b) => b.netMargin - a.netMargin);
+      const totalNet = sortedForWhale.reduce((acc, s) => acc + s.netMargin, 0);
+      const whaleLabels = [`Inicio (0%)`];
+      const whaleValues = [0];
+      const whalePctValues = [0];
+      let cum = 0;
+      let peakVal = 0;
+
+      sortedForWhale.forEach((s) => {
+        cum += s.netMargin;
+        if (cum > peakVal) peakVal = cum;
+        whaleLabels.push(s.name.split(`(`)[0].trim());
+        whaleValues.push(Number(cum.toFixed(2)));
+        const pct = totalNet > 0 ? (cum / totalNet) * 100 : 0;
+        whalePctValues.push(Number(pct.toFixed(1)));
+      });
+
+      const peakPct = totalNet > 0 ? (peakVal / totalNet) * 100 : 100;
+      const peakBadge = document.getElementById(`badge-whale-peak`);
+      if (peakBadge) {
+        const erodes = peakVal > totalNet + 0.05;
+        peakBadge.className = `badge ${erodes ? `badge-error` : `badge-positive`}`;
+        peakBadge.textContent = erodes
+          ? `Pico ${peakPct.toFixed(0)}% → Final 100% (Erosión -$${(peakVal - totalNet).toFixed(1)}M)`
+          : `Sin erosión de Vampiros ($${totalNet.toFixed(1)}M)`;
+      }
+
+      updateWhaleChart(whaleLabels, whaleValues, whalePctValues, totalNet);
+
+      // Filter and Sort Table
+      const filtered = allSegs.filter((s) => {
+        if (currentState.ctsFilter === `all`) return true;
+        return s.dynamicTier === currentState.ctsFilter;
+      });
+
+      const k = currentState.ctsSortKey;
+      const dir = currentState.ctsSortDir === `asc` ? 1 : -1;
+      filtered.sort((a, b) => {
+        if (k === `name`) return a.name.localeCompare(b.name) * dir;
+        return ((a[k] || 0) - (b[k] || 0)) * dir;
+      });
+
+      const tbody = document.getElementById(`cts-tbody`);
+      const tfoot = document.getElementById(`cts-tfoot`);
+      if (tbody && !skipBodyRebuild) {
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: var(--space-lg); color: var(--on-surface-variant);">No hay segmentos en esta categoría. Haga clic en «Todos» para restablecer la vista.</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered.map((s) => {
+            const tierMeta = s.dynamicTier === `angel`
+              ? { cls: `positive`, label: `ÁNGEL` }
+              : (s.dynamicTier === `vampiro`
+                ? { cls: `error`, label: `VAMPIRO` }
+                : { cls: `warning`, label: `PASAJERO` });
+            return `
+              <tr>
+                <td><strong>${s.name}</strong></td>
+                <td><span class="badge badge-${tierMeta.cls}" data-cell="tier">${tierMeta.label}</span></td>
+                <td class="num">$${s.revenue.toFixed(1)}M</td>
+                <td class="num">${s.grossMarginPct.toFixed(1)}%</td>
+                <td class="num">
+                  <div class="cts-slider-cell">
+                    <input
+                      type="range"
+                      min="2"
+                      max="65"
+                      step="0.5"
+                      value="${s.ctsPct}"
+                      oninput="updateSegmentCTS('${s.id}', this.value, this)"
+                      aria-label="Ajustar CTS para ${s.name}"
+                    >
+                    <span data-cell="cts-pct">${s.ctsPct.toFixed(1)}%</span>
+                  </div>
+                </td>
+                <td class="num" data-cell="cts-usd">$${s.ctsUsd.toFixed(1)}M</td>
+                <td class="num" data-cell="net-usd" style="color: ${s.netMargin >= 0 ? `var(--positive)` : `var(--error)`}; font-weight: 600;">
+                  ${s.netMargin < 0 ? `-$` + Math.abs(s.netMargin).toFixed(1) : `$` + s.netMargin.toFixed(1)}M
+                </td>
+                <td class="num" data-cell="net-pct" style="color: ${s.netMarginPct >= 0 ? `var(--on-surface)` : `var(--error)`};">
+                  ${s.netMarginPct.toFixed(1)}%
+                </td>
+                <td>${s.rule}</td>
+              </tr>
+            `;
+          }).join(``);
+        }
+      }
+
+      if (tfoot) {
+        const sumRev = filtered.reduce((acc, s) => acc + s.revenue, 0);
+        const sumCts = filtered.reduce((acc, s) => acc + s.ctsUsd, 0);
+        const sumNet = filtered.reduce((acc, s) => acc + s.netMargin, 0);
+        const avgNetPct = sumRev > 0 ? (sumNet / sumRev) * 100 : 0;
+        const avgCtsPct = sumRev > 0 ? (sumCts / sumRev) * 100 : 0;
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="2">Total Vista (${filtered.length} segmentos)</td>
+            <td class="num">$${sumRev.toFixed(1)}M</td>
+            <td class="num">—</td>
+            <td class="num">${avgCtsPct.toFixed(1)}%</td>
+            <td class="num">$${sumCts.toFixed(1)}M</td>
+            <td class="num" style="color: ${sumNet >= 0 ? `var(--positive)` : `var(--error)`};">
+              ${sumNet < 0 ? `-$` + Math.abs(sumNet).toFixed(1) : `$` + sumNet.toFixed(1)}M
+            </td>
+            <td class="num">${avgNetPct.toFixed(1)}%</td>
+            <td>Reconciliación Cost-to-Serve</td>
+          </tr>
+        `;
+      }
+    }
+
+    function updateWhaleChart(labels, values, pctValues, totalNet) {
+      const canvas = document.getElementById(`chart-whale`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const navy = getCSSColor(`--data-1`);
+      const emerald = getCSSColor(`--data-3`);
+      const crimson = getCSSColor(`--data-4`);
+      const brass = getCSSColor(`--data-5`);
+      const gridColor = getCSSColor(`--outline-variant`);
+      const textColor = getCSSColor(`--on-surface-variant`);
+
+      const refLine = labels.map(() => Number(totalNet.toFixed(2)));
+      const pointColors = values.map((v, idx) => {
+        if (idx === 0) return navy;
+        return v >= values[idx - 1] ? emerald : crimson;
+      });
+
+      if (charts.whale) {
+        charts.whale.data.labels = labels;
+        charts.whale.data.datasets[0].data = values;
+        charts.whale.data.datasets[0].pointBackgroundColor = pointColors;
+        charts.whale.data.datasets[1].data = refLine;
+        charts.whale.update(`none`);
+        return;
+      }
+
+      charts.whale = new Chart(canvas, {
+        type: `line`,
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `Utilidad Neta Acumulada ($M USD)`,
+              data: values,
+              borderColor: navy,
+              backgroundColor: getCSSColor(`--data-1-fill-soft`),
+              fill: true,
+              tension: 0.25,
+              borderWidth: 2.5,
+              pointRadius: 5,
+              pointBackgroundColor: pointColors
+            },
+            {
+              label: `Utilidad Neta Final (100% Realizada)`,
+              data: refLine,
+              borderColor: brass,
+              borderDash: [6, 4],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { family: `IBM Plex Mono`, size: 11 },
+                callback: (v) => `$${v}M`
+              }
+            },
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: getCSSColor(`--on-surface`),
+                font: { family: `Inter`, size: 11 }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: `bottom`,
+              labels: {
+                color: getCSSColor(`--on-surface`),
+                boxWidth: 12,
+                font: { family: `Inter`, size: 11 }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.datasetIndex === 1) return `Utilidad Final Neta: $${ctx.parsed.y.toFixed(1)}M`;
+                  const pct = totalNet > 0 ? (ctx.parsed.y / totalNet) * 100 : 0;
+                  return `Acumulado: $${ctx.parsed.y.toFixed(1)}M (${pct.toFixed(0)}% del total)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /* ============================================================
+       9. STATE PERSISTENCE & CSV EXPORT (NOTEBOOK SHIM API)
+       ============================================================ */
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState({
+            archetypeId: currentState.archetypeId,
+            params: currentState.params,
+            ctsOverrides: currentState.ctsOverrides,
+            ctsFilter: currentState.ctsFilter
+          });
+        } catch (err) {
+          // Graceful fallback in preview
+        }
+      }
+    }
+
+    function exportDashboardCSV() {
+      const arch = ARCHETYPES[currentState.archetypeId] || ARCHETYPES.fancesa;
+      const p = currentState.params;
+      const m = computeMetrics(p);
+      const segs = getComputedCTSSegments(arch);
+
+      const lines = [
+        `Reporte Ejecutivo - Tema 13: Supply Chain Analytics`,
+        `Arquetipo,${arch.title} - ${arch.caseName}`,
+        `Metricas Globales,Valor,Benchmark`,
+        `Perfect Order Index (POI %),${m.poi.toFixed(2)}%,${arch.benchmark.poi.toFixed(2)}%`,
+        `Margen EBIT (%),${m.ebitPct.toFixed(2)}%,${arch.benchmark.ebitPct.toFixed(2)}%`,
+        `EBIT ($M USD),${m.ebitUsd.toFixed(2)},-`,
+        `Ciclo Cash-to-Cash (dias),${m.c2c.toFixed(1)},${arch.benchmark.c2c.toFixed(1)}`,
+        `Capital de Trabajo Neto ($M),${m.nwcUsd.toFixed(2)},-`,
+        `Supply Chain ROCE (%),${m.isSelfFunded ? `Autofinanciado` : m.roce.toFixed(2) + `%`},${arch.benchmark.roce.toFixed(2)}%`,
+        ``,
+        `Segmento Cost-to-Serve,Clasificacion,Facturacion ($M),Margen Bruto (%),CTS (%),Costo Logistico ($M),Margen Neto ($M),Margen Neto (%)`,
+        ...segs.map((s) => `"${s.name}",${s.dynamicTier.toUpperCase()},${s.revenue.toFixed(2)},${s.grossMarginPct.toFixed(1)}%,${s.ctsPct.toFixed(1)}%,${s.ctsUsd.toFixed(2)},${s.netMargin.toFixed(2)},${s.netMarginPct.toFixed(1)}%`)
+      ];
+
+      const csvContent = lines.join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `supply_chain_analytics_${arch.id}.csv`
+        });
+        showToast(`CSV exportado correctamente.`);
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement(`a`);
+        link.href = url;
+        link.download = `supply_chain_analytics_${arch.id}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`CSV descargado.`);
+      }
+    }
+
+    /* ============================================================
+       10. INITIALIZATION
+       ============================================================ */
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.archetypeId && ARCHETYPES[saved.archetypeId]) {
+            currentState.archetypeId = saved.archetypeId;
+            if (saved.params) {
+              currentState.params = { ...ARCHETYPES[saved.archetypeId].params, ...saved.params };
+            } else {
+              currentState.params = { ...ARCHETYPES[saved.archetypeId].params };
+            }
+            if (saved.ctsOverrides) currentState.ctsOverrides = saved.ctsOverrides;
+            if (saved.ctsFilter) currentState.ctsFilter = saved.ctsFilter;
+          }
+        } catch (err) {
+          // Proceed with default archetype
+        }
+      }
+
+      const activeArch = ARCHETYPES[currentState.archetypeId] || ARCHETYPES.fancesa;
+      renderArchetypeCards();
+      renderDossier(activeArch);
+      populateInputsFromState();
+      syncFilterButtons();
+      updateDashboard();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

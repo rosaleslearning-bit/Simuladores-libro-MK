@@ -1,0 +1,3498 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="charter">
+  <title>Simulador Integral de Marketing y Finanzas — Tema 12</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Charter base tokens */
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+
+      --on-surface: #1c1f26;
+      --on-surface-variant: #4f5360;
+
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+
+      --primary: #14213d;
+      --on-primary: #f7f4ec;
+      --primary-container: #e3e6ee;
+      --on-primary-container: #14213d;
+      --secondary: #2d5a4a;
+      --tertiary: #8a6a35;
+      --error: #9b2c2c;
+      --on-error: #f7f4ec;
+
+      --data-1: #14213d;
+      --data-2: #8a6a35;
+      --data-3: #2d5a4a;
+      --data-4: #5b7aa0;
+      --data-context: #c2bba9;
+
+      --font-headline: 'Libre Caslon Text', serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+
+      --brass-rule: 2px solid var(--outline);
+      --brass-rule-thick: 3px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+
+      /* Shared semantic & foundation tokens */
+      --positive: #2d5a4a;
+      --positive-bg: #e8f0ec;
+      --warning: #8f5310;
+      --warning-bg: #f8eedc;
+      --error-bg: #f7e6e6;
+      --focus: #14213d;
+
+      /* Derived Charter mixes */
+      --title-brass-text: color-mix(in srgb, var(--outline) 78%, var(--on-primary));
+      --title-lede-text: color-mix(in srgb, var(--on-primary) 82%, var(--primary));
+      --title-rule-subtle: color-mix(in srgb, var(--outline) 45%, var(--primary));
+      --primary-hover: color-mix(in srgb, var(--primary) 86%, var(--on-surface));
+
+      /* Focused Tool type scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1260px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .title-band :focus-visible {
+      outline: 2px solid var(--on-primary);
+      outline-offset: 2px;
+    }
+
+    /* Title Band (Charter #1) */
+    .title-band {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-bottom: var(--brass-rule-thick);
+      padding: var(--space-xl) var(--space-lg) var(--space-lg);
+    }
+    .title-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: grid;
+      gap: var(--space-md);
+    }
+    .title-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--title-brass-text);
+      margin: 0;
+    }
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--display-size);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--on-primary);
+      margin: 0;
+      max-width: 34ch;
+    }
+    .title-band .lede {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      color: var(--title-lede-text);
+      max-width: 72ch;
+      margin: 0;
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--title-rule-subtle);
+    }
+    .preset-group, .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .toolbar-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--title-brass-text);
+      margin-right: var(--space-xs);
+    }
+
+    /* Buttons (Charter squared 2px corners) */
+    button {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .btn-band {
+      background-color: transparent;
+      color: var(--on-primary);
+      border: 1px solid var(--title-rule-subtle);
+    }
+    .btn-band:hover {
+      background-color: color-mix(in srgb, var(--on-primary) 12%, var(--primary));
+      border-color: var(--outline);
+    }
+    .btn-band.is-active {
+      background-color: var(--outline);
+      color: var(--primary);
+      border-color: var(--outline);
+      font-weight: 600;
+    }
+    .btn-band-action {
+      background-color: var(--surface-container-low);
+      color: var(--primary);
+      border: 1px solid var(--surface-container-low);
+      font-weight: 600;
+    }
+    .btn-band-action:hover {
+      background-color: var(--surface-container);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--surface-container-low);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+    }
+    .btn-compact {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    /* Section Headers (Charter #5) */
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .section-source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .section-desc {
+      margin: var(--space-sm) 0 0 0;
+      color: var(--on-surface-variant);
+      max-width: 75ch;
+      font-size: var(--body-size);
+    }
+
+    /* Executive Summary Matrix (8 Tiles) */
+    .exec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .exec-tile {
+      background-color: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      text-align: left;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      width: 100%;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .exec-tile:hover {
+      background-color: var(--surface-container);
+      transform: translateY(-1px);
+    }
+    .exec-tile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .exec-tile-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .exec-tile-val {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: 1.625rem;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+    .exec-tile-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Traffic-Light Badges (Semáforos) */
+    .semaforo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--rounded);
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+    .semaforo-dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background-color: currentColor;
+      display: inline-block;
+    }
+    .status-green {
+      color: var(--positive);
+      background-color: var(--positive-bg);
+    }
+    .status-amber {
+      color: var(--warning);
+      background-color: var(--warning-bg);
+    }
+    .status-red {
+      color: var(--error);
+      background-color: var(--error-bg);
+    }
+
+    /* Quick Jump Bar */
+    .jump-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+    }
+    .jump-link {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      border-radius: 0;
+    }
+    .jump-link:hover, .jump-link.is-active {
+      color: var(--primary);
+      border-bottom-color: var(--outline);
+      background-color: transparent;
+    }
+
+    /* Simulator Module Structure */
+    .sim-module {
+      display: grid;
+      gap: var(--space-lg);
+      scroll-margin-top: var(--space-lg);
+    }
+    .module-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 4.7fr) minmax(0, 7.3fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .controls-panel {
+      background-color: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .panel-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+    .panel-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Form Controls */
+    .control-group {
+      display: grid;
+      gap: 0.35rem;
+    }
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    label.param-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--on-surface);
+      display: block;
+    }
+    .param-hint {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .dual-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 118px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 28px;
+      margin: 0;
+    }
+    input[type="number"], select {
+      width: 100%;
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    select {
+      text-align: left;
+      padding-right: var(--space-lg);
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--primary);
+      outline: 2px solid var(--focus);
+      outline-offset: 1px;
+    }
+
+    /* Formula Box */
+    .formula-box {
+      background-color: var(--surface-container);
+      border-left: 2px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      display: grid;
+      gap: 0.25rem;
+    }
+    .formula-title {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+    .formula-math {
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.45;
+    }
+
+    /* Outputs Column */
+    .outputs-panel {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background-color: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--on-surface);
+    }
+    .figure-delta {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--tertiary);
+    }
+    .figure-delta.is-positive { color: var(--positive); }
+    .figure-delta.is-negative { color: var(--error); }
+
+    /* Executive Alert / Managerial Analysis Strip */
+    .advisory-box {
+      background-color: var(--surface-container-low);
+      border: var(--hairline);
+      border-left: 4px solid var(--positive);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .advisory-box.status-green { border-left-color: var(--positive); background-color: var(--surface-container-low); }
+    .advisory-box.status-amber { border-left-color: var(--warning); background-color: var(--surface-container-low); }
+    .advisory-box.status-red { border-left-color: var(--error); background-color: var(--surface-container-low); }
+    .advisory-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .advisory-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .advisory-body {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      max-width: 70ch;
+    }
+
+    /* Chart Container */
+    .chart-card {
+      background-color: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .chart-subtitle {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 290px;
+      height: 310px;
+    }
+
+    /* Charter Tables */
+    .table-card {
+      background-color: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    table.charter-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    table.charter-table th {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--brass-rule);
+    }
+    table.charter-table th.num,
+    table.charter-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    table.charter-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+    }
+    table.charter-table tr.row-total td {
+      border-top: var(--brass-rule);
+      border-bottom: var(--brass-rule);
+      font-weight: 600;
+      background-color: var(--surface-container);
+    }
+    table.charter-table tr.row-highlight td {
+      background-color: var(--primary-container);
+      font-weight: 600;
+    }
+
+    /* Inline status toast */
+    .status-banner {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--title-brass-text);
+      min-height: 1.25rem;
+    }
+
+    /* Footer Sources */
+    footer.sources-footer {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-2xl);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    footer.sources-footer h3 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    /* Container query for narrow workspaces */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 780px) {
+      .module-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .module-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .title-band {
+        padding: var(--space-lg) var(--space-md);
+      }
+      .dual-input-row {
+        grid-template-columns: minmax(0, 1fr) 98px;
+      }
+      .chart-box {
+        min-height: 250px;
+        height: 260px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="title-band">
+    <div class="title-inner">
+      <p class="title-kicker">Tema 12 · Marketing y Finanzas · Laboratorio Cuantitativo</p>
+      <h1>Simulador Integral de Métricas Financieras y de Marketing</h1>
+      <p class="lede">
+        Modelado dinámico de los ocho pilares de rentabilidad, creación de riqueza, evaluación multianual de proyectos,
+        retornos marginales de marketing y valuación bursátil según Farris &amp; Bendle (<em>Marketing Metrics</em>),
+        Martin Christopher y Bernard Marr.
+      </p>
+      <div class="toolbar-row">
+        <div class="preset-group" role="group" aria-label="Escenarios globales preconfigurados">
+          <span class="toolbar-label">Escenarios:</span>
+          <button type="button" class="btn-band is-active" id="preset-base" onclick="applyGlobalPreset('base')">Corporativo Base</button>
+          <button type="button" class="btn-band" id="preset-saas" onclick="applyGlobalPreset('saas')">SaaS / Alto Margen</button>
+          <button type="button" class="btn-band" id="preset-retail" onclick="applyGlobalPreset('retail')">Retail Alta Rotación</button>
+          <button type="button" class="btn-band" id="preset-stress" onclick="applyGlobalPreset('stress')">Estrés de Capital</button>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn-band-action" onclick="exportSimulationCSV()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar CSV
+          </button>
+          <button type="button" class="btn-band" id="btn-reset-all" onclick="handleResetAll(this)">Restablecer Todo</button>
+        </div>
+      </div>
+      <div class="status-banner" id="global-status-msg" aria-live="polite"></div>
+    </div>
+  </header>
+
+  <main class="page-grid">
+    <!-- SECTION 00: TABLERO EJECUTIVO CONSOLIDADO -->
+    <section aria-labelledby="exec-heading">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">00 · Tablero de Control Ejecutivo</p>
+          <h2 id="exec-heading">Semáforo Consolidado de los Ocho Pilares</h2>
+        </div>
+        <p class="section-source">Seleccione cualquier tarjeta para navegar al simulador correspondiente</p>
+      </div>
+      <nav class="jump-bar" aria-label="Navegación rápida de módulos">
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-1')">01 P&amp;L y ROS</button>
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-2')">02 DuPont ROI</button>
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-3')">03 EVA® y MVA</button>
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-4')">04 VPN / TIR</button>
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-5')">05 MROI / ROIMI</button>
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-6')">06 TSR</button>
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-7')">07 P/E y EPS</button>
+        <button type="button" class="jump-link" onclick="jumpToModule('mod-8')">08 M/B y Tobin</button>
+      </nav>
+      <div class="exec-grid" id="exec-summary-grid">
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-1')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">01 · ROS / Margen Neto</span>
+            <span class="semaforo-pill status-green" id="exec-sem-1"><span class="semaforo-dot"></span>Óptimo</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-1">—</div>
+          <div class="exec-tile-sub" id="exec-sub-1">Beneficio Neto y EBITDA</div>
+        </button>
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-2')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">02 · DuPont ROA / ROCE</span>
+            <span class="semaforo-pill status-green" id="exec-sem-2"><span class="semaforo-dot"></span>Óptimo</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-2">—</div>
+          <div class="exec-tile-sub" id="exec-sub-2">Margen × Rotación</div>
+        </button>
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-3')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">03 · EVA® Económico</span>
+            <span class="semaforo-pill status-green" id="exec-sem-3"><span class="semaforo-dot"></span>Crea Valor</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-3">—</div>
+          <div class="exec-tile-sub" id="exec-sub-3">Spread ROIC − WACC</div>
+        </button>
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-4')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">04 · Proyectos VPN / TIR</span>
+            <span class="semaforo-pill status-green" id="exec-sem-4"><span class="semaforo-dot"></span>Viable</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-4">—</div>
+          <div class="exec-tile-sub" id="exec-sub-4">Payback y Hurdle Rate</div>
+        </button>
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-5')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">05 · MROI / ROIMI</span>
+            <span class="semaforo-pill status-green" id="exec-sem-5"><span class="semaforo-dot"></span>Rentable</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-5">—</div>
+          <div class="exec-tile-sub" id="exec-sub-5">Retorno Marginal Fig. 12.3</div>
+        </button>
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-6')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">06 · TSR Accionista</span>
+            <span class="semaforo-pill status-green" id="exec-sem-6"><span class="semaforo-dot"></span>Supera</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-6">—</div>
+          <div class="exec-tile-sub" id="exec-sub-6">Capital + Dividendos</div>
+        </button>
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-7')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">07 · Múltiplo P/E y EPS</span>
+            <span class="semaforo-pill status-green" id="exec-sem-7"><span class="semaforo-dot"></span>Equilibrio</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-7">—</div>
+          <div class="exec-tile-sub" id="exec-sub-7">Múltiplo vs Sector</div>
+        </button>
+        <button type="button" class="exec-tile" onclick="jumpToModule('mod-8')">
+          <div class="exec-tile-top">
+            <span class="exec-tile-label">08 · Market to Book / q</span>
+            <span class="semaforo-pill status-green" id="exec-sem-8"><span class="semaforo-dot"></span>Prima Marca</span>
+          </div>
+          <div class="exec-tile-val" id="exec-val-8">—</div>
+          <div class="exec-tile-sub" id="exec-sub-8">Intangibles No Capitalizados</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 01: BENEFICIO NETO, ROS Y EBITDA
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-1" aria-labelledby="h-mod-1">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 01 · Rentabilidad Operativa</p>
+          <h2 id="h-mod-1">Beneficio Neto, Return on Sales (ROS) y EBITDA</h2>
+          <p class="section-desc">
+            Mide qué porcentaje de cada dólar facturado se convierte en utilidad neta tras deducir costos variables, inversión en marketing, estructura fija, depreciación, intereses e impuestos.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.1 · Métricas del Marketing</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Parámetros del Estado de Resultados (P&amp;L)</h3>
+            <button type="button" class="btn-secondary btn-compact" onclick="loadModuleSample(1)">Ejemplo P&amp;L ($1,620k)</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m1_sales">Ingresos por Ventas (USD miles)</label>
+              <span class="param-hint">$500k – $10,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m1_sales" min="500" max="10000" step="50" oninput="onRangeChange('m1_sales', this.value)">
+              <input type="number" id="num-m1_sales" min="500" max="10000" step="50" oninput="onNumChange('m1_sales', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m1_cogsPct">Costos Variables / COGS (% Ventas)</label>
+              <span class="param-hint">10% – 85%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m1_cogsPct" min="10" max="85" step="1" oninput="onRangeChange('m1_cogsPct', this.value)">
+              <input type="number" id="num-m1_cogsPct" min="10" max="85" step="1" oninput="onNumChange('m1_cogsPct', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m1_mkt">Gasto de Marketing (USD miles)</label>
+              <span class="param-hint">$0 – $2,500k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m1_mkt" min="0" max="2500" step="10" oninput="onRangeChange('m1_mkt', this.value)">
+              <input type="number" id="num-m1_mkt" min="0" max="2500" step="10" oninput="onNumChange('m1_mkt', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m1_opex">Otros Costos Fijos / SG&amp;A (USD miles)</label>
+              <span class="param-hint">$50k – $2,500k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m1_opex" min="50" max="2500" step="10" oninput="onRangeChange('m1_opex', this.value)">
+              <input type="number" id="num-m1_opex" min="50" max="2500" step="10" oninput="onNumChange('m1_opex', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m1_da">Depreciación y Amortización (USD miles)</label>
+              <span class="param-hint">$0 – $800k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m1_da" min="0" max="800" step="10" oninput="onRangeChange('m1_da', this.value)">
+              <input type="number" id="num-m1_da" min="0" max="800" step="10" oninput="onNumChange('m1_da', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m1_interest">Gastos Financieros / Intereses (USD miles)</label>
+              <span class="param-hint">$0 – $500k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m1_interest" min="0" max="500" step="5" oninput="onRangeChange('m1_interest', this.value)">
+              <input type="number" id="num-m1_interest" min="0" max="500" step="5" oninput="onNumChange('m1_interest', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m1_taxRate">Tasa Impositiva Efectiva (%)</label>
+              <span class="param-hint">0% – 45%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m1_taxRate" min="0" max="45" step="1" oninput="onRangeChange('m1_taxRate', this.value)">
+              <input type="number" id="num-m1_taxRate" min="0" max="45" step="1" oninput="onNumChange('m1_taxRate', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Ecuaciones de Estructura P&amp;L</span>
+            <div class="formula-math" id="formula-m1">
+              ROS (%) = Beneficio Neto / Ventas · EBITDA = EBIT + D&amp;A
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">Beneficio Neto</span>
+              <span class="figure-value" id="out-m1-net">$0</span>
+              <span class="figure-delta" id="out-m1-net-sub">Tras impuestos</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Return on Sales (ROS)</span>
+              <span class="figure-value" id="out-m1-ros">0.0%</span>
+              <span class="figure-delta" id="out-m1-ros-sub">Meta sector: 10.0%</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">EBITDA</span>
+              <span class="figure-value" id="out-m1-ebitda">$0</span>
+              <span class="figure-delta" id="out-m1-ebitda-pct">Margen 0.0%</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Margen Bruto</span>
+              <span class="figure-value" id="out-m1-gross">$0</span>
+              <span class="figure-delta" id="out-m1-gross-pct">0.0% de ventas</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m1">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m1-title">Diagnóstico Operativo P&amp;L</h3>
+              <span class="semaforo-pill status-green" id="sem-m1"><span class="semaforo-dot"></span>Óptimo</span>
+            </div>
+            <p class="advisory-body" id="adv-m1-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Cascada del Estado de Resultados (P&amp;L)</h3>
+              <span class="chart-subtitle">USD Miles · Ingresos hasta Beneficio Neto</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-1" aria-label="Gráfico de cascada P&L"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Desglose comparativo P&L">
+              <thead>
+                <tr>
+                  <th>Partida Contable</th>
+                  <th class="num">Monto ($k)</th>
+                  <th class="num">% Ventas</th>
+                  <th class="num">Referencia</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m1"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 02: ROI / ROA / ROCE Y DESCOMPOSICIÓN DE DUPONT
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-2" aria-labelledby="h-mod-2">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 02 · Eficiencia del Capital</p>
+          <h2 id="h-mod-2">ROI, ROA, ROCE y Descomposición de DuPont</h2>
+          <p class="section-desc">
+            Descompone el rendimiento sobre activos y capital empleado en dos palancas gerenciales: Margen Comercial (ROS) × Rotación de Activos (Asset Turn), mostrando cómo modelos de alto volumen compensan márgenes estrechos.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.2 &amp; §14.1 · Martin Christopher</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Palancas de Margen y Balance</h3>
+            <button type="button" class="btn-secondary btn-compact" onclick="syncM2FromM1()">Sincronizar desde P&amp;L (01)</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m2_sales">Ventas Netas Anuales (USD miles)</label>
+              <span class="param-hint">$500k – $10,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m2_sales" min="500" max="10000" step="50" oninput="onRangeChange('m2_sales', this.value)">
+              <input type="number" id="num-m2_sales" min="500" max="10000" step="50" oninput="onNumChange('m2_sales', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m2_profit">Utilidad Neta / EBIT (USD miles)</label>
+              <span class="param-hint">-$300k – $3,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m2_profit" min="-300" max="3000" step="10" oninput="onRangeChange('m2_profit', this.value)">
+              <input type="number" id="num-m2_profit" min="-300" max="3000" step="10" oninput="onNumChange('m2_profit', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m2_currAssets">Activo Corriente: Inventario + CxC ($k)</label>
+              <span class="param-hint">$100k – $5,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m2_currAssets" min="100" max="5000" step="25" oninput="onRangeChange('m2_currAssets', this.value)">
+              <input type="number" id="num-m2_currAssets" min="100" max="5000" step="25" oninput="onNumChange('m2_currAssets', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m2_fixedAssets">Activo Fijo Neto / PP&amp;E (USD miles)</label>
+              <span class="param-hint">$100k – $5,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m2_fixedAssets" min="100" max="5000" step="25" oninput="onRangeChange('m2_fixedAssets', this.value)">
+              <input type="number" id="num-m2_fixedAssets" min="100" max="5000" step="25" oninput="onNumChange('m2_fixedAssets', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m2_currLiab">Pasivo Corriente / Proveedores (USD miles)</label>
+              <span class="param-hint">$0 – $3,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m2_currLiab" min="0" max="3000" step="25" oninput="onRangeChange('m2_currLiab', this.value)">
+              <input type="number" id="num-m2_currLiab" min="0" max="3000" step="25" oninput="onNumChange('m2_currLiab', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Identidad de DuPont</span>
+            <div class="formula-math" id="formula-m2">
+              ROA = (Utilidad / Ventas) × (Ventas / Activos Totales)
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">ROA (Sobre Activos)</span>
+              <span class="figure-value" id="out-m2-roa">0.0%</span>
+              <span class="figure-delta" id="out-m2-roa-sub">Margen × Rotación</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">ROCE / RONA</span>
+              <span class="figure-value" id="out-m2-roce">0.0%</span>
+              <span class="figure-delta" id="out-m2-capemp">Cap. Emp: $0</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Margen Neto (ROS)</span>
+              <span class="figure-value" id="out-m2-margin">0.0%</span>
+              <span class="figure-delta">Palanca comercial</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Rotación de Activos</span>
+              <span class="figure-value" id="out-m2-turn">0.00×</span>
+              <span class="figure-delta">Palanca logística</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m2">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m2-title">Diagnóstico DuPont</h3>
+              <span class="semaforo-pill status-green" id="sem-m2"><span class="semaforo-dot"></span>Óptimo</span>
+            </div>
+            <p class="advisory-body" id="adv-m2-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Mapa Estratégico DuPont: Curvas Iso-ROA</h3>
+              <span class="chart-subtitle">Rotación de Activos (×) vs Margen Neto (%)</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-2" aria-label="Mapa estratégico DuPont con curvas Iso-ROA"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Sensibilidad DuPont">
+              <thead>
+                <tr>
+                  <th>Palanca de Mejora (+15% Eficiencia)</th>
+                  <th class="num">Nuevo Margen</th>
+                  <th class="num">Nueva Rotación</th>
+                  <th class="num">ROA Resultante</th>
+                  <th class="num">Delta ROA</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m2"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 03: BENEFICIO ECONÓMICO (EVA® / MVA)
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-3" aria-labelledby="h-mod-3">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 03 · Creación vs Destrucción de Riqueza</p>
+          <h2 id="h-mod-3">Beneficio Económico (EVA®) y Market Value Added (MVA)</h2>
+          <p class="section-desc">
+            A diferencia de la utilidad contable, el EVA® descuenta el costo de oportunidad de todo el capital empleado (deuda y patrimonio). Si el ROIC es menor al WACC, la empresa destruye valor aunque reporte ganancias contables.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.3 · Bernard Marr · M. Christopher</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Capital, NOPAT y Costo Promedio (WACC)</h3>
+            <button type="button" class="btn-secondary btn-compact" onclick="loadModuleSample(3)">Ejemplo Farris ($145k)</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m3_nopat">NOPAT — Utilidad Operativa post-Impuestos ($k)</label>
+              <span class="param-hint">-$100k – $3,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m3_nopat" min="-100" max="3000" step="5" oninput="onRangeChange('m3_nopat', this.value)">
+              <input type="number" id="num-m3_nopat" min="-100" max="3000" step="5" oninput="onNumChange('m3_nopat', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m3_capital">Capital Económico Empleado (USD miles)</label>
+              <span class="param-hint">$200k – $15,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m3_capital" min="200" max="15000" step="50" oninput="onRangeChange('m3_capital', this.value)">
+              <input type="number" id="num-m3_capital" min="200" max="15000" step="50" oninput="onNumChange('m3_capital', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m3_debtShare">Proporción de Deuda en Estructura (%)</label>
+              <span class="param-hint">0% – 85% (Resto = Equity)</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m3_debtShare" min="0" max="85" step="5" oninput="onRangeChange('m3_debtShare', this.value)">
+              <input type="number" id="num-m3_debtShare" min="0" max="85" step="5" oninput="onNumChange('m3_debtShare', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m3_kd">Costo de Deuda Neto de Impuestos Kd (%)</label>
+              <span class="param-hint">1% – 18%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m3_kd" min="1" max="18" step="0.5" oninput="onRangeChange('m3_kd', this.value)">
+              <input type="number" id="num-m3_kd" min="1" max="18" step="0.5" oninput="onNumChange('m3_kd', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m3_ke">Costo Exigido por Accionistas Ke (%)</label>
+              <span class="param-hint">4% – 25%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m3_ke" min="4" max="25" step="0.5" oninput="onRangeChange('m3_ke', this.value)">
+              <input type="number" id="num-m3_ke" min="4" max="25" step="0.5" oninput="onNumChange('m3_ke', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m3_years">Horizonte MVA (Años de EVA sostenido)</label>
+              <span class="param-hint">1 – 10 años</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m3_years" min="1" max="10" step="1" oninput="onRangeChange('m3_years', this.value)">
+              <input type="number" id="num-m3_years" min="1" max="10" step="1" oninput="onNumChange('m3_years', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Ecuaciones de Valor Económico</span>
+            <div class="formula-math" id="formula-m3">
+              EVA = NOPAT − (Capital × WACC) = (ROIC − WACC) × Capital
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">EVA® Anual</span>
+              <span class="figure-value" id="out-m3-eva">$0</span>
+              <span class="figure-delta" id="out-m3-eva-sub">Creación neta</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">ROIC vs WACC</span>
+              <span class="figure-value" id="out-m3-spread">0.0%</span>
+              <span class="figure-delta" id="out-m3-roic-wacc">ROIC 0% | WACC 0%</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Cargo por Capital</span>
+              <span class="figure-value" id="out-m3-charge">$0</span>
+              <span class="figure-delta">Costo de oportunidad</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">MVA Proyectado</span>
+              <span class="figure-value" id="out-m3-mva">$0</span>
+              <span class="figure-delta" id="out-m3-mva-sub">VPN de EVAs</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m3">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m3-title">Veredicto de Creación de Riqueza</h3>
+              <span class="semaforo-pill status-green" id="sem-m3"><span class="semaforo-dot"></span>Crea Valor</span>
+            </div>
+            <p class="advisory-body" id="adv-m3-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">NOPAT Generado vs Cargo por Costo de Capital</h3>
+              <span class="chart-subtitle">USD Miles · Descomposición Deuda + Equity</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-3" aria-label="Gráfico EVA NOPAT vs Cargo de Capital"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Tabla EVA y MVA">
+              <thead>
+                <tr>
+                  <th>Concepto Económico</th>
+                  <th class="num">Tasa (%)</th>
+                  <th class="num">Monto ($k)</th>
+                  <th>Interpretación</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m3"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 04: PRESUPUESTACIÓN MULTIANUAL (PAYBACK, VPN/NPV, TIR/IRR)
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-4" aria-labelledby="h-mod-4">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 04 · Evaluación de Proyectos Multianuales</p>
+          <h2 id="h-mod-4">Payback Period, Valor Presente Neto (VPN) y Tasa Interna de Retorno (TIR)</h2>
+          <p class="section-desc">
+            Evalúa iniciativas de marketing o infraestructura con flujos a 5 años considerando el valor del dinero en el tiempo, el riesgo (tasa hurdle) y el sesgo miope del periodo de recuperación simple.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.4</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Flujos de Caja y Tasa de Descuento</h3>
+            <button type="button" class="btn-secondary btn-compact" onclick="loadModuleSample(4)">Proyecto Retorno Tardío</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m4_inv0">Inversión Inicial en Año 0 (USD miles)</label>
+              <span class="param-hint">$50k – $2,500k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m4_inv0" min="50" max="2500" step="25" oninput="onRangeChange('m4_inv0', this.value)">
+              <input type="number" id="num-m4_inv0" min="50" max="2500" step="25" oninput="onNumChange('m4_inv0', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m4_rate">Tasa de Descuento / Hurdle Rate (%)</label>
+              <span class="param-hint">2% – 30%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m4_rate" min="2" max="30" step="0.5" oninput="onRangeChange('m4_rate', this.value)">
+              <input type="number" id="num-m4_rate" min="2" max="30" step="0.5" oninput="onNumChange('m4_rate', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m4_cf1">Flujo Neto Año 1 (USD miles)</label>
+              <span class="param-hint">-$200k – $1,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m4_cf1" min="-200" max="1000" step="10" oninput="onRangeChange('m4_cf1', this.value)">
+              <input type="number" id="num-m4_cf1" min="-200" max="1000" step="10" oninput="onNumChange('m4_cf1', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m4_cf2">Flujo Neto Año 2 (USD miles)</label>
+              <span class="param-hint">-$100k – $1,000k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m4_cf2" min="-100" max="1000" step="10" oninput="onRangeChange('m4_cf2', this.value)">
+              <input type="number" id="num-m4_cf2" min="-100" max="1000" step="10" oninput="onNumChange('m4_cf2', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m4_cf3">Flujo Neto Año 3 (USD miles)</label>
+              <span class="param-hint">$0 – $1,200k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m4_cf3" min="0" max="1200" step="10" oninput="onRangeChange('m4_cf3', this.value)">
+              <input type="number" id="num-m4_cf3" min="0" max="1200" step="10" oninput="onNumChange('m4_cf3', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m4_cf4">Flujo Neto Año 4 (USD miles)</label>
+              <span class="param-hint">$0 – $1,200k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m4_cf4" min="0" max="1200" step="10" oninput="onRangeChange('m4_cf4', this.value)">
+              <input type="number" id="num-m4_cf4" min="0" max="1200" step="10" oninput="onNumChange('m4_cf4', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m4_cf5">Flujo Neto Año 5 (USD miles)</label>
+              <span class="param-hint">$0 – $1,500k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m4_cf5" min="0" max="1500" step="10" oninput="onRangeChange('m4_cf5', this.value)">
+              <input type="number" id="num-m4_cf5" min="0" max="1500" step="10" oninput="onNumChange('m4_cf5', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Criterio de Decisión Financiera</span>
+            <div class="formula-math" id="formula-m4">
+              VPN = Σ CF_t / (1 + r)^t − I_0 · TIR = r tal que VPN(r) = 0
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">Valor Presente Neto (VPN)</span>
+              <span class="figure-value" id="out-m4-npv">$0</span>
+              <span class="figure-delta" id="out-m4-pi">Índice PI: 0.00×</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">TIR / IRR</span>
+              <span class="figure-value" id="out-m4-irr">0.0%</span>
+              <span class="figure-delta" id="out-m4-irr-diff">vs Hurdle 0%</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Payback Simple</span>
+              <span class="figure-value" id="out-m4-pb">0.0 años</span>
+              <span class="figure-delta">Sin descuento</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Payback Descontado</span>
+              <span class="figure-value" id="out-m4-dpb">0.0 años</span>
+              <span class="figure-delta">Al valor presente</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m4">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m4-title">Dictamen de Inversión Multianual</h3>
+              <span class="semaforo-pill status-green" id="sem-m4"><span class="semaforo-dot"></span>Aprobar</span>
+            </div>
+            <p class="advisory-body" id="adv-m4-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Curva de Sensibilidad del VPN respecto a la Tasa de Descuento</h3>
+              <span class="chart-subtitle">Cruce en $0 = TIR · Línea vertical = Hurdle Rate</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-4" aria-label="Curva de perfil VPN y TIR"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Cronograma de flujos descontados">
+              <thead>
+                <tr>
+                  <th>Año</th>
+                  <th class="num">Flujo Nominal ($k)</th>
+                  <th class="num">Factor 1/(1+r)^t</th>
+                  <th class="num">Flujo Descontado ($k)</th>
+                  <th class="num">Acum. Descontado ($k)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m4"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 05: MROI / ROMI Y ROIMI MARGINAL (FIGURA 12.3 FARRIS ET AL.)
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-5" aria-labelledby="h-mod-5">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 05 · Productividad de Marketing</p>
+          <h2 id="h-mod-5">MROI / ROMI y Retorno Incremental (ROIMI) — Curva Logística</h2>
+          <p class="section-desc">
+            Modela el impacto contrafactual respecto a la línea base sin marketing (Y₀) y captura la saturación logística de rendimientos decrecientes para distinguir MROI total, ROIMI marginal y ROAS bruto.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.5 · Figura 12.3</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Curva de Respuesta y Presupuesto (X₁ → X₂)</h3>
+            <button type="button" class="btn-secondary btn-compact" onclick="loadModuleSample(5)">Caso Maquinaria Farris ($25k)</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m5_y0">Ventas Base Contrafactuales Y₀ sin Mkt ($k)</label>
+              <span class="param-hint">$0 – $500k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m5_y0" min="0" max="500" step="5" oninput="onRangeChange('m5_y0', this.value)">
+              <input type="number" id="num-m5_y0" min="0" max="500" step="5" oninput="onNumChange('m5_y0', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m5_liftMax">Techo Incremental de Ventas de Mercado ($k)</label>
+              <span class="param-hint">$20k – $1,200k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m5_liftMax" min="20" max="1200" step="10" oninput="onRangeChange('m5_liftMax', this.value)">
+              <input type="number" id="num-m5_liftMax" min="20" max="1200" step="10" oninput="onNumChange('m5_liftMax', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m5_margin">Margen de Contribución Bruto (%)</label>
+              <span class="param-hint">15% – 90%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m5_margin" min="15" max="90" step="1" oninput="onRangeChange('m5_margin', this.value)">
+              <input type="number" id="num-m5_margin" min="15" max="90" step="1" oninput="onNumChange('m5_margin', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m5_xMid">Punto de Inflexión Logística X_mid ($k)</label>
+              <span class="param-hint">$2k – $250k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m5_xMid" min="2" max="250" step="1" oninput="onRangeChange('m5_xMid', this.value)">
+              <input type="number" id="num-m5_xMid" min="2" max="250" step="1" oninput="onNumChange('m5_xMid', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m5_x1">Inversión Base en Marketing X₁ ($k)</label>
+              <span class="param-hint">$1k – $300k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m5_x1" min="1" max="300" step="1" oninput="onRangeChange('m5_x1', this.value)">
+              <input type="number" id="num-m5_x1" min="1" max="300" step="1" oninput="onNumChange('m5_x1', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m5_dx">Inversión Adicional Propuesta ΔX = X₂−X₁ ($k)</label>
+              <span class="param-hint">$1k – $150k</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m5_dx" min="1" max="150" step="1" oninput="onRangeChange('m5_dx', this.value)">
+              <input type="number" id="num-m5_dx" min="1" max="150" step="1" oninput="onNumChange('m5_dx', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Fórmulas MROI vs ROIMI (Valor en Contribución)</span>
+            <div class="formula-math" id="formula-m5">
+              MROI = [(Y₂ − Y₀) − X₂] / X₂ · ROIMI = [(Y₂ − Y₁) − ΔX] / ΔX
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">MROI Total (X₂)</span>
+              <span class="figure-value" id="out-m5-mroi">0%</span>
+              <span class="figure-delta" id="out-m5-mroi-sub">Sobre todo X₂</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">ROIMI Marginal (ΔX)</span>
+              <span class="figure-value" id="out-m5-roimi">0%</span>
+              <span class="figure-delta" id="out-m5-roimi-sub">Campaña adicional</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">ROAS Bruto (Ingresos)</span>
+              <span class="figure-value" id="out-m5-roas">0.0×</span>
+              <span class="figure-delta" id="out-m5-roas-inc">ROAS Marginal: 0.0×</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Óptimo Marginal X*</span>
+              <span class="figure-value" id="out-m5-xopt">$0</span>
+              <span class="figure-delta">Donde ROIMI = 0%</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m5">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m5-title">Diagnóstico de Saturación Publicitaria</h3>
+              <span class="semaforo-pill status-green" id="sem-m5"><span class="semaforo-dot"></span>Escalar</span>
+            </div>
+            <p class="advisory-body" id="adv-m5-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Curva Logística de Rendimientos Decrecientes (Fig. 12.3)</h3>
+              <span class="chart-subtitle">Valor Financiero en Contribución ($k) vs Inversión ($k)</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-5" aria-label="Curva logística MROI y línea base Y0"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Comparativa MROI, ROIMI y ROAS">
+              <thead>
+                <tr>
+                  <th>Nivel de Inversión</th>
+                  <th class="num">Gasto ($k)</th>
+                  <th class="num">Ventas ($k)</th>
+                  <th class="num">Contribución ($k)</th>
+                  <th class="num">Retorno Neto (%)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m5"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 06: TOTAL SHAREHOLDER RETURNS (TSR)
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-6" aria-labelledby="h-mod-6">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 06 · Retorno Bursátil Total</p>
+          <h2 id="h-mod-6">Total Shareholder Returns (TSR) y Descomposición de Rendimiento</h2>
+          <p class="section-desc">
+            Integra la apreciación del precio de la acción con las distribuciones en efectivo (dividendos ordinarios, especiales y recompras de acciones) para medir el retorno efectivo al accionista frente al sector.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.6 · Bernard Marr</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Cotización, Dividendos y Recompras</h3>
+            <button type="button" class="btn-secondary btn-compact" onclick="loadModuleSample(6)">Caso Xilin ($1.20 → $1.40)</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m6_p0">Precio Inicial de la Acción P₀ (USD)</label>
+              <span class="param-hint">$1.00 – $200.00</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m6_p0" min="1" max="200" step="0.2" oninput="onRangeChange('m6_p0', this.value)">
+              <input type="number" id="num-m6_p0" min="1" max="200" step="0.1" oninput="onNumChange('m6_p0', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m6_p1">Precio Final de la Acción P₁ (USD)</label>
+              <span class="param-hint">$0.50 – $280.00</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m6_p1" min="0.5" max="280" step="0.2" oninput="onRangeChange('m6_p1', this.value)">
+              <input type="number" id="num-m6_p1" min="0.5" max="280" step="0.1" oninput="onNumChange('m6_p1', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m6_div">Dividendos Regulares por Acción (USD)</label>
+              <span class="param-hint">$0.00 – $15.00</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m6_div" min="0" max="15" step="0.05" oninput="onRangeChange('m6_div', this.value)">
+              <input type="number" id="num-m6_div" min="0" max="15" step="0.05" oninput="onNumChange('m6_div', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m6_buyback">Recompras / Dividendos Especiales por Acción (USD)</label>
+              <span class="param-hint">$0.00 – $15.00</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m6_buyback" min="0" max="15" step="0.05" oninput="onRangeChange('m6_buyback', this.value)">
+              <input type="number" id="num-m6_buyback" min="0" max="15" step="0.05" oninput="onNumChange('m6_buyback', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m6_bench">TSR Benchmark del Sector (%)</label>
+              <span class="param-hint">-15% – +40%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m6_bench" min="-15" max="40" step="0.5" oninput="onRangeChange('m6_bench', this.value)">
+              <input type="number" id="num-m6_bench" min="-15" max="40" step="0.5" oninput="onNumChange('m6_bench', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Descomposición de Retorno Total</span>
+            <div class="formula-math" id="formula-m6">
+              TSR (%) = [(P₁ − P₀) + Dividendos + Recompras] / P₀
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">TSR Total Anual</span>
+              <span class="figure-value" id="out-m6-tsr">0.0%</span>
+              <span class="figure-delta" id="out-m6-alpha">Alpha: 0.0%</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Ganancia de Capital</span>
+              <span class="figure-value" id="out-m6-cap">0.0%</span>
+              <span class="figure-delta" id="out-m6-cap-usd">+$0.00 / acción</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Yield Total (Div + Rec)</span>
+              <span class="figure-value" id="out-m6-yield">0.0%</span>
+              <span class="figure-delta" id="out-m6-yield-usd">+$0.00 / acción</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Valor de $10,000 Inv.</span>
+              <span class="figure-value" id="out-m6-10k">$10,000</span>
+              <span class="figure-delta">Al cierre del periodo</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m6">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m6-title">Evaluación de Retorno al Accionista</h3>
+              <span class="semaforo-pill status-green" id="sem-m6"><span class="semaforo-dot"></span>Supera</span>
+            </div>
+            <p class="advisory-body" id="adv-m6-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Composición del TSR frente al Benchmark Sectorial</h3>
+              <span class="chart-subtitle">Porcentaje (%) · Apreciación vs Retorno en Efectivo</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-6" aria-label="Descomposición TSR vs Benchmark"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Desglose TSR">
+              <thead>
+                <tr>
+                  <th>Componente de Retorno</th>
+                  <th class="num">USD / Acción</th>
+                  <th class="num">Contribución (%)</th>
+                  <th class="num">Peso en TSR (%)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m6"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 07: PRICE TO EARNINGS (P/E RATIO) Y EPS
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-7" aria-labelledby="h-mod-7">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 07 · Múltiplos de Mercado</p>
+          <h2 id="h-mod-7">Price to Earnings (P/E Ratio) y Utilidad por Acción (EPS)</h2>
+          <p class="section-desc">
+            Compara la cotización frente a las utilidades reportadas. Un P/E elevado frente al promedio sectorial refleja mayores expectativas de crecimiento futuro impulsadas por marca y retención, o bien riesgo de sobrevaluación.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.7</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Valuación Bursátil y Crecimiento</h3>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="sel-m7_sector">Industria Comparativa (Benchmark P/E)</label>
+            </div>
+            <select id="sel-m7_sector" onchange="onSelectChange('m7_sector', this.value)">
+              <option value="tech">Tecnología / SaaS (P/E medio 28.0×)</option>
+              <option value="consumer">Consumo Masivo y Marcas (P/E medio 21.0×)</option>
+              <option value="retail">Retail y Logística (P/E medio 16.5×)</option>
+              <option value="industrial">Manufactura Industrial (P/E medio 14.0×)</option>
+              <option value="finance">Banca y Servicios Públicos (P/E medio 11.0×)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m7_price">Precio Actual de Mercado (USD)</label>
+              <span class="param-hint">$5 – $300</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m7_price" min="5" max="300" step="1" oninput="onRangeChange('m7_price', this.value)">
+              <input type="number" id="num-m7_price" min="5" max="300" step="1" oninput="onNumChange('m7_price', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m7_netInc">Utilidad Neta Anual (USD millones)</label>
+              <span class="param-hint">$1M – $100M</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m7_netInc" min="1" max="100" step="1" oninput="onRangeChange('m7_netInc', this.value)">
+              <input type="number" id="num-m7_netInc" min="1" max="100" step="1" oninput="onNumChange('m7_netInc', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m7_shares">Acciones en Circulación (Millones)</label>
+              <span class="param-hint">1M – 50M</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m7_shares" min="1" max="50" step="0.5" oninput="onRangeChange('m7_shares', this.value)">
+              <input type="number" id="num-m7_shares" min="1" max="50" step="0.5" oninput="onNumChange('m7_shares', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m7_growth">Crecimiento Anual Esperado de EPS (%)</label>
+              <span class="param-hint">2% – 40%</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m7_growth" min="2" max="40" step="1" oninput="onRangeChange('m7_growth', this.value)">
+              <input type="number" id="num-m7_growth" min="2" max="40" step="1" oninput="onNumChange('m7_growth', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Múltiplos de Valuación</span>
+            <div class="formula-math" id="formula-m7">
+              EPS = Utilidad / Acciones · P/E = Precio / EPS · PEG = (P/E) / g%
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">P/E Ratio Actual</span>
+              <span class="figure-value" id="out-m7-pe">0.0×</span>
+              <span class="figure-delta" id="out-m7-pe-sub">vs Sector 0.0×</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Utilidad / Acción (EPS)</span>
+              <span class="figure-value" id="out-m7-eps">$0.00</span>
+              <span class="figure-delta" id="out-m7-ey">Earnings Yield: 0.0%</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">PEG Ratio (P/E ÷ g)</span>
+              <span class="figure-value" id="out-m7-peg">0.00</span>
+              <span class="figure-delta">Referencia justa ≈ 1.0</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Precio Justo Sectorial</span>
+              <span class="figure-value" id="out-m7-fair">$0.00</span>
+              <span class="figure-delta" id="out-m7-prem">Prima/Desc: 0%</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m7">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m7-title">Lectura de Múltiplos de Mercado</h3>
+              <span class="semaforo-pill status-green" id="sem-m7"><span class="semaforo-dot"></span>Equilibrio</span>
+            </div>
+            <p class="advisory-body" id="adv-m7-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Comparativa de Múltiplos P/E por Industria</h3>
+              <span class="chart-subtitle">Veces (×) · Empresa Simulada vs Sectores de Referencia</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-7" aria-label="Comparativa P/E por industria"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Comparativa de valuación P/E">
+              <thead>
+                <tr>
+                  <th>Escenario de Valuación</th>
+                  <th class="num">Múltiplo P/E</th>
+                  <th class="num">Precio Implícito</th>
+                  <th class="num">Market Cap ($M)</th>
+                  <th class="num">Earnings Yield</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m7"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MÓDULO 08: MARKET TO BOOK (M/B) Y Q DE TOBIN — SESGO INTANGIBLE
+         ===================================================================== -->
+    <section class="sim-module card-wrapper" id="mod-8" aria-labelledby="h-mod-8">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Módulo 08 · Valor Intangible y Contabilidad</p>
+          <h2 id="h-mod-8">Market to Book (M/B Ratio), Q de Tobin y Sesgo de Intangibles</h2>
+          <p class="section-desc">
+            Explica por qué la capitalización bursátil supera ampliamente al patrimonio contable: la contabilidad tradicional lleva a gasto la inversión en marca y clientes (Brand &amp; Customer Equity) en lugar de capitalizarla en balance.
+          </p>
+        </div>
+        <p class="section-source">Farris et al. §12.7 · Métricas del Marketing (Valor de Marca)</p>
+      </div>
+
+      <div class="module-workspace">
+        <div class="controls-panel">
+          <div class="panel-header-row">
+            <h3 class="panel-title">Balance Contable vs Activos de Marketing</h3>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m8_mcap">Capitalización de Mercado (USD millones)</label>
+              <span class="param-hint">$20M – $1,000M</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m8_mcap" min="20" max="1000" step="5" oninput="onRangeChange('m8_mcap', this.value)">
+              <input type="number" id="num-m8_mcap" min="20" max="1000" step="5" oninput="onNumChange('m8_mcap', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m8_book">Valor en Libros / Patrimonio Contable ($M)</label>
+              <span class="param-hint">$10M – $600M</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m8_book" min="10" max="600" step="5" oninput="onRangeChange('m8_book', this.value)">
+              <input type="number" id="num-m8_book" min="10" max="600" step="5" oninput="onNumChange('m8_book', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m8_repl">Costo Reposición Activos Tangibles ($M)</label>
+              <span class="param-hint">$15M – $700M</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m8_repl" min="15" max="700" step="5" oninput="onRangeChange('m8_repl', this.value)">
+              <input type="number" id="num-m8_repl" min="15" max="700" step="5" oninput="onNumChange('m8_repl', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m8_debt">Deuda Financiera Neta ($M)</label>
+              <span class="param-hint">$0M – $300M</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m8_debt" min="0" max="300" step="5" oninput="onRangeChange('m8_debt', this.value)">
+              <input type="number" id="num-m8_debt" min="0" max="300" step="5" oninput="onNumChange('m8_debt', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="param-label" for="num-m8_brand">Brand &amp; Customer Equity No Capitalizado ($M)</label>
+              <span class="param-hint">$0M – $600M</span>
+            </div>
+            <div class="dual-input-row">
+              <input type="range" id="rng-m8_brand" min="0" max="600" step="5" oninput="onRangeChange('m8_brand', this.value)">
+              <input type="number" id="num-m8_brand" min="0" max="600" step="5" oninput="onNumChange('m8_brand', this.value)">
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <span class="formula-title">Ratios de Valoración Patrimonial</span>
+            <div class="formula-math" id="formula-m8">
+              M/B = Market Cap / Book Value · q de Tobin = (MCap + Deuda) / Reposición
+            </div>
+          </div>
+        </div>
+
+        <div class="outputs-panel">
+          <div class="kpi-row">
+            <div class="figure-card">
+              <span class="figure-label">Market to Book (M/B)</span>
+              <span class="figure-value" id="out-m8-mb">0.00×</span>
+              <span class="figure-delta" id="out-m8-mb-sub">Contable tradicional</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Q de Tobin</span>
+              <span class="figure-value" id="out-m8-tobin">0.00×</span>
+              <span class="figure-delta" id="out-m8-tobin-sub">Sobre reposición</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">Brecha Intangible</span>
+              <span class="figure-value" id="out-m8-gap">$0M</span>
+              <span class="figure-delta" id="out-m8-gap-pct">0% del Market Cap</span>
+            </div>
+            <div class="figure-card">
+              <span class="figure-label">M/B Ajustado Mkt</span>
+              <span class="figure-value" id="out-m8-mbadj">0.00×</span>
+              <span class="figure-delta">Incl. Brand Equity</span>
+            </div>
+          </div>
+
+          <div class="advisory-box status-green" id="adv-m8">
+            <div class="advisory-header">
+              <h3 class="advisory-title" id="adv-m8-title">Diagnóstico del Sesgo Contable de Intangibles</h3>
+              <span class="semaforo-pill status-green" id="sem-m8"><span class="semaforo-dot"></span>Prima de Marca</span>
+            </div>
+            <p class="advisory-body" id="adv-m8-body">—</p>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Anatomía del Valor de Mercado vs Patrimonio Contable</h3>
+              <span class="chart-subtitle">USD Millones · Explicación de la Brecha Intangible</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-mod-8" aria-label="Descomposición Market to Book y Brand Equity"></canvas>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="charter-table" aria-label="Reconciliación contable vs económica">
+              <thead>
+                <tr>
+                  <th>Capa de Valoración</th>
+                  <th class="num">Monto ($M)</th>
+                  <th class="num">% del Market Cap</th>
+                  <th>Tratamiento Contable vs Económico</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-m8"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <h3>Fuentes y Marco Metodológico</h3>
+      <p>
+        Construido a partir de Farris, P. W., Bendle, N. T., Pfeifer, P. E. y Reibstein, D. J. (<em>Marketing Metrics</em>, Cap. 12: Marketing and Finance, y Cap. 14: DuPont Model); Christopher, M. (<em>Logistics and Supply Chain Management</em>: ROI, Asset Turn, EVA y MVA); Marr, B. (<em>Key Performance Indicators</em>: TSR, EVA y ROE); y <em>Métricas del Marketing</em> (estructura P&amp;L y valor de marca).
+      </p>
+      <p>
+        Nota metodológica: Todas las cifras son simuladas con fines de análisis gerencial y docencia ejecutiva; los parámetros se guardan automáticamente en la sesión del cuaderno.
+      </p>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y ESCENARIOS PRECONFIGURADOS
+    // =========================================================================
+    const DEFAULT_STATE = {
+      activePreset: 'base',
+      // Módulo 1 (USD miles)
+      m1_sales: 2500,
+      m1_cogsPct: 42,
+      m1_mkt: 320,
+      m1_opex: 480,
+      m1_da: 110,
+      m1_interest: 45,
+      m1_taxRate: 25,
+      // Módulo 2 (USD miles)
+      m2_sales: 2500,
+      m2_profit: 371,
+      m2_currAssets: 950,
+      m2_fixedAssets: 1150,
+      m2_currLiab: 420,
+      // Módulo 3 (USD miles)
+      m3_nopat: 420,
+      m3_capital: 2800,
+      m3_debtShare: 40,
+      m3_kd: 6.0,
+      m3_ke: 12.5,
+      m3_years: 5,
+      // Módulo 4 (USD miles)
+      m4_inv0: 500,
+      m4_rate: 12.0,
+      m4_cf1: 110,
+      m4_cf2: 150,
+      m4_cf3: 190,
+      m4_cf4: 220,
+      m4_cf5: 250,
+      // Módulo 5 (USD miles)
+      m5_y0: 120,
+      m5_liftMax: 240,
+      m5_margin: 55,
+      m5_xMid: 28,
+      m5_x1: 30,
+      m5_dx: 12,
+      // Módulo 6 (USD / acción)
+      m6_p0: 42.0,
+      m6_p1: 49.5,
+      m6_div: 1.50,
+      m6_buyback: 0.90,
+      m6_bench: 14.0,
+      // Módulo 7 (Múltiplos)
+      m7_sector: 'consumer',
+      m7_price: 54,
+      m7_netInc: 18,
+      m7_shares: 6.0,
+      m7_growth: 15,
+      // Módulo 8 (USD millones)
+      m8_mcap: 324,
+      m8_book: 110,
+      m8_repl: 145,
+      m8_debt: 35,
+      m8_brand: 165
+    };
+
+    const PRESETS = {
+      base: Object.assign({}, DEFAULT_STATE, { activePreset: 'base' }),
+      saas: {
+        activePreset: 'saas',
+        m1_sales: 4200, m1_cogsPct: 18, m1_mkt: 980, m1_opex: 820, m1_da: 140, m1_interest: 20, m1_taxRate: 21,
+        m2_sales: 4200, m2_profit: 1172, m2_currAssets: 1100, m2_fixedAssets: 800, m2_currLiab: 550,
+        m3_nopat: 1188, m3_capital: 3800, m3_debtShare: 20, m3_kd: 5.5, m3_ke: 13.0, m3_years: 6,
+        m4_inv0: 800, m4_rate: 13.0, m4_cf1: 120, m4_cf2: 260, m4_cf3: 380, m4_cf4: 490, m4_cf5: 560,
+        m5_y0: 180, m5_liftMax: 520, m5_margin: 78, m5_xMid: 55, m5_x1: 60, m5_dx: 20,
+        m6_p0: 68.0, m6_p1: 86.0, m6_div: 0.40, m6_buyback: 1.80, m6_bench: 18.0,
+        m7_sector: 'tech', m7_price: 92, m7_netInc: 34, m7_shares: 10.0, m7_growth: 26,
+        m8_mcap: 920, m8_book: 160, m8_repl: 185, m8_debt: 25, m8_brand: 540
+      },
+      retail: {
+        activePreset: 'retail',
+        m1_sales: 7500, m1_cogsPct: 68, m1_mkt: 380, m1_opex: 1150, m1_da: 180, m1_interest: 70, m1_taxRate: 25,
+        m2_sales: 7500, m2_profit: 465, m2_currAssets: 1450, m2_fixedAssets: 1350, m2_currLiab: 980,
+        m3_nopat: 518, m3_capital: 2600, m3_debtShare: 45, m3_kd: 6.0, m3_ke: 11.5, m3_years: 5,
+        m4_inv0: 650, m4_rate: 10.5, m4_cf1: 210, m4_cf2: 220, m4_cf3: 230, m4_cf4: 230, m4_cf5: 220,
+        m5_y0: 320, m5_liftMax: 340, m5_margin: 32, m5_xMid: 32, m5_x1: 35, m5_dx: 18,
+        m6_p0: 34.0, m6_p1: 37.8, m6_div: 1.65, m6_buyback: 0.70, m6_bench: 12.0,
+        m7_sector: 'retail', m7_price: 38, m7_netInc: 28, m7_shares: 12.0, m7_growth: 9,
+        m8_mcap: 456, m8_book: 230, m8_repl: 280, m8_debt: 85, m8_brand: 145
+      },
+      stress: {
+        activePreset: 'stress',
+        m1_sales: 1900, m1_cogsPct: 58, m1_mkt: 290, m1_opex: 410, m1_da: 95, m1_interest: 85, m1_taxRate: 25,
+        m2_sales: 1900, m2_profit: 9, m2_currAssets: 1400, m2_fixedAssets: 1650, m2_currLiab: 350,
+        m3_nopat: 165, m3_capital: 3400, m3_debtShare: 60, m3_kd: 8.5, m3_ke: 15.0, m3_years: 5,
+        m4_inv0: 700, m4_rate: 14.0, m4_cf1: 80, m4_cf2: 110, m4_cf3: 130, m4_cf4: 150, m4_cf5: 160,
+        m5_y0: 100, m5_liftMax: 120, m5_margin: 40, m5_xMid: 20, m5_x1: 38, m5_dx: 16,
+        m6_p0: 50.0, m6_p1: 44.5, m6_div: 0.80, m6_buyback: 0.00, m6_bench: 11.0,
+        m7_sector: 'industrial', m7_price: 29, m7_netInc: 8, m7_shares: 8.0, m7_growth: 4,
+        m8_mcap: 232, m8_book: 250, m8_repl: 295, m8_debt: 140, m8_brand: 25
+      }
+    };
+
+    const SECTOR_BENCHMARKS = {
+      tech: { name: `Tecnología / SaaS`, pe: 28.0 },
+      consumer: { name: `Consumo Masivo y Marcas`, pe: 21.0 },
+      retail: { name: `Retail y Logística`, pe: 16.5 },
+      industrial: { name: `Manufactura Industrial`, pe: 14.0 },
+      finance: { name: `Banca y Utilities`, pe: 11.0 }
+    };
+
+    let appState = Object.assign({}, DEFAULT_STATE);
+    const charts = {};
+    let saveTimer = null;
+
+    // =========================================================================
+    // UTILIDADES DE FORMATO Y TOKENS CSS
+    // =========================================================================
+    function cssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtCurr(val, decimals, suffix) {
+      const d = decimals === undefined ? 0 : decimals;
+      const s = suffix || '';
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      return sign + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + s;
+    }
+
+    function fmtPct(val, decimals) {
+      const d = decimals === undefined ? 1 : decimals;
+      return val.toFixed(d) + '%';
+    }
+
+    function fmtSignedPct(val, decimals) {
+      const d = decimals === undefined ? 1 : decimals;
+      return (val > 0 ? '+' : '') + val.toFixed(d) + '%';
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function setHtml(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function applySemaforo(modNum, level, pillText, titleText, bodyText) {
+      const clsMap = { green: 'status-green', amber: 'status-amber', red: 'status-red' };
+      const cls = clsMap[level] || 'status-green';
+
+      const pillHtml = `<span class="semaforo-dot"></span>${pillText}`;
+      const execPill = document.getElementById(`exec-sem-${modNum}`);
+      if (execPill) {
+        execPill.className = `semaforo-pill ${cls}`;
+        execPill.innerHTML = pillHtml;
+      }
+      const modPill = document.getElementById(`sem-m${modNum}`);
+      if (modPill) {
+        modPill.className = `semaforo-pill ${cls}`;
+        modPill.innerHTML = pillHtml;
+      }
+      const advBox = document.getElementById(`adv-m${modNum}`);
+      if (advBox) {
+        advBox.className = `advisory-box ${cls}`;
+      }
+      setText(`adv-m${modNum}-title`, titleText);
+      setText(`adv-m${modNum}-body`, bodyText);
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN BIDIRECCIONAL DE CONTROLES (SIN SNAP-BACK)
+    // =========================================================================
+    function syncAllInputsFromState() {
+      const keys = Object.keys(DEFAULT_STATE);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (k === 'activePreset') continue;
+        if (k === 'm7_sector') {
+          const sel = document.getElementById('sel-m7_sector');
+          if (sel) sel.value = appState[k];
+          continue;
+        }
+        const rng = document.getElementById(`rng-${k}`);
+        const num = document.getElementById(`num-${k}`);
+        if (rng) rng.value = appState[k];
+        if (num) num.value = appState[k];
+      }
+      updatePresetButtons();
+    }
+
+    function updatePresetButtons() {
+      const ids = ['base', 'saas', 'retail', 'stress'];
+      for (let i = 0; i < ids.length; i++) {
+        const b = document.getElementById(`preset-${ids[i]}`);
+        if (b) {
+          if (appState.activePreset === ids[i]) b.classList.add('is-active');
+          else b.classList.remove('is-active');
+        }
+      }
+    }
+
+    function onRangeChange(key, rawVal) {
+      const val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      appState[key] = val;
+      appState.activePreset = 'custom';
+      const num = document.getElementById(`num-${key}`);
+      if (num) num.value = val;
+      updatePresetButtons();
+      recomputeModuleByKey(key);
+      scheduleSaveState();
+    }
+
+    function onNumChange(key, rawVal) {
+      const val = parseFloat(rawVal);
+      if (isNaN(val)) return;
+      const num = document.getElementById(`num-${key}`);
+      const rng = document.getElementById(`rng-${key}`);
+      let clamped = val;
+      if (num && num.min !== '') clamped = Math.max(parseFloat(num.min), clamped);
+      if (num && num.max !== '') clamped = Math.min(parseFloat(num.max), clamped);
+      appState[key] = clamped;
+      appState.activePreset = 'custom';
+      if (rng) rng.value = clamped;
+      updatePresetButtons();
+      recomputeModuleByKey(key);
+      scheduleSaveState();
+    }
+
+    function onSelectChange(key, val) {
+      appState[key] = val;
+      appState.activePreset = 'custom';
+      updatePresetButtons();
+      recomputeModuleByKey(key);
+      scheduleSaveState();
+    }
+
+    function recomputeModuleByKey(key) {
+      if (key.indexOf('m1_') === 0) updateMod1();
+      else if (key.indexOf('m2_') === 0) updateMod2();
+      else if (key.indexOf('m3_') === 0) updateMod3();
+      else if (key.indexOf('m4_') === 0) updateMod4();
+      else if (key.indexOf('m5_') === 0) updateMod5();
+      else if (key.indexOf('m6_') === 0) updateMod6();
+      else if (key.indexOf('m7_') === 0) updateMod7();
+      else if (key.indexOf('m8_') === 0) updateMod8();
+    }
+
+    function updateAllModules() {
+      updateMod1();
+      updateMod2();
+      updateMod3();
+      updateMod4();
+      updateMod5();
+      updateMod6();
+      updateMod7();
+      updateMod8();
+    }
+
+    // =========================================================================
+    // ACCIONES DE ESCENARIO Y UTILIDADES
+    // =========================================================================
+    function applyGlobalPreset(name) {
+      if (!PRESETS[name]) return;
+      appState = Object.assign({}, PRESETS[name]);
+      syncAllInputsFromState();
+      updateAllModules();
+      scheduleSaveState();
+      setText('global-status-msg', `Escenario "${name.toUpperCase()}" cargado en los ocho simuladores.`);
+    }
+
+    function handleResetAll(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Confirmar Restablecer';
+        setTimeout(function() {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = 'Restablecer Todo';
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = 'Restablecer Todo';
+      applyGlobalPreset('base');
+      setText('global-status-msg', `Parámetros restablecidos al caso corporativo base.`);
+    }
+
+    function syncM2FromM1() {
+      const cogs = appState.m1_sales * (appState.m1_cogsPct / 100);
+      const ebit = appState.m1_sales - cogs - appState.m1_mkt - appState.m1_opex - appState.m1_da;
+      const ebt = ebit - appState.m1_interest;
+      const tax = ebt > 0 ? ebt * (appState.m1_taxRate / 100) : 0;
+      const net = Math.round(ebt - tax);
+
+      appState.m2_sales = appState.m1_sales;
+      appState.m2_profit = Math.max(-300, Math.min(3000, net));
+      syncAllInputsFromState();
+      updateMod2();
+      scheduleSaveState();
+      setText('global-status-msg', `Módulo 02 sincronizado con Ventas (${fmtCurr(appState.m2_sales, 0, 'k')}) y Utilidad Neta (${fmtCurr(appState.m2_profit, 0, 'k')}) del Módulo 01.`);
+    }
+
+    function loadModuleSample(modNum) {
+      if (modNum === 1) {
+        // Tabla de Métricas del Marketing: Ventas 1,620, CV 30% (486), Margen Bruto 1,134, Fijos 200 -> EBIT 934
+        appState.m1_sales = 1620;
+        appState.m1_cogsPct = 30;
+        appState.m1_mkt = 120;
+        appState.m1_opex = 80;
+        appState.m1_da = 0;
+        appState.m1_interest = 0;
+        appState.m1_taxRate = 25;
+        syncAllInputsFromState();
+        updateMod1();
+      } else if (modNum === 3) {
+        // Ejemplo Farris Cap. 12.3: NOPAT $145,000, 50% equity @12%, 50% deuda @6% -> WACC 9%
+        appState.m3_nopat = 145;
+        appState.m3_capital = 1200;
+        appState.m3_debtShare = 50;
+        appState.m3_kd = 6.0;
+        appState.m3_ke = 12.0;
+        appState.m3_years = 5;
+        syncAllInputsFromState();
+        updateMod3();
+      } else if (modNum === 4) {
+        // Proyecto de retorno tardío: muestra sesgo del Payback vs VPN positivo
+        appState.m4_inv0 = 600;
+        appState.m4_rate = 11.0;
+        appState.m4_cf1 = 40;
+        appState.m4_cf2 = 90;
+        appState.m4_cf3 = 220;
+        appState.m4_cf4 = 340;
+        appState.m4_cf5 = 420;
+        syncAllInputsFromState();
+        updateMod4();
+      } else if (modNum === 5) {
+        // Caso maquinaria agrícola Farris Cap. 12.5: Y0=$25k, X1=$5k, dX=$1k, margen 60%
+        appState.m5_y0 = 25;
+        appState.m5_liftMax = 35;
+        appState.m5_margin = 60;
+        appState.m5_xMid = 4;
+        appState.m5_x1 = 5;
+        appState.m5_dx = 1;
+        syncAllInputsFromState();
+        updateMod5();
+      } else if (modNum === 6) {
+        // Caso Xilin Farris Cap. 12.6: P0=$1.20, P1=$1.40, Div=$0.10 -> TSR = 25%
+        appState.m6_p0 = 1.2;
+        appState.m6_p1 = 1.4;
+        appState.m6_div = 0.10;
+        appState.m6_buyback = 0.00;
+        appState.m6_bench = 14.0;
+        syncAllInputsFromState();
+        updateMod6();
+      }
+      scheduleSaveState();
+    }
+
+    function jumpToModule(modId) {
+      const target = document.getElementById(modId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      const links = document.querySelectorAll('.jump-link');
+      for (let i = 0; i < links.length; i++) {
+        links[i].classList.remove('is-active');
+        if (links[i].getAttribute('onclick') && links[i].getAttribute('onclick').indexOf(modId) !== -1) {
+          links[i].classList.add('is-active');
+        }
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 01: BENEFICIO NETO, ROS Y EBITDA
+    // =========================================================================
+    function updateMod1() {
+      const sales = appState.m1_sales;
+      const cogs = sales * (appState.m1_cogsPct / 100);
+      const gross = sales - cogs;
+      const contribPostMkt = gross - appState.m1_mkt;
+      const ebitda = contribPostMkt - appState.m1_opex;
+      const ebit = ebitda - appState.m1_da;
+      const ebt = ebit - appState.m1_interest;
+      const taxes = ebt > 0 ? ebt * (appState.m1_taxRate / 100) : 0;
+      const net = ebt - taxes;
+
+      const ros = (net / sales) * 100;
+      const ebitdaPct = (ebitda / sales) * 100;
+      const grossPct = (gross / sales) * 100;
+      const mktPct = (appState.m1_mkt / sales) * 100;
+
+      setText('out-m1-net', fmtCurr(net, 0, 'k'));
+      setText('out-m1-ros', fmtPct(ros, 1));
+      setText('out-m1-ebitda', fmtCurr(ebitda, 0, 'k'));
+      setText('out-m1-ebitda-pct', `Margen EBITDA: ${fmtPct(ebitdaPct, 1)}`);
+      setText('out-m1-gross', fmtCurr(gross, 0, 'k'));
+      setText('out-m1-gross-pct', `${fmtPct(grossPct, 1)} de ventas`);
+
+      const rosDelta = document.getElementById('out-m1-ros-sub');
+      if (rosDelta) {
+        rosDelta.textContent = ros >= 10 ? `Sobre meta 10% (+${(ros - 10).toFixed(1)} pp)` : `Bajo meta 10% (${(ros - 10).toFixed(1)} pp)`;
+        rosDelta.className = `figure-delta ${ros >= 10 ? 'is-positive' : 'is-negative'}`;
+      }
+
+      setText('exec-val-1', fmtPct(ros, 1));
+      setText('exec-sub-1', `Utilidad: ${fmtCurr(net, 0, 'k')} · EBITDA ${fmtPct(ebitdaPct, 1)}`);
+      setText('formula-m1', `ROS = ${fmtCurr(net, 0, 'k')} / ${fmtCurr(sales, 0, 'k')} = ${fmtPct(ros, 1)} · EBITDA = ${fmtCurr(ebit, 0, 'k')} + ${fmtCurr(appState.m1_da, 0, 'k')} = ${fmtCurr(ebitda, 0, 'k')}`);
+
+      // Semáforo y análisis
+      if (ros >= 12 && ebitdaPct >= 18) {
+        applySemaforo(1, 'green', 'Óptimo', 'Rentabilidad Operativa Sólida',
+          `El margen neto ROS de ${fmtPct(ros, 1)} supera el umbral de excelencia (12%), con un EBITDA de ${fmtCurr(ebitda, 0, 'k')} (${fmtPct(ebitdaPct, 1)}). La inversión en marketing (${fmtPct(mktPct, 1)} sobre ventas) está respaldada por un margen bruto amplio (${fmtPct(grossPct, 1)}).`);
+      } else if (ros >= 4 && ebitda > 0) {
+        applySemaforo(1, 'amber', 'Precaución', 'Margen Ajustado — Vigilar Estructura Fija',
+          `El ROS de ${fmtPct(ros, 1)} indica holgura limitada ante caídas de demanda. Aunque el EBITDA es positivo (${fmtCurr(ebitda, 0, 'k')}), la carga de depreciación e intereses (${fmtCurr(appState.m1_da + appState.m1_interest, 0, 'k')}) absorbe ${fmtPct(((appState.m1_da + appState.m1_interest) / sales) * 100, 1)} de las ventas. Evalúe optimizar COGS o eficiencia en marketing.`);
+      } else {
+        applySemaforo(1, 'red', 'Crítico', 'Compresión Severa o Pérdida Neta',
+          `Con un ROS de ${fmtPct(ros, 1)} y utilidad neta de ${fmtCurr(net, 0, 'k')}, la estructura de costos supera la capacidad de generación comercial. Priorice reducir costos variables (${appState.m1_cogsPct}%) o reasignar el presupuesto de marketing (${fmtCurr(appState.m1_mkt, 0, 'k')}) hacia segmentos de mayor contribución.`);
+      }
+
+      // Tabla P&L
+      const rows = [
+        { name: `Ingresos por Ventas`, val: sales, pct: 100, ref: `100.0%` },
+        { name: `(-) Costos Variables / COGS`, val: -cogs, pct: -(cogs / sales) * 100, ref: `40–55%` },
+        { name: `(=) Margen Bruto`, val: gross, pct: grossPct, ref: `45–60%`, cls: 'row-highlight' },
+        { name: `(-) Gasto de Marketing`, val: -appState.m1_mkt, pct: -mktPct, ref: `8–15%` },
+        { name: `(-) Otros Gastos Operativos (SG&A)`, val: -appState.m1_opex, pct: -(appState.m1_opex / sales) * 100, ref: `15–22%` },
+        { name: `(=) EBITDA (Flujo Operativo Bruto)`, val: ebitda, pct: ebitdaPct, ref: `≥ 18.0%`, cls: 'row-highlight' },
+        { name: `(-) Depreciación y Amortización`, val: -appState.m1_da, pct: -(appState.m1_da / sales) * 100, ref: `3–6%` },
+        { name: `(=) EBIT (Utilidad Operativa)`, val: ebit, pct: (ebit / sales) * 100, ref: `≥ 14.0%` },
+        { name: `(-) Intereses e Impuestos`, val: -(appState.m1_interest + taxes), pct: -((appState.m1_interest + taxes) / sales) * 100, ref: `—` },
+        { name: `(=) Beneficio Neto / ROS`, val: net, pct: ros, ref: `≥ 10.0%`, cls: 'row-total' }
+      ];
+      let html = '';
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        html += `<tr class="${r.cls || ''}"><td>${r.name}</td><td class="num">${fmtCurr(r.val, 0, 'k')}</td><td class="num">${fmtPct(r.pct, 1)}</td><td class="num">${r.ref}</td></tr>`;
+      }
+      setHtml('tbody-m1', html);
+
+      // Gráfico Cascada (Floating bars)
+      const c1 = cssToken('--data-1');
+      const c3 = cssToken('--data-3');
+      const c4 = cssToken('--data-4');
+      const cErr = cssToken('--error');
+      const c2 = cssToken('--data-2');
+
+      const wfData = [
+        [0, sales],
+        [gross, sales],
+        [0, gross],
+        [contribPostMkt, gross],
+        [ebitda, contribPostMkt],
+        [0, ebitda],
+        [ebit, ebitda],
+        [net, ebit],
+        [Math.min(0, net), Math.max(0, net)]
+      ];
+      const wfColors = [c1, cErr, c4, cErr, cErr, c2, cErr, cErr, net >= 0 ? c3 : cErr];
+
+      renderChart('chart-mod-1', 'bar', {
+        labels: ['Ventas', 'COGS', 'M. Bruto', 'Marketing', 'SG&A', 'EBITDA', 'D&A', 'Int.+Imp.', 'Ut. Neta'],
+        datasets: [{
+          label: `Cascada P&L ($k)`,
+          data: wfData,
+          backgroundColor: wfColors,
+          borderRadius: 2
+        }]
+      }, {
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                const raw = ctx.raw;
+                const diff = Math.abs(raw[1] - raw[0]);
+                return `${ctx.label}: $${diff.toFixed(0)}k`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: { title: { display: true, text: 'USD Miles ($k)' } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 02: ROI / ROA / ROCE Y DESCOMPOSICIÓN DE DUPONT
+    // =========================================================================
+    function updateMod2() {
+      const sales = appState.m2_sales;
+      const profit = appState.m2_profit;
+      const totalAssets = appState.m2_currAssets + appState.m2_fixedAssets;
+      const capEmp = Math.max(100, totalAssets - appState.m2_currLiab);
+
+      const margin = (profit / sales) * 100;
+      const turn = sales / totalAssets;
+      const roa = (profit / totalAssets) * 100;
+      const roce = (profit / capEmp) * 100;
+
+      setText('out-m2-roa', fmtPct(roa, 1));
+      setText('out-m2-roce', fmtPct(roce, 1));
+      setText('out-m2-capemp', `Cap. Empleado: ${fmtCurr(capEmp, 0, 'k')}`);
+      setText('out-m2-margin', fmtPct(margin, 1));
+      setText('out-m2-turn', turn.toFixed(2) + '×');
+
+      setText('exec-val-2', fmtPct(roa, 1));
+      setText('exec-sub-2', `ROS ${fmtPct(margin, 1)} × Rotación ${turn.toFixed(2)}×`);
+      setText('formula-m2', `ROA = ${fmtPct(margin, 1)} × ${turn.toFixed(2)}× = ${fmtPct(roa, 1)} · ROCE = ${fmtCurr(profit, 0, 'k')} / ${fmtCurr(capEmp, 0, 'k')} = ${fmtPct(roce, 1)}`);
+
+      if (roa >= 14) {
+        applySemaforo(2, 'green', 'Óptimo', 'Alta Productividad del Balance',
+          `La combinación de margen (${fmtPct(margin, 1)}) y rotación (${turn.toFixed(2)}×) genera un ROA de ${fmtPct(roa, 1)} y ROCE de ${fmtPct(roce, 1)}. ${turn >= 1.5 ? 'Su ventaja proviene de una rotación ágil del capital.' : 'Su fortaleza reside en el poder de fijación de precios y margen.'}`);
+      } else if (roa >= 6) {
+        applySemaforo(2, 'amber', 'Precaución', 'Oportunidad en Capital de Trabajo',
+          `Un ROA de ${fmtPct(roa, 1)} es moderado. Según Christopher y Farris, liberar 15% de activos corrientes (${fmtCurr(appState.m2_currAssets * 0.15, 0, 'k')} en inventario o cuentas por cobrar) eleva la rotación sin exigir aumentos de precio.`);
+      } else {
+        applySemaforo(2, 'red', 'Crítico', 'Activos Ociosos o Margen Insuficiente',
+          `ROA de ${fmtPct(roa, 1)} indica capital inmovilizado con baja rentabilidad. Si la rotación es inferior a 1.0× (${turn.toFixed(2)}×), el exceso de inventario y activos fijos (${fmtCurr(totalAssets, 0, 'k')}) está diluyendo el retorno.`);
+      }
+
+      // Tabla de sensibilidad (+15% en margen vs +15% en rotación / reducción activos)
+      const mPlus15 = margin * 1.15;
+      const roaM15 = (mPlus15 / 100) * turn * 100;
+      const tPlus15 = turn * 1.15;
+      const roaT15 = (margin / 100) * tPlus15 * 100;
+      const roaBoth = (mPlus15 / 100) * tPlus15 * 100;
+
+      const tRows = [
+        { name: `Situación Actual`, m: margin, t: turn, r: roa, d: 0 },
+        { name: `Palanca 1: +15% en Margen Neto (Pricing / Costos)`, m: mPlus15, t: turn, r: roaM15, d: roaM15 - roa },
+        { name: `Palanca 2: +15% en Rotación (Menos Inventario / CxC)`, m: margin, t: tPlus15, r: roaT15, d: roaT15 - roa },
+        { name: `Sinergia Dual (+15% Margen y +15% Rotación)`, m: mPlus15, t: tPlus15, r: roaBoth, d: roaBoth - roa, cls: 'row-total' }
+      ];
+      let html = '';
+      for (let i = 0; i < tRows.length; i++) {
+        const r = tRows[i];
+        html += `<tr class="${r.cls || ''}"><td>${r.name}</td><td class="num">${fmtPct(r.m, 1)}</td><td class="num">${r.t.toFixed(2)}×</td><td class="num">${fmtPct(r.r, 1)}</td><td class="num">${fmtSignedPct(r.d, 1)}</td></tr>`;
+      }
+      setHtml('tbody-m2', html);
+
+      // Gráfico Iso-ROA (Scatter + Line curves)
+      function makeIso(targetRoa) {
+        const pts = [];
+        for (let x = 0.4; x <= 3.6; x += 0.2) {
+          const y = targetRoa / x;
+          if (y <= 35) pts.push({ x: parseFloat(x.toFixed(2)), y: parseFloat(y.toFixed(2)) });
+        }
+        return pts;
+      }
+
+      renderChart('chart-mod-2', 'scatter', {
+        datasets: [
+          {
+            label: `Empresa Actual (ROA ${fmtPct(roa, 1)})`,
+            data: [{ x: parseFloat(turn.toFixed(2)), y: parseFloat(margin.toFixed(2)) }],
+            backgroundColor: cssToken('--data-1'),
+            borderColor: cssToken('--data-2'),
+            borderWidth: 2,
+            pointRadius: 9,
+            pointHoverRadius: 11,
+            showLine: false
+          },
+          {
+            label: `Arquetipos (Retail / Software)`,
+            data: [{ x: 2.8, y: 4.5 }, { x: 0.75, y: 22.0 }],
+            backgroundColor: cssToken('--data-3'),
+            pointRadius: 6,
+            pointStyle: 'rectRot',
+            showLine: false
+          },
+          {
+            label: `Iso-ROA 10%`,
+            data: makeIso(10),
+            borderColor: cssToken('--data-context'),
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            showLine: true,
+            fill: false
+          },
+          {
+            label: `Iso-ROA 20%`,
+            data: makeIso(20),
+            borderColor: cssToken('--data-2'),
+            borderWidth: 1.5,
+            borderDash: [6, 3],
+            pointRadius: 0,
+            showLine: true,
+            fill: false
+          }
+        ]
+      }, {
+        scales: {
+          x: { type: 'linear', min: 0.2, max: 3.8, title: { display: true, text: 'Rotación de Activos (veces)' } },
+          y: { min: -5, max: 35, title: { display: true, text: 'Margen Neto ROS (%)' } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 03: EVA® Y MVA
+    // =========================================================================
+    function updateMod3() {
+      const nopat = appState.m3_nopat;
+      const cap = appState.m3_capital;
+      const wDebt = appState.m3_debtShare / 100;
+      const wEq = 1 - wDebt;
+      const wacc = wDebt * appState.m3_kd + wEq * appState.m3_ke;
+      const capCharge = cap * (wacc / 100);
+      const eva = nopat - capCharge;
+      const roic = (nopat / cap) * 100;
+      const spread = roic - wacc;
+
+      // MVA = Valor presente de anualidad de EVA durante N años descontada al WACC
+      const r = wacc / 100;
+      const n = appState.m3_years;
+      const mva = r > 0 ? eva * ((1 - Math.pow(1 + r, -n)) / r) : eva * n;
+
+      setText('out-m3-eva', fmtCurr(eva, 0, 'k'));
+      setText('out-m3-spread', fmtSignedPct(spread, 1));
+      setText('out-m3-roic-wacc', `ROIC ${fmtPct(roic, 1)} | WACC ${fmtPct(wacc, 1)}`);
+      setText('out-m3-charge', fmtCurr(capCharge, 0, 'k'));
+      setText('out-m3-mva', fmtCurr(mva, 0, 'k'));
+      setText('out-m3-mva-sub', `VPN a ${n} años al ${fmtPct(wacc, 1)}`);
+
+      const evaSub = document.getElementById('out-m3-eva-sub');
+      if (evaSub) {
+        evaSub.textContent = eva >= 0 ? 'Creación de riqueza económica' : 'Destrucción de valor accionista';
+        evaSub.className = `figure-delta ${eva >= 0 ? 'is-positive' : 'is-negative'}`;
+      }
+
+      setText('exec-val-3', fmtCurr(eva, 0, 'k'));
+      setText('exec-sub-3', `Spread: ${fmtSignedPct(spread, 1)} (ROIC ${fmtPct(roic, 1)})`);
+      setText('formula-m3', `WACC = ${fmtPct(wacc, 2)} · EVA = ${fmtCurr(nopat, 0, 'k')} − (${fmtCurr(cap, 0, 'k')} × ${fmtPct(wacc, 2)}) = ${fmtCurr(eva, 0, 'k')}`);
+
+      if (eva > 0 && spread >= 2.0) {
+        applySemaforo(3, 'green', 'Crea Valor', 'Generación Genuina de Riqueza (EVA > 0)',
+          `La operación genera un ROIC de ${fmtPct(roic, 1)}, superando en ${fmtPct(spread, 1)} su costo de capital (${fmtPct(wacc, 1)}). De sostenerse ${n} años, añade ${fmtCurr(mva, 0, 'k')} de valor de mercado (MVA).`);
+      } else if (eva >= -15) {
+        applySemaforo(3, 'amber', 'Zona Neutra', 'Equilibrio Económico Marginal',
+          `Aunque existe utilidad operativa NOPAT de ${fmtCurr(nopat, 0, 'k')}, el retorno sobre el capital (${fmtPct(roic, 1)}) apenas empata el costo exigido (${fmtPct(wacc, 1)}). Nuevas inversiones en marketing o activos requieren superar ${fmtPct(wacc, 1)} de retorno.`);
+      } else {
+        applySemaforo(3, 'red', 'Destruye Valor', 'Alerta: Utilidad Contable que Destruye Riqueza',
+          `A pesar de un NOPAT de ${fmtCurr(nopat, 0, 'k')}, el cargo por capital de ${fmtCurr(capCharge, 0, 'k')} genera un EVA negativo de ${fmtCurr(eva, 0, 'k')}. Como advierte Christopher, sostener este spread (${fmtSignedPct(spread, 1)}) erosiona ${fmtCurr(Math.abs(mva), 0, 'k')} del patrimonio.`);
+      }
+
+      const debtCharge = cap * wDebt * (appState.m3_kd / 100);
+      const eqCharge = cap * wEq * (appState.m3_ke / 100);
+
+      const rows = [
+        { name: `NOPAT (Beneficio Operativo post-Impuestos)`, pct: roic, val: nopat, note: `Retorno operativo s/ capital` },
+        { name: `(-) Costo de la Deuda (${appState.m3_debtShare}% del capital)`, pct: appState.m3_kd, val: -debtCharge, note: `Acreedores financieros` },
+        { name: `(-) Costo del Patrimonio / Equity (${100 - appState.m3_debtShare}%)`, pct: appState.m3_ke, val: -eqCharge, note: `Costo de oportunidad accionista` },
+        { name: `(=) Beneficio Económico Anual (EVA®)`, pct: spread, val: eva, note: eva >= 0 ? 'Superávit económico' : 'Déficit económico', cls: 'row-total' },
+        { name: `Market Value Added (MVA a ${n} años)`, pct: wacc, val: mva, note: `Valor presente de EVAs futuros`, cls: 'row-highlight' }
+      ];
+      let html = '';
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        html += `<tr class="${r.cls || ''}"><td>${r.name}</td><td class="num">${fmtPct(r.pct, 1)}</td><td class="num">${fmtCurr(r.val, 0, 'k')}</td><td>${r.note}</td></tr>`;
+      }
+      setHtml('tbody-m3', html);
+
+      renderChart('chart-mod-3', 'bar', {
+        labels: ['NOPAT Generado', 'Cargo Deuda', 'Cargo Equity', 'EVA® Neto'],
+        datasets: [{
+          label: `USD Miles ($k)`,
+          data: [nopat, debtCharge, eqCharge, eva],
+          backgroundColor: [
+            cssToken('--data-1'),
+            cssToken('--data-4'),
+            cssToken('--data-2'),
+            eva >= 0 ? cssToken('--data-3') : cssToken('--error')
+          ],
+          borderRadius: 2
+        }]
+      }, {
+        plugins: { legend: { display: false } },
+        scales: { y: { title: { display: true, text: 'USD Miles ($k)' } } }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 04: PRESUPUESTACIÓN MULTIANUAL (PAYBACK, VPN, TIR)
+    // =========================================================================
+    function calcNPV(inv0, cfs, rateDec) {
+      let pv = 0;
+      for (let t = 0; t < cfs.length; t++) {
+        pv += cfs[t] / Math.pow(1 + rateDec, t + 1);
+      }
+      return pv - inv0;
+    }
+
+    function calcIRR(inv0, cfs) {
+      let low = -0.90;
+      let high = 4.00;
+      let fLow = calcNPV(inv0, cfs, low);
+      let fHigh = calcNPV(inv0, cfs, high);
+      if (fLow * fHigh > 0) return null;
+      for (let iter = 0; iter < 80; iter++) {
+        const mid = (low + high) / 2;
+        const fMid = calcNPV(inv0, cfs, mid);
+        if (Math.abs(fMid) < 1e-6) return mid * 100;
+        if (fLow * fMid < 0) {
+          high = mid;
+          fHigh = fMid;
+        } else {
+          low = mid;
+          fLow = fMid;
+        }
+      }
+      return ((low + high) / 2) * 100;
+    }
+
+    function updateMod4() {
+      const inv0 = appState.m4_inv0;
+      const ratePct = appState.m4_rate;
+      const r = ratePct / 100;
+      const cfs = [appState.m4_cf1, appState.m4_cf2, appState.m4_cf3, appState.m4_cf4, appState.m4_cf5];
+
+      const npv = calcNPV(inv0, cfs, r);
+      const pvSum = npv + inv0;
+      const pi = pvSum / inv0;
+      const irr = calcIRR(inv0, cfs);
+
+      // Payback simple y descontado
+      let cumNom = -inv0;
+      let pb = null;
+      let cumDisc = -inv0;
+      let dpb = null;
+
+      let tbodyHtml = `<tr><td>Año 0</td><td class="num">${fmtCurr(-inv0, 0, 'k')}</td><td class="num">1.000</td><td class="num">${fmtCurr(-inv0, 0, 'k')}</td><td class="num">${fmtCurr(-inv0, 0, 'k')}</td></tr>`;
+
+      for (let t = 0; t < cfs.length; t++) {
+        const yr = t + 1;
+        const cf = cfs[t];
+        const df = 1 / Math.pow(1 + r, yr);
+        const dcf = cf * df;
+
+        const prevNom = cumNom;
+        cumNom += cf;
+        if (pb === null && cumNom >= 0 && cf > 0) {
+          pb = (yr - 1) + (-prevNom / cf);
+        }
+
+        const prevDisc = cumDisc;
+        cumDisc += dcf;
+        if (dpb === null && cumDisc >= 0 && dcf > 0) {
+          dpb = (yr - 1) + (-prevDisc / dcf);
+        }
+
+        tbodyHtml += `<tr><td>Año ${yr}</td><td class="num">${fmtCurr(cf, 0, 'k')}</td><td class="num">${df.toFixed(3)}</td><td class="num">${fmtCurr(dcf, 1, 'k')}</td><td class="num">${fmtCurr(cumDisc, 1, 'k')}</td></tr>`;
+      }
+      tbodyHtml += `<tr class="row-total"><td>Total / VPN</td><td class="num">${fmtCurr(cumNom, 0, 'k')}</td><td class="num">—</td><td class="num">${fmtCurr(npv, 1, 'k')}</td><td class="num">PI: ${pi.toFixed(2)}×</td></tr>`;
+      setHtml('tbody-m4', tbodyHtml);
+
+      setText('out-m4-npv', fmtCurr(npv, 1, 'k'));
+      setText('out-m4-pi', `Índice PI: ${pi.toFixed(2)}×`);
+      setText('out-m4-irr', irr !== null ? fmtPct(irr, 1) : 'N/D');
+      setText('out-m4-pb', pb !== null ? `${pb.toFixed(2)} años` : '> 5.0 años');
+      setText('out-m4-dpb', dpb !== null ? `${dpb.toFixed(2)} años` : '> 5.0 años');
+
+      const irrDiffEl = document.getElementById('out-m4-irr-diff');
+      if (irrDiffEl) {
+        if (irr !== null) {
+          const diff = irr - ratePct;
+          irrDiffEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pp vs Hurdle`;
+          irrDiffEl.className = `figure-delta ${diff >= 0 ? 'is-positive' : 'is-negative'}`;
+        } else {
+          irrDiffEl.textContent = `Sin cruce de TIR`;
+          irrDiffEl.className = `figure-delta is-negative`;
+        }
+      }
+
+      setText('exec-val-4', fmtCurr(npv, 0, 'k'));
+      setText('exec-sub-4', `TIR: ${irr !== null ? fmtPct(irr, 1) : 'N/D'} vs Hurdle ${fmtPct(ratePct, 1)}`);
+      setText('formula-m4', `VPN(${fmtPct(ratePct, 1)}) = ${fmtCurr(pvSum, 1, 'k')} − ${fmtCurr(inv0, 0, 'k')} = ${fmtCurr(npv, 1, 'k')} · TIR = ${irr !== null ? fmtPct(irr, 1) : 'N/D'}`);
+
+      if (npv > 0 && irr !== null && irr > ratePct + 2) {
+        applySemaforo(4, 'green', 'Aprobar', 'Proyecto Rentable por Encima del Hurdle Rate',
+          `El VPN de ${fmtCurr(npv, 1, 'k')} y una TIR de ${fmtPct(irr, 1)} (superior en ${(irr - ratePct).toFixed(1)} pp a la tasa de corte) justifican ejecutar la inversión. ${pb !== null && pb > 3.0 ? 'Nota: El Payback simple es lento (' + pb.toFixed(1) + ' años), pero los flujos tardíos generan alto valor presente.' : ''}`);
+      } else if (npv >= 0) {
+        applySemaforo(4, 'amber', 'Margen Estrecho', 'Retorno Marginalmente Sobre el Costo de Capital',
+          `El proyecto cubre apenas la tasa hurdle (${fmtPct(ratePct, 1)}) con un VPN de ${fmtCurr(npv, 1, 'k')}. Un alza menor en tasas o retraso en flujos volvería negativo el proyecto.`);
+      } else {
+        applySemaforo(4, 'red', 'Rechazar', 'VPN Negativo — No Recupera el Costo del Capital',
+          `A la tasa de descuento del ${fmtPct(ratePct, 1)}, los flujos futuros descontados (${fmtCurr(pvSum, 1, 'k')}) son inferiores a la inversión inicial (${fmtCurr(inv0, 0, 'k')}), destruyendo ${fmtCurr(Math.abs(npv), 1, 'k')} en valor presente.`);
+      }
+
+      // Curva de sensibilidad VPN vs tasa de descuento (0% a 35%)
+      const rates = [];
+      const npvCurve = [];
+      const zeroLine = [];
+      for (let rp = 0; rp <= 36; rp += 2) {
+        rates.push(rp + '%');
+        npvCurve.push(parseFloat(calcNPV(inv0, cfs, rp / 100).toFixed(1)));
+        zeroLine.push(0);
+      }
+
+      renderChart('chart-mod-4', 'line', {
+        labels: rates,
+        datasets: [
+          {
+            label: `Perfil VPN ($k)`,
+            data: npvCurve,
+            borderColor: cssToken('--data-1'),
+            backgroundColor: cssToken('--primary-container'),
+            borderWidth: 2.5,
+            pointRadius: 3,
+            tension: 0.2,
+            fill: false
+          },
+          {
+            label: `Equilibrio VPN = $0 (Cruce = TIR)`,
+            data: zeroLine,
+            borderColor: cssToken('--data-2'),
+            borderWidth: 1.5,
+            borderDash: [5, 4],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      }, {
+        scales: {
+          x: { title: { display: true, text: 'Tasa de Descuento (%)' } },
+          y: { title: { display: true, text: 'Valor Presente Neto ($k)' } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 05: MROI / ROMI Y ROIMI MARGINAL (CURVA LOGÍSTICA FIG. 12.3)
+    // =========================================================================
+    function m5LogisticRev(x, y0, liftMax, xMid) {
+      const k = 2.4 / Math.max(1, xMid);
+      function sig(z) { return 1 / (1 + Math.exp(-k * (z - xMid))); }
+      const s0 = sig(0);
+      const sx = sig(x);
+      const norm = (sx - s0) / (1 - s0);
+      return y0 + liftMax * Math.max(0, norm);
+    }
+
+    function updateMod5() {
+      const y0 = appState.m5_y0;
+      const liftMax = appState.m5_liftMax;
+      const mPct = appState.m5_margin / 100;
+      const xMid = appState.m5_xMid;
+      const x1 = appState.m5_x1;
+      const dx = appState.m5_dx;
+      const x2 = x1 + dx;
+
+      const rev0 = y0;
+      const rev1 = m5LogisticRev(x1, y0, liftMax, xMid);
+      const rev2 = m5LogisticRev(x2, y0, liftMax, xMid);
+
+      const val0 = rev0 * mPct;
+      const val1 = rev1 * mPct;
+      const val2 = rev2 * mPct;
+
+      const mroi = ((val2 - val0) - x2) / x2 * 100;
+      const roimi = ((val2 - val1) - dx) / dx * 100;
+      const roasTotal = (rev2 - rev0) / x2;
+      const roasInc = (rev2 - rev1) / dx;
+
+      // Buscar óptimo X* donde d(Val)/dx cae por debajo de 1 (marginal ROIMI = 0%)
+      let xOpt = 0;
+      let maxNetGain = -Infinity;
+      const maxSearch = Math.max(x2 * 2, xMid * 3.5);
+      const stepSearch = maxSearch / 300;
+      for (let x = 0; x <= maxSearch; x += stepSearch) {
+        const netG = (m5LogisticRev(x, y0, liftMax, xMid) - y0) * mPct - x;
+        if (netG > maxNetGain) {
+          maxNetGain = netG;
+          xOpt = x;
+        }
+      }
+
+      setText('out-m5-mroi', fmtSignedPct(mroi, 0));
+      setText('out-m5-roimi', fmtSignedPct(roimi, 0));
+      setText('out-m5-roas', roasTotal.toFixed(2) + '×');
+      setText('out-m5-roas-inc', `ROAS Marginal: ${roasInc.toFixed(2)}×`);
+      setText('out-m5-xopt', fmtCurr(xOpt, 1, 'k'));
+
+      const roimiSub = document.getElementById('out-m5-roimi-sub');
+      if (roimiSub) {
+        roimiSub.textContent = roimi >= 0 ? 'Tramo ΔX rentable' : 'Tramo ΔX destruye margen';
+        roimiSub.className = `figure-delta ${roimi >= 0 ? 'is-positive' : 'is-negative'}`;
+      }
+
+      setText('exec-val-5', fmtSignedPct(mroi, 0));
+      setText('exec-sub-5', `ROIMI Marginal: ${fmtSignedPct(roimi, 0)} · ROAS ${roasTotal.toFixed(1)}×`);
+      setText('formula-m5', `MROI = [(${fmtCurr(val2, 1, 'k')}−${fmtCurr(val0, 1, 'k')})−${fmtCurr(x2, 0, 'k')}] / ${fmtCurr(x2, 0, 'k')} = ${fmtSignedPct(mroi, 1)} · ROIMI = ${fmtSignedPct(roimi, 1)}`);
+
+      if (roimi >= 25 && mroi > 0) {
+        applySemaforo(5, 'green', 'Escalar', 'Tramo Marginal Altamente Rentable',
+          `La inversión adicional ΔX (${fmtCurr(dx, 0, 'k')}) logra un ROIMI de ${fmtSignedPct(roimi, 0)} sin saturar la curva logística (óptimo económico en ${fmtCurr(xOpt, 1, 'k')}). Puede ampliarse el presupuesto antes de alcanzar rendimientos decrecientes.`);
+      } else if (roimi >= 0) {
+        applySemaforo(5, 'amber', 'Cerca de Óptimo', 'Zona de Rendimientos Decrecientes',
+          `El MROI promedio sigue alto (${fmtSignedPct(mroi, 0)}), pero el incremento ΔX apenas aporta un ROIMI de ${fmtSignedPct(roimi, 0)}. El presupuesto X₂ (${fmtCurr(x2, 0, 'k')}) está próximo al límite óptimo (${fmtCurr(xOpt, 1, 'k')}).`);
+      } else {
+        applySemaforo(5, 'red', 'Saturado', 'Sobreinversión: ROIMI Negativo con ROAS Positivo',
+          `¡Trampa clásica de Farris §12.5! Aunque el ROAS marginal es ${roasInc.toFixed(2)}× y el MROI total luce positivo (${fmtSignedPct(mroi, 0)}), el tramo ΔX genera un ROIMI de ${fmtSignedPct(roimi, 0)}, destruyendo margen neto. Reduzca hacia X* = ${fmtCurr(xOpt, 1, 'k')}.`);
+      }
+
+      const rows = [
+        { name: `Línea Base Contrafactual (Y₀)`, x: 0, rev: rev0, val: val0, ret: `—` },
+        { name: `Presupuesto Base (X₁ → Y₁)`, x: x1, rev: rev1, val: val1, ret: fmtSignedPct(((val1 - val0) - x1) / x1 * 100, 1) },
+        { name: `Tramo Incremental (ΔX = X₂ − X₁)`, x: dx, rev: rev2 - rev1, val: val2 - val1, ret: fmtSignedPct(roimi, 1), cls: 'row-highlight' },
+        { name: `Presupuesto Total Propuesto (X₂ → Y₂)`, x: x2, rev: rev2, val: val2, ret: fmtSignedPct(mroi, 1), cls: 'row-total' }
+      ];
+      let html = '';
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        html += `<tr class="${r.cls || ''}"><td>${r.name}</td><td class="num">${fmtCurr(r.x, 1, 'k')}</td><td class="num">${fmtCurr(r.rev, 1, 'k')}</td><td class="num">${fmtCurr(r.val, 1, 'k')}</td><td class="num">${r.ret}</td></tr>`;
+      }
+      setHtml('tbody-m5', html);
+
+      // Gráfico Curva Logística Fig. 12.3
+      const maxPlotX = Math.max(x2 * 1.4, xMid * 2.4, xOpt * 1.3);
+      const curvePts = [];
+      const baseLinePts = [];
+      const stepP = maxPlotX / 40;
+      for (let x = 0; x <= maxPlotX + 0.001; x += stepP) {
+        curvePts.push({ x: parseFloat(x.toFixed(1)), y: parseFloat((m5LogisticRev(x, y0, liftMax, xMid) * mPct).toFixed(1)) });
+        baseLinePts.push({ x: parseFloat(x.toFixed(1)), y: parseFloat(val0.toFixed(1)) });
+      }
+
+      renderChart('chart-mod-5', 'scatter', {
+        datasets: [
+          {
+            label: `Curva Valor Financiero Y(X)`,
+            data: curvePts,
+            borderColor: cssToken('--data-1'),
+            borderWidth: 2.5,
+            pointRadius: 0,
+            showLine: true,
+            fill: false,
+            tension: 0.3
+          },
+          {
+            label: `Base Contrafactual Y₀`,
+            data: baseLinePts,
+            borderColor: cssToken('--data-context'),
+            borderWidth: 1.5,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            showLine: true,
+            fill: false
+          },
+          {
+            label: `Puntos (X₁, Y₁) y (X₂, Y₂)`,
+            data: [
+              { x: parseFloat(x1.toFixed(1)), y: parseFloat(val1.toFixed(1)) },
+              { x: parseFloat(x2.toFixed(1)), y: parseFloat(val2.toFixed(1)) }
+            ],
+            backgroundColor: [cssToken('--data-2'), cssToken('--data-3')],
+            borderColor: cssToken('--primary'),
+            borderWidth: 1.5,
+            pointRadius: 7,
+            showLine: false
+          }
+        ]
+      }, {
+        scales: {
+          x: { type: 'linear', min: 0, title: { display: true, text: 'Inversión en Marketing X ($k)' } },
+          y: { title: { display: true, text: 'Valor Financiero en Contribución Y ($k)' } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 06: TOTAL SHAREHOLDER RETURNS (TSR)
+    // =========================================================================
+    function updateMod6() {
+      const p0 = appState.m6_p0;
+      const p1 = appState.m6_p1;
+      const div = appState.m6_div;
+      const buy = appState.m6_buyback;
+      const bench = appState.m6_bench;
+
+      const capGainUsd = p1 - p0;
+      const cashYieldUsd = div + buy;
+      const capGainPct = (capGainUsd / p0) * 100;
+      const divPct = (div / p0) * 100;
+      const buyPct = (buy / p0) * 100;
+      const cashYieldPct = divPct + buyPct;
+      const tsr = capGainPct + cashYieldPct;
+      const alpha = tsr - bench;
+      const val10k = 10000 * (1 + tsr / 100);
+
+      setText('out-m6-tsr', fmtSignedPct(tsr, 1));
+      setText('out-m6-cap', fmtSignedPct(capGainPct, 1));
+      setText('out-m6-cap-usd', `${capGainUsd >= 0 ? '+' : ''}${fmtCurr(capGainUsd, 2)} / acción`);
+      setText('out-m6-yield', fmtPct(cashYieldPct, 1));
+      setText('out-m6-yield-usd', `+${fmtCurr(cashYieldUsd, 2)} / acción`);
+      setText('out-m6-10k', fmtCurr(val10k, 0));
+
+      const alphaEl = document.getElementById('out-m6-alpha');
+      if (alphaEl) {
+        alphaEl.textContent = `Alpha vs sector: ${fmtSignedPct(alpha, 1)}`;
+        alphaEl.className = `figure-delta ${alpha >= 0 ? 'is-positive' : 'is-negative'}`;
+      }
+
+      setText('exec-val-6', fmtSignedPct(tsr, 1));
+      setText('exec-sub-6', `Alpha ${fmtSignedPct(alpha, 1)} vs Sector ${fmtPct(bench, 1)}`);
+      setText('formula-m6', `TSR = [(${fmtCurr(p1, 2)} − ${fmtCurr(p0, 2)}) + ${fmtCurr(cashYieldUsd, 2)}] / ${fmtCurr(p0, 2)} = ${fmtSignedPct(tsr, 1)}`);
+
+      if (alpha >= 2 && tsr > 0) {
+        applySemaforo(6, 'green', 'Supera Sector', 'Creación Superior de Valor Bursátil',
+          `El TSR de ${fmtSignedPct(tsr, 1)} supera en ${fmtPct(alpha, 1)} al benchmark sectorial (${fmtPct(bench, 1)}). El retorno en efectivo (${fmtPct(cashYieldPct, 1)}) complementa ${capGainPct >= 0 ? 'la apreciación de capital (' + fmtPct(capGainPct, 1) + ')' : 'y amortigua la caída de precio'}.`);
+      } else if (tsr >= 0) {
+        applySemaforo(6, 'amber', 'En Línea', 'Retorno Positivo pero Inferior al Benchmark',
+          `La acción rindió ${fmtSignedPct(tsr, 1)}, rezagándose ${fmtPct(Math.abs(alpha), 1)} frente a pares del sector (${fmtPct(bench, 1)}). Evalúe la señalización de crecimiento o política de dividendos/recompras.`);
+      } else {
+        applySemaforo(6, 'red', 'Negativo', 'Destrucción de Valor para el Accionista',
+          `El TSR negativo de ${fmtSignedPct(tsr, 1)} reduce una inversión de $10,000 a ${fmtCurr(val10k, 0)}. La contracción del precio (${fmtSignedPct(capGainPct, 1)}) supera los pagos de dividendos.`);
+      }
+
+      const absDenom = Math.abs(tsr) > 0.01 ? tsr : 1;
+      const rows = [
+        { name: `Apreciación de Capital (P₁ − P₀)`, usd: capGainUsd, pct: capGainPct, w: (capGainPct / absDenom) * 100 },
+        { name: `Dividendos Regulares en Efectivo`, usd: div, pct: divPct, w: (divPct / absDenom) * 100 },
+        { name: `Recompras y Dividendos Especiales`, usd: buy, pct: buyPct, w: (buyPct / absDenom) * 100 },
+        { name: `TSR Total del Periodo`, usd: capGainUsd + cashYieldUsd, pct: tsr, w: 100, cls: 'row-total' }
+      ];
+      let html = '';
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        html += `<tr class="${r.cls || ''}"><td>${r.name}</td><td class="num">${fmtCurr(r.usd, 2)}</td><td class="num">${fmtSignedPct(r.pct, 1)}</td><td class="num">${r.w.toFixed(1)}%</td></tr>`;
+      }
+      setHtml('tbody-m6', html);
+
+      renderChart('chart-mod-6', 'bar', {
+        labels: ['Empresa (TSR)', 'Benchmark Sector'],
+        datasets: [
+          {
+            label: `Ganancia Capital (%)`,
+            data: [parseFloat(capGainPct.toFixed(1)), parseFloat((bench * 0.78).toFixed(1))],
+            backgroundColor: cssToken('--data-1')
+          },
+          {
+            label: `Dividendos (%)`,
+            data: [parseFloat(divPct.toFixed(1)), parseFloat((bench * 0.22).toFixed(1))],
+            backgroundColor: cssToken('--data-2')
+          },
+          {
+            label: `Recompras / Esp. (%)`,
+            data: [parseFloat(buyPct.toFixed(1)), 0],
+            backgroundColor: cssToken('--data-3')
+          }
+        ]
+      }, {
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, title: { display: true, text: 'Retorno Total (%)' } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 07: P/E RATIO Y EPS
+    // =========================================================================
+    function updateMod7() {
+      const sectorKey = appState.m7_sector;
+      const sector = SECTOR_BENCHMARKS[sectorKey] || SECTOR_BENCHMARKS.consumer;
+      const price = appState.m7_price;
+      const netInc = appState.m7_netInc; // $M
+      const shares = appState.m7_shares; // M
+      const growth = appState.m7_growth; // %
+
+      const eps = netInc / shares;
+      const pe = price / eps;
+      const ey = (eps / price) * 100;
+      const peg = pe / growth;
+      const fairPrice = eps * sector.pe;
+      const premPct = ((pe / sector.pe) - 1) * 100;
+      const mcap = price * shares;
+
+      setText('out-m7-pe', pe.toFixed(1) + '×');
+      setText('out-m7-pe-sub', `Sector ${sector.pe.toFixed(1)}× (${fmtSignedPct(premPct, 0)})`);
+      setText('out-m7-eps', fmtCurr(eps, 2));
+      setText('out-m7-ey', `Earnings Yield: ${fmtPct(ey, 1)}`);
+      setText('out-m7-peg', peg.toFixed(2));
+      setText('out-m7-fair', fmtCurr(fairPrice, 2));
+
+      const premEl = document.getElementById('out-m7-prem');
+      if (premEl) {
+        premEl.textContent = premPct >= 0 ? `Prima de ${fmtPct(premPct, 0)}` : `Descuento de ${fmtPct(Math.abs(premPct), 0)}`;
+        premEl.className = `figure-delta ${peg <= 1.2 ? 'is-positive' : 'is-negative'}`;
+      }
+
+      setText('exec-val-7', pe.toFixed(1) + '×');
+      setText('exec-sub-7', `EPS ${fmtCurr(eps, 2)} · PEG ${peg.toFixed(2)}`);
+      setText('formula-m7', `EPS = $${netInc}M / ${shares}M = ${fmtCurr(eps, 2)} · P/E = ${fmtCurr(price, 2)} / ${fmtCurr(eps, 2)} = ${pe.toFixed(1)}× · PEG = ${peg.toFixed(2)}`);
+
+      if (peg <= 1.15 && pe >= sector.pe * 0.85) {
+        applySemaforo(7, 'green', 'Valuación Sólida', 'Múltiplo Respaldado por Crecimiento (PEG ≤ 1.15)',
+          `Un P/E de ${pe.toFixed(1)}× frente a ${sector.pe.toFixed(1)}× en ${sector.name} se justifica ampliamente con un crecimiento esperado de EPS del ${growth}% (PEG = ${peg.toFixed(2)}).`);
+      } else if (peg <= 1.8) {
+        applySemaforo(7, 'amber', 'Exigente', 'Múltiplo en Equilibrio o Prima Moderada',
+          `El mercado descuenta crecimiento a un múltiplo de ${pe.toFixed(1)}× (PEG ${peg.toFixed(2)}). Si las iniciativas comerciales no sostienen el ${growth}% de crecimiento en EPS, el precio podría converger hacia ${fmtCurr(fairPrice, 2)}.`);
+      } else {
+        applySemaforo(7, 'red', 'Riesgo Prima', 'Múltiplo Desacoplado del Crecimiento (PEG > 1.8)',
+          `Con un PEG de ${peg.toFixed(2)} y Earnings Yield de apenas ${fmtPct(ey, 1)}, la acción cotiza con fuerte prima especulativa o bajo crecimiento proyectado (${growth}%).`);
+      }
+
+      const rows = [
+        { name: `Valuación Conservadora (0.8× Sector)`, mult: sector.pe * 0.8, p: eps * sector.pe * 0.8 },
+        { name: `Promedio ${sector.name}`, mult: sector.pe, p: fairPrice, cls: 'row-highlight' },
+        { name: `Empresa Simulada (Actual)`, mult: pe, p: price, cls: 'row-total' },
+        { name: `Escenario Alto Crecimiento (1.25× Sector)`, mult: sector.pe * 1.25, p: eps * sector.pe * 1.25 }
+      ];
+      let html = '';
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        html += `<tr class="${r.cls || ''}"><td>${r.name}</td><td class="num">${r.mult.toFixed(1)}×</td><td class="num">${fmtCurr(r.p, 2)}</td><td class="num">${fmtCurr(r.p * shares, 1, 'M')}</td><td class="num">${fmtPct((1 / r.mult) * 100, 1)}</td></tr>`;
+      }
+      setHtml('tbody-m7', html);
+
+      renderChart('chart-mod-7', 'bar', {
+        labels: ['Empresa Simulada', 'Tech / SaaS', 'Consumo Masivo', 'Retail / Log.', 'Manufactura', 'Banca / Util.'],
+        datasets: [{
+          label: `Ratio P/E (×)`,
+          data: [parseFloat(pe.toFixed(1)), 28.0, 21.0, 16.5, 14.0, 11.0],
+          backgroundColor: [
+            cssToken('--data-2'),
+            sectorKey === 'tech' ? cssToken('--data-1') : cssToken('--data-context'),
+            sectorKey === 'consumer' ? cssToken('--data-1') : cssToken('--data-context'),
+            sectorKey === 'retail' ? cssToken('--data-1') : cssToken('--data-context'),
+            sectorKey === 'industrial' ? cssToken('--data-1') : cssToken('--data-context'),
+            sectorKey === 'finance' ? cssToken('--data-1') : cssToken('--data-context')
+          ],
+          borderRadius: 2
+        }]
+      }, {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: { x: { title: { display: true, text: 'Múltiplo P/E (Veces Utilidad)' } } }
+      });
+    }
+
+    // =========================================================================
+    // MÓDULO 08: MARKET TO BOOK (M/B) Y Q DE TOBIN
+    // =========================================================================
+    function updateMod8() {
+      const mcap = appState.m8_mcap;
+      const book = appState.m8_book;
+      const repl = appState.m8_repl;
+      const debt = appState.m8_debt;
+      const brand = appState.m8_brand;
+
+      const mb = mcap / book;
+      const tobinQ = (mcap + debt) / repl;
+      const gap = mcap - book;
+      const gapPct = (gap / mcap) * 100;
+      const mbAdj = mcap / (book + brand);
+      const residualPrem = mcap - book - brand;
+
+      setText('out-m8-mb', mb.toFixed(2) + '×');
+      setText('out-m8-tobin', tobinQ.toFixed(2) + '×');
+      setText('out-m8-gap', fmtCurr(gap, 0, 'M'));
+      setText('out-m8-gap-pct', `${fmtPct(gapPct, 1)} del Market Cap`);
+      setText('out-m8-mbadj', mbAdj.toFixed(2) + '×');
+
+      setText('exec-val-8', mb.toFixed(2) + '×');
+      setText('exec-sub-8', `Tobin q: ${tobinQ.toFixed(2)}× · Brecha ${fmtCurr(gap, 0, 'M')}`);
+      setText('formula-m8', `M/B = $${mcap}M / $${book}M = ${mb.toFixed(2)}× · q = ($${mcap}M + $${debt}M) / $${repl}M = ${tobinQ.toFixed(2)}× · M/B Ajustado = ${mbAdj.toFixed(2)}×`);
+
+      if (mb >= 1.5 && brand > 0) {
+        const explPct = Math.min(100, Math.max(0, (brand / Math.max(1, gap)) * 100));
+        applySemaforo(8, 'green', 'Prima Intangible', 'Fuerte Capital de Marca No Reconocido en Libros',
+          `El múltiplo M/B de ${mb.toFixed(2)}× (y q de Tobin de ${tobinQ.toFixed(2)}×) revela ${fmtCurr(gap, 0, 'M')} de valor fuera de balance. Al capitalizar económicamente Brand & Customer Equity (${fmtCurr(brand, 0, 'M')}), se explica ${fmtPct(explPct, 0)} de la brecha y el M/B ajustado converge a ${mbAdj.toFixed(2)}×.`);
+      } else if (mb >= 1.0) {
+        applySemaforo(8, 'amber', 'Cerca de Libros', 'Escasa Prima por Activos de Marketing',
+          `Un M/B de ${mb.toFixed(2)}× indica que el mercado valora la empresa cerca de su patrimonio contable tangible (${fmtCurr(book, 0, 'M')}). Fortalecer la retención y equidad de marca es clave para expandir múltiplos.`);
+      } else {
+        applySemaforo(8, 'red', 'Descuento < 1×', 'Mercado Valora por Debajo del Valor en Libros',
+          `Con M/B de ${mb.toFixed(2)}× y q de Tobin de ${tobinQ.toFixed(2)}× (< 1.0×), el mercado descuenta destrucción futura de valor o deterioro de activos tangibles respecto a su costo de reposición (${fmtCurr(repl, 0, 'M')}).`);
+      }
+
+      const rows = [
+        { name: `1. Patrimonio Contable (Book Value)`, val: book, pct: (book / mcap) * 100, note: `Registrado en balance histórico` },
+        { name: `2. Brand & Customer Equity (CLV Cartera)`, val: brand, pct: (brand / mcap) * 100, note: `Expensado en P&L; activo económico real`, cls: 'row-highlight' },
+        { name: `3. Prima / Descuento por Expectativas Futuras`, val: residualPrem, pct: (residualPrem / mcap) * 100, note: `Opciones reales y crecimiento futuro` },
+        { name: `Total Capitalización de Mercado (Market Cap)`, val: mcap, pct: 100.0, note: `M/B = ${mb.toFixed(2)}× · M/B Ajustado = ${mbAdj.toFixed(2)}×`, cls: 'row-total' }
+      ];
+      let html = '';
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        html += `<tr class="${r.cls || ''}"><td>${r.name}</td><td class="num">${fmtCurr(r.val, 0, 'M')}</td><td class="num">${fmtPct(r.pct, 1)}</td><td>${r.note}</td></tr>`;
+      }
+      setHtml('tbody-m8', html);
+
+      renderChart('chart-mod-8', 'bar', {
+        labels: ['Contabilidad Tradicional', 'Balance Económico Ajustado', 'Capitalización de Mercado'],
+        datasets: [
+          {
+            label: `Book Value Contable`,
+            data: [book, book, 0],
+            backgroundColor: cssToken('--data-context')
+          },
+          {
+            label: `Brand & Customer Equity`,
+            data: [0, brand, 0],
+            backgroundColor: cssToken('--data-2')
+          },
+          {
+            label: `Expectativas / Prima Neta`,
+            data: [0, Math.max(0, residualPrem), 0],
+            backgroundColor: cssToken('--data-3')
+          },
+          {
+            label: `Market Cap Total`,
+            data: [0, 0, mcap],
+            backgroundColor: cssToken('--data-1')
+          }
+        ]
+      }, {
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, title: { display: true, text: 'Valoración (USD Millones)' } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZADO GENÉRICO CHART.JS CON ESTILO CHARTER
+    // =========================================================================
+    function renderChart(canvasId, type, data, extraOptions) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      if (charts[canvasId]) {
+        charts[canvasId].data = data;
+        charts[canvasId].update('none');
+        return;
+      }
+
+      const fontSans = cssToken('--font-body') || 'Inter, sans-serif';
+      const inkColor = cssToken('--on-surface-variant') || '#4f5360';
+      const gridColor = cssToken('--outline-variant') || '#d9cfb8';
+
+      const baseOpts = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 220 },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'start',
+            labels: {
+              font: { family: fontSans, size: 11, weight: '600' },
+              color: cssToken('--on-surface'),
+              boxWidth: 12,
+              padding: 12
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { family: fontSans, size: 11 }, color: inkColor },
+            title: { font: { family: fontSans, size: 11, weight: '600' }, color: inkColor }
+          },
+          y: {
+            grid: { color: gridColor, lineWidth: 1 },
+            ticks: { font: { family: fontSans, size: 11 }, color: inkColor },
+            title: { font: { family: fontSans, size: 11, weight: '600' }, color: inkColor }
+          }
+        }
+      };
+
+      const merged = Object.assign({}, baseOpts, extraOptions || {});
+      if (extraOptions && extraOptions.plugins) {
+        merged.plugins = Object.assign({}, baseOpts.plugins, extraOptions.plugins);
+      }
+      if (extraOptions && extraOptions.scales) {
+        merged.scales = {
+          x: Object.assign({}, baseOpts.scales.x, extraOptions.scales.x || {}),
+          y: Object.assign({}, baseOpts.scales.y, extraOptions.scales.y || {})
+        };
+      }
+
+      charts[canvasId] = new Chart(canvas.getContext('2d'), {
+        type: type,
+        data: data,
+        options: merged
+      });
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN CSV Y PERSISTENCIA (GEMINI NOTEBOOK SHIM API)
+    // =========================================================================
+    function exportSimulationCSV() {
+      const lines = [
+        'Modulo,Parametro,Valor',
+        `01_PL,Ventas_k,${appState.m1_sales}`,
+        `01_PL,COGS_Pct,${appState.m1_cogsPct}`,
+        `01_PL,Marketing_k,${appState.m1_mkt}`,
+        `01_PL,Beneficio_Neto_Txt,"${document.getElementById('out-m1-net').textContent}"`,
+        `01_PL,ROS_Txt,"${document.getElementById('out-m1-ros').textContent}"`,
+        `02_DuPont,ROA_Txt,"${document.getElementById('out-m2-roa').textContent}"`,
+        `02_DuPont,ROCE_Txt,"${document.getElementById('out-m2-roce').textContent}"`,
+        `03_EVA,EVA_Txt,"${document.getElementById('out-m3-eva').textContent}"`,
+        `03_EVA,Spread_Txt,"${document.getElementById('out-m3-spread').textContent}"`,
+        `04_Proyectos,VPN_Txt,"${document.getElementById('out-m4-npv').textContent}"`,
+        `04_Proyectos,TIR_Txt,"${document.getElementById('out-m4-irr').textContent}"`,
+        `05_MROI,MROI_Txt,"${document.getElementById('out-m5-mroi').textContent}"`,
+        `05_MROI,ROIMI_Txt,"${document.getElementById('out-m5-roimi').textContent}"`,
+        `06_TSR,TSR_Txt,"${document.getElementById('out-m6-tsr').textContent}"`,
+        `07_PE,PE_Txt,"${document.getElementById('out-m7-pe').textContent}"`,
+        `08_MB,MB_Txt,"${document.getElementById('out-m8-mb').textContent}"`,
+        `08_MB,TobinQ_Txt,"${document.getElementById('out-m8-tobin').textContent}"`
+      ];
+      const csvContent = lines.join('\n');
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: 'simulador_marketing_finanzas_tema12.csv'
+        });
+        setText('global-status-msg', `Archivo CSV exportado correctamente.`);
+      } else {
+        setText('global-status-msg', `Exportación lista (${lines.length} filas generadas).`);
+      }
+    }
+
+    function scheduleSaveState() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async function() {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          try {
+            await window.notebookAppApi.setAppState({ savedParams: appState });
+          } catch (e) {
+            // Ignorar errores transitorios de guardado
+          }
+        }
+      }, 250);
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.savedParams && typeof saved.savedParams === 'object') {
+            appState = Object.assign({}, DEFAULT_STATE, saved.savedParams);
+          }
+        } catch (e) {
+          appState = Object.assign({}, DEFAULT_STATE);
+        }
+      }
+
+      syncAllInputsFromState();
+      updateAllModules();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
