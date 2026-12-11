@@ -1,0 +1,3144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="briefing">
+  <title>Sistema de Métricas en Marketing — Simulador Estructural (Cap. 14)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Estilo Briefing: superficies y papel piedra cálida */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      /* Tinta */
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      /* Reglas y bordes */
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      /* Acentos */
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Series de datos */
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      /* Tipografía */
+      --font-headline: 'Source Serif 4', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Forma */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      /* Efectos del estilo */
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* 3. Tokens compartidos y semánticos */
+      --positive: #2b6e52;
+      --warning: #9a5b00;
+      --focus: #1f4e5f;
+
+      /* Fondos semánticos suaves y bordes de estado */
+      --positive-tint: #ebf4f0;
+      --positive-border: #b6d6c8;
+      --warning-tint: #fcf3e1;
+      --warning-border: #ead29c;
+      --error-tint: #fceceb;
+      --error-border: #f0b8b3;
+      --secondary-tint: #eaf1f4;
+      --secondary-border: #bfd3dc;
+      --gold-tint: #f5e6c4;
+      --button-border-muted: #c8c4b8;
+
+      /* Escala tipográfica (Herramienta / Simulador) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Escala de espaciado (base 4pt) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Movimiento */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Reset base obligatorio */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Tratamiento 1: Barra de dossier con píldora dorada */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Tratamiento 2: Titular editorial serif con bajada en petrol-slate */
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--secondary);
+      margin: var(--space-sm) 0 0 0;
+      max-width: 72ch;
+      line-height: 1.45;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .section-deck {
+      font-family: var(--font-body);
+      font-weight: 500;
+      color: var(--secondary);
+      margin: 0 0 var(--space-md) 0;
+      max-width: 75ch;
+    }
+
+    /* Navegación rápida y controles globales */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      border-radius: var(--rounded);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--button-border-muted);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .nav-link:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-sm);
+    }
+
+    /* Botones y selectores */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--secondary);
+    }
+    .btn-secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--button-border-muted);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .btn-secondary[data-armed="true"] {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .btn-pill-toggle {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--button-border-muted);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-pill-toggle[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Tratamiento 3: Tarjetas blancas con borde de piedra sobre fondo cálido */
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .figure-card-tight {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.95rem);
+      font-variant-numeric: tabular-nums lining-nums;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+    .figure-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Tratamiento 4 y 5: Índices numerados y notas de metodología */
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+    }
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+    }
+
+    /* Grids adaptativos */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .equal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .triple-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Controles de entrada con etiquetas visibles arriba */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .control-label {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .control-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 108px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="number"], select {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: 1px solid var(--button-border-muted);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    select {
+      padding-right: var(--space-lg);
+    }
+    input[type="number"] {
+      text-align: right;
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--secondary);
+    }
+
+    /* Badges ID vs EM y etiquetas semánticas */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: 0.125rem var(--space-sm);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .tag-id {
+      background: var(--secondary-tint);
+      color: var(--secondary);
+      border: 1px solid var(--secondary-border);
+    }
+    .tag-em {
+      background: var(--gold-tint);
+      color: var(--tertiary);
+      border: 1px solid var(--warning-border);
+    }
+    .tag-pos {
+      background: var(--positive-tint);
+      color: var(--positive);
+      border: 1px solid var(--positive-border);
+    }
+    .tag-warn {
+      background: var(--warning-tint);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+    .tag-err {
+      background: var(--error-tint);
+      color: var(--error);
+      border: 1px solid var(--error-border);
+    }
+
+    /* Cajas de ecuaciones en vivo */
+    .formula-box {
+      background: var(--surface-container);
+      border-left: 3px solid var(--secondary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      margin-bottom: var(--space-md);
+      overflow-x: auto;
+    }
+    .formula-live {
+      color: var(--secondary);
+      font-weight: 600;
+      margin-top: var(--space-xs);
+      display: block;
+    }
+
+    /* Tooltips accesibles (hover + focus + click/tap) */
+    .tip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .tip-btn {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      padding: 0;
+      border-radius: var(--rounded);
+      border: 1px solid var(--button-border-muted);
+      background: var(--surface-container);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tip-btn:hover, .tip-btn:focus-visible {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+    .tip-popover {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 0;
+      z-index: 30;
+      width: 260px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--primary);
+      color: var(--on-primary);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.8125rem;
+      font-weight: 400;
+      line-height: 1.45;
+      pointer-events: none;
+    }
+    .tip-wrap:hover .tip-popover,
+    .tip-wrap:focus-within .tip-popover,
+    .tip-wrap[data-open="true"] .tip-popover {
+      display: block;
+    }
+
+    /* Tablas estilo Briefing */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.briefing-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    table.briefing-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm);
+      border-bottom: var(--section-rule);
+      background: var(--surface-container-high);
+    }
+    table.briefing-table th.num,
+    table.briefing-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    table.briefing-table td {
+      padding: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: middle;
+    }
+    table.briefing-table tr.row-total td {
+      border-top: var(--section-rule);
+      border-bottom: var(--section-rule);
+      font-weight: 700;
+      background: var(--surface-container);
+    }
+
+    /* Contenedores de gráficos con altura explícita */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      min-height: 280px;
+    }
+    .chart-box-tall {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      min-height: 300px;
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.0625rem;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .chart-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    /* Alertas en línea */
+    .inline-alert {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      line-height: 1.45;
+      margin-top: var(--space-sm);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .inline-alert-warn {
+      background: var(--warning-tint);
+      border: 1px solid var(--warning-border);
+      color: var(--warning);
+    }
+    .inline-alert-err {
+      background: var(--error-tint);
+      border: 1px solid var(--error-border);
+      color: var(--error);
+    }
+    .inline-alert-pos {
+      background: var(--positive-tint);
+      border: 1px solid var(--positive-border);
+      color: var(--positive);
+    }
+    .inline-alert-info {
+      background: var(--secondary-tint);
+      border: 1px solid var(--secondary-border);
+      color: var(--secondary);
+    }
+
+    /* SVG Schematics */
+    .schematic-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Gobernanza: botones semáforo y controles Ambler */
+    .gauge-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .gauge-btn {
+      min-height: 44px;
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+    .gauge-btn[data-state="green"][aria-pressed="true"] {
+      background: var(--positive-tint);
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+    .gauge-btn[data-state="yellow"][aria-pressed="true"] {
+      background: var(--warning-tint);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+    .gauge-btn[data-state="red"][aria-pressed="true"] {
+      background: var(--error-tint);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .dot-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-green { background: var(--positive); }
+    .dot-yellow { background: var(--warning); }
+    .dot-red { background: var(--error); }
+
+    .status-banner {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .footer-sources {
+      border-top: var(--section-rule);
+      padding-top: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    @media (max-width: 880px) {
+      .split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-lg);
+      }
+      .control-row {
+        grid-template-columns: minmax(0, 1fr) 92px;
+      }
+      .gauge-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- CABECERA EJECUTIVA -->
+    <header>
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">DOSSIER ANALÍTICO · TEMA 14</span>
+          <span class="dossier-meta">SYSTEM OF METRICS · FARRIS, BENDLE, PFEIFER &amp; REIBSTEIN</span>
+        </div>
+        <span class="status-banner" id="persist-status">
+          <i data-lucide="database" width="14" height="14" aria-hidden="true"></i>
+          <span>Estado de sesión listo</span>
+        </span>
+      </div>
+
+      <h1 class="title">Sistema de Métricas en Marketing: Simulador Estructural e Identidades</h1>
+      <p class="standfirst">
+        Laboratorio interactivo para abrir la caja negra de los ingresos en el modelo DuPont, separar identidades contables (ID) de relaciones empíricas (EM), proyectar lanzamientos mediante modelos BASES/STM y auditar la gobernanza gerencial.
+      </p>
+
+      <div class="toolbar" role="navigation" aria-label="Navegación y escenarios del simulador">
+        <nav class="nav-links">
+          <a class="nav-link" href="#mod-1">01 · DuPont &amp; Piscina</a>
+          <a class="nav-link" href="#mod-2">02 · Marketing Mix (MMM)</a>
+          <a class="nav-link" href="#mod-3">03 · STM / BASES &amp; Lerner</a>
+          <a class="nav-link" href="#mod-4">04 · Gobernanza &amp; Ambler</a>
+        </nav>
+
+        <div class="toolbar-actions">
+          <div>
+            <label for="preset-select" class="figure-label" style="margin-bottom: var(--space-xs);">Escenario ejecutivo</label>
+            <select id="preset-select" onchange="applyPreset(this.value)">
+              <option value="base">Caso Base Corporativo</option>
+              <option value="bottleneck">Cuello de Botella en Canal (ACV 45%)</option>
+              <option value="price_war">Presión Competitiva en Precio</option>
+              <option value="loyalty_focus">Expansión de Lealtad (SOR Alto)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btn-export" onclick="exportSimulationCSV()">
+            <i data-lucide="download" width="16" height="16" aria-hidden="true"></i>
+            <span>Exportar CSV</span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-reset" onclick="handleReset(this)">
+            <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+            <span>Restablecer</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- RESUMEN GLOBAL DE KPI EN VIVO -->
+    <section aria-label="Indicadores ejecutivos en tiempo real">
+      <div class="kpi-strip">
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>ROA Corporativo (DuPont)</span>
+            <span class="tag tag-id">ID</span>
+          </div>
+          <div class="figure-value" id="kpi-global-roa">0.0%</div>
+          <div class="figure-sub" id="kpi-global-roa-sub">ROS 0.0% × Rotación 0.00×</div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Cuota de Mercado (Piscina)</span>
+            <span class="tag tag-id">ID</span>
+          </div>
+          <div class="figure-value" id="kpi-global-share">0.0%</div>
+          <div class="figure-sub" id="kpi-global-share-sub">Penetración × SOR × Uso</div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Beneficio Neto MMM (Mod. B)</span>
+            <span class="tag tag-pos">EM + ID</span>
+          </div>
+          <div class="figure-value" id="kpi-global-mmm">$0</div>
+          <div class="figure-sub" id="kpi-global-mmm-sub">Margen Bruto − Presupuesto Mkt</div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Utilidad Neta Lanzamiento (STM)</span>
+            <span class="tag tag-pos">BASES</span>
+          </div>
+          <div class="figure-value" id="kpi-global-stm">$0</div>
+          <div class="figure-sub" id="kpi-global-stm-sub">0 unidades · ROS 0.0%</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 1: DESCOMPOSICIÓN DUPONT Y DESGLOSE DE VENTAS / PISCINA         -->
+    <!-- ===================================================================== -->
+    <section id="mod-1" aria-labelledby="mod-1-title">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">MÓDULO 01</span>
+          <span class="dossier-meta">SECCIONES 14.1 – 14.2 · IDENTIDADES DE VENTAS Y CUOTA</span>
+        </div>
+        <span class="index-num">01 / 04</span>
+      </div>
+
+      <h2 class="section-title" id="mod-1-title">Descomposición DuPont de Marketing y Desglose de Ventas</h2>
+      <p class="section-deck">
+        El modelo DuPont tradicional descompone la rentabilidad sobre activos (ROA) en margen y rotación, pero trata las <em>Ventas</em> como una caja negra. Desagregar los ingresos mediante identidades revela las palancas comerciales exactas.
+      </p>
+
+      <!-- Comparativa DuPont Tradicional vs 4 Rutas de Desglose de Ventas (Fig. 14.2) -->
+      <div class="equal-grid" style="margin-bottom: var(--space-lg);">
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>A · Modelo DuPont Financiero Tradicional</span>
+            <span class="tag tag-id">ROA = ROS × Rotación</span>
+          </div>
+          <div class="formula-box" style="margin-top: var(--space-sm);">
+            ROA (%) = (Beneficio Neto / Ventas) × (Ventas / Activos)
+            <span class="formula-live" id="dupont-live-eq">ROA = 18.0% × 1.57× = 28.3%</span>
+          </div>
+
+          <div class="triple-grid">
+            <div class="figure-card-tight">
+              <div class="figure-label">Retorno s/ Ventas (ROS)</div>
+              <div class="figure-value" id="dupont-ros" style="font-size: 1.45rem;">18.0%</div>
+              <div class="figure-sub" id="dupont-net-profit">$905,760 utilidad</div>
+            </div>
+            <div class="figure-card-tight">
+              <div class="figure-label">Rotación de Activos</div>
+              <div class="figure-value" id="dupont-turn" style="font-size: 1.45rem;">1.57×</div>
+              <div class="figure-sub" id="dupont-assets-label">s/ $3.20M activos</div>
+            </div>
+            <div class="figure-card-tight">
+              <div class="figure-label">ROA Resultante</div>
+              <div class="figure-value" id="dupont-roa" style="font-size: 1.45rem; color: var(--secondary);">28.3%</div>
+              <div class="figure-sub">Acoplado a Ventas ID</div>
+            </div>
+          </div>
+
+          <div class="aside-box" style="margin-top: var(--space-md);">
+            <strong>El problema de la «Caja Negra»:</strong> si las Ventas caen, el DuPont financiero solo muestra menor rotación de activos, pero no indica si se perdieron clientes, bajó el ticket promedio, cayó la frecuencia o se perdió cuota frente a rivales.
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>B · Rompiendo la Caja Negra (Figura 14.2 de Farris et al.)</span>
+            <span class="tag tag-id">4 Identidades de Venta</span>
+          </div>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: var(--space-sm) 0;">
+            Selecciona una lente de descomposición diagnóstica para explicar las Ventas totales (<strong id="fig142-sales-badge">$5,032,000</strong>):
+          </p>
+
+          <div class="nav-links" role="group" aria-label="Lentes de descomposición de ventas" style="margin-bottom: var(--space-md);">
+            <button type="button" class="btn-pill-toggle" id="lens-customers" aria-pressed="true" onclick="setSalesLens('customers')">Clientes × Venta/Cliente</button>
+            <button type="button" class="btn-pill-toggle" id="lens-share" aria-pressed="false" onclick="setSalesLens('share')">Cuota $ × Mercado Total</button>
+            <button type="button" class="btn-pill-toggle" id="lens-dealers" aria-pressed="false" onclick="setSalesLens('dealers')">Distribuidores × Venta/PDV</button>
+            <button type="button" class="btn-pill-toggle" id="lens-reps" aria-pressed="false" onclick="setSalesLens('reps')">Vendedores × Venta/Vendedor</button>
+          </div>
+
+          <div class="formula-box" id="fig142-lens-box">
+            Ventas = Número de Clientes × Venta Promedio por Cliente
+            <span class="formula-live" id="fig142-lens-live">$5,032,000 = 18,500 clientes × $272.00 / cliente</span>
+          </div>
+
+          <div class="control-group" id="fig142-param-group" style="margin-bottom: 0;">
+            <label for="m1-lens-param" class="control-label" id="fig142-param-label">Número de Distribuidores / Vendedores (para lente de canal)</label>
+            <div class="control-row">
+              <input type="range" id="m1-lens-param-slider" min="10" max="1000" step="5" value="250" oninput="syncM1LensFromSlider(this.value)">
+              <input type="number" id="m1-lens-param" min="10" max="1000" step="5" value="250" oninput="syncM1LensFromNumber(this.value)">
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Calculadoras interactivas: 1a Clientes y 1b Piscina / Share -->
+      <div class="equal-grid">
+        <!-- 1a: Desglose por Clientes -->
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>1a · Desglose de Ventas por Clientes y Efecto DuPont</span>
+            <span class="tag tag-id">ID Exacta</span>
+          </div>
+
+          <div class="formula-box" style="margin-top: var(--space-sm);">
+            Ventas = Clientes Activos × Ticket Promedio × Frecuencia Anual
+            <span class="formula-live" id="m1a-live-eq">$5,032,000 = 18,500 × $85.00 × 3.20</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="m1-customers-num" class="control-label">
+                Clientes Activos (#)
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Explicación Clientes Activos" onclick="toggleTip(this)">?</button>
+                  <span class="tip-popover">Base de compradores únicos que realizaron al menos una transacción en el periodo analizado.</span>
+                </span>
+              </label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-customers-slider" min="1000" max="60000" step="500" value="18500" oninput="syncM1FromSlider('customers', this.value)">
+              <input type="number" id="m1-customers-num" min="1000" max="60000" step="500" value="18500" oninput="syncM1FromNumber('customers', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="m1-ticket-num" class="control-label">Ticket Promedio ($ por compra)</label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-ticket-slider" min="10" max="400" step="1" value="85" oninput="syncM1FromSlider('ticket', this.value)">
+              <input type="number" id="m1-ticket-num" min="10" max="400" step="1" value="85" oninput="syncM1FromNumber('ticket', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="m1-freq-num" class="control-label">Frecuencia Anual (órdenes / año)</label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-freq-slider" min="1.0" max="12.0" step="0.1" value="3.2" oninput="syncM1FromSlider('freq', this.value)">
+              <input type="number" id="m1-freq-num" min="1.0" max="12.0" step="0.1" value="3.2" oninput="syncM1FromNumber('freq', this.value)">
+            </div>
+          </div>
+
+          <div class="equal-grid" style="gap: var(--space-md); margin-top: var(--space-sm);">
+            <div class="control-group" style="margin-bottom: 0;">
+              <label for="m1-ros-num" class="control-label">ROS / Margen Neto (%)</label>
+              <div class="control-row">
+                <input type="range" id="m1-ros-slider" min="2" max="40" step="0.5" value="18" oninput="syncM1FromSlider('ros', this.value)">
+                <input type="number" id="m1-ros-num" min="2" max="40" step="0.5" value="18" oninput="syncM1FromNumber('ros', this.value)">
+              </div>
+            </div>
+            <div class="control-group" style="margin-bottom: 0;">
+              <label for="m1-assets-num" class="control-label">Activos Totales ($ miles)</label>
+              <div class="control-row">
+                <input type="range" id="m1-assets-slider" min="500" max="15000" step="100" value="3200" oninput="syncM1FromSlider('assets', this.value)">
+                <input type="number" id="m1-assets-num" min="500" max="15000" step="100" value="3200" oninput="syncM1FromNumber('assets', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-box" style="margin-top: var(--space-md);">
+            <canvas id="chart-m1-sales" aria-label="Gráfico de descomposición de ventas por palancas"></canvas>
+          </div>
+        </article>
+
+        <!-- 1b: Principio de la Piscina de Farris -->
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>1b · Desglose de Cuota de Mercado (Principio de la Piscina)</span>
+            <span class="tag tag-id">Identidad de Cuota</span>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-sm) 0;">
+            <button type="button" class="btn-pill-toggle" id="pool-mode-solve-sor" aria-pressed="true" onclick="setPoolMode('solve_sor')">
+              Despejar Lealtad (SOR %) — Piscina
+            </button>
+            <button type="button" class="btn-pill-toggle" id="pool-mode-solve-share" aria-pressed="false" onclick="setPoolMode('solve_share')">
+              Componer Cuota de Mercado (%)
+            </button>
+          </div>
+
+          <div class="formula-box" id="pool-formula-box">
+            SOR (%) = Cuota de Mercado (%) / [Penetración (%) × Índice de Uso (I)]
+            <span class="formula-live" id="pool-live-eq">SOR = 14.0% / (28.0% × 1.15) = 43.48%</span>
+          </div>
+
+          <div class="control-group" id="pool-share-group">
+            <div class="control-header">
+              <label for="m1-share-num" class="control-label">
+                Cuota de Mercado Observada (%)
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Explicación Cuota de Mercado" onclick="toggleTip(this)">?</button>
+                  <span class="tip-popover">Participación total de la marca sobre las ventas de la categoría. Fácil de observar mediante ventas reportadas y tamaño de mercado.</span>
+                </span>
+              </label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-share-slider" min="1" max="80" step="0.5" value="14" oninput="syncPoolFromSlider('share', this.value)">
+              <input type="number" id="m1-share-num" min="1" max="80" step="0.5" value="14" oninput="syncPoolFromNumber('share', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="m1-pen-num" class="control-label">
+                Cuota de Penetración (% de compradores de categoría)
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Explicación Penetración" onclick="toggleTip(this)">?</button>
+                  <span class="tip-popover">Proporción de compradores de la categoría que adquieren nuestra marca al menos una vez (amplitud de franquicia).</span>
+                </span>
+              </label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-pen-slider" min="2" max="95" step="0.5" value="28" oninput="syncPoolFromSlider('pen', this.value)">
+              <input type="number" id="m1-pen-num" min="2" max="95" step="0.5" value="28" oninput="syncPoolFromNumber('pen', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group" id="pool-sor-group" style="display: none;">
+            <div class="control-header">
+              <label for="m1-sor-num" class="control-label">Share of Requirements — SOR (%)</label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-sor-slider" min="5" max="100" step="0.5" value="43.5" oninput="syncPoolFromSlider('sor', this.value)">
+              <input type="number" id="m1-sor-num" min="5" max="100" step="0.5" value="43.5" oninput="syncPoolFromNumber('sor', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="m1-usage-num" class="control-label">
+                Índice de Uso Relativo (I)
+                <span class="tip-wrap">
+                  <button type="button" class="tip-btn" aria-label="Explicación Índice de Uso" onclick="toggleTip(this)">?</button>
+                  <span class="tip-popover">Mide si nuestros clientes son consumidores intensivos (&gt;1.0) o ligeros (&lt;1.0) de la categoría respecto al promedio del mercado.</span>
+                </span>
+              </label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-usage-slider" min="0.5" max="2.0" step="0.05" value="1.15" oninput="syncPoolFromSlider('usage', this.value)">
+              <input type="number" id="m1-usage-num" min="0.5" max="2.0" step="0.05" value="1.15" oninput="syncPoolFromNumber('usage', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="m1-mkt-num" class="control-label">Tamaño Total del Mercado ($ millones)</label>
+            </div>
+            <div class="control-row">
+              <input type="range" id="m1-mkt-slider" min="10" max="200" step="1" value="36" oninput="syncPoolFromSlider('mkt', this.value)">
+              <input type="number" id="m1-mkt-num" min="10" max="200" step="1" value="36" oninput="syncPoolFromNumber('mkt', this.value)">
+            </div>
+          </div>
+
+          <!-- Analogía visual de la Piscina de Farris -->
+          <div style="margin-top: var(--space-sm); border: var(--card-border); border-radius: var(--rounded); padding: var(--space-sm); background: var(--surface-container);">
+            <div class="figure-label" style="margin-bottom: var(--space-xs);">
+              <span>Principio de la Piscina (Volumen = Área × Profundidad Media)</span>
+              <span id="pool-result-badge" class="tag tag-pos">SOR = 43.5%</span>
+            </div>
+            <svg class="schematic-svg" viewBox="0 0 540 150" role="img" aria-label="Esquema del principio de la piscina de Farris">
+              <!-- Superficie (Penetración x Uso) -->
+              <rect x="20" y="18" width="220" height="44" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <rect id="svg-pool-area" x="20" y="18" width="70" height="44" fill="var(--secondary-tint)" stroke="var(--data-1)" stroke-width="2"/>
+              <text x="130" y="12" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface-variant)" text-anchor="middle">ÁREA SUPERFICIAL (PENETRACIÓN × USO)</text>
+              <text id="svg-pool-area-txt" x="130" y="44" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle">32.2% del mercado</text>
+
+              <!-- Operador -->
+              <text x="262" y="45" font-family="Source Serif 4, serif" font-size="18" font-weight="600" fill="var(--on-surface)" text-anchor="middle">×</text>
+
+              <!-- Profundidad (SOR) -->
+              <rect x="285" y="18" width="90" height="110" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <rect id="svg-pool-depth" x="285" y="80" width="90" height="48" fill="var(--gold-tint)" stroke="var(--data-2)" stroke-width="2"/>
+              <text x="330" y="12" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface-variant)" text-anchor="middle">PROFUNDIDAD (SOR)</text>
+              <text id="svg-pool-depth-txt" x="330" y="106" font-family="Geist Mono, monospace" font-size="12" font-weight="600" fill="var(--tertiary)" text-anchor="middle">43.5%</text>
+
+              <!-- Igual -->
+              <text x="396" y="45" font-family="Source Serif 4, serif" font-size="18" font-weight="600" fill="var(--on-surface)" text-anchor="middle">=</text>
+
+              <!-- Volumen (Cuota de Mercado) -->
+              <rect x="415" y="18" width="105" height="110" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+              <rect id="svg-pool-vol" x="415" y="96" width="105" height="32" fill="var(--positive-tint)" stroke="var(--data-3)" stroke-width="2"/>
+              <text x="467" y="12" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface-variant)" text-anchor="middle">CUOTA DE MERCADO</text>
+              <text id="svg-pool-vol-txt" x="467" y="70" font-family="Source Serif 4, serif" font-size="18" font-weight="600" fill="var(--on-surface)" text-anchor="middle">14.0%</text>
+              <text id="svg-pool-sales-txt" x="467" y="116" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="var(--positive)" text-anchor="middle">$5.04M marca</text>
+            </svg>
+          </div>
+          <div id="pool-diagnostic-alert"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 2: MODELOS DE MARKETING MIX (MMM) — ID vs EM                   -->
+    <!-- ===================================================================== -->
+    <section id="mod-2" aria-labelledby="mod-2-title">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">MÓDULO 02</span>
+          <span class="dossier-meta">SECCIÓN 14.3 · FIGURAS 14.3 Y 14.4 · IDENTIDADES VS. RELACIONES EMPÍRICAS</span>
+        </div>
+        <span class="index-num">02 / 04</span>
+      </div>
+
+      <h2 class="section-title" id="mod-2-title">Modelos de Marketing Mix (MMM): Identidades (ID) frente a Relaciones Empíricas (EM)</h2>
+      <p class="section-deck">
+        Un modelo de «caja negra» estima directamente la relación entre las decisiones de marketing y el beneficio neto. Separar lo que debe estimarse empíricamente <span class="tag tag-em">EM</span> de lo que se calcula por definición contable <span class="tag tag-id">ID</span> evita sesgos críticos al fijar precios y asignar presupuestos.
+      </p>
+
+      <!-- Confrontación visual interactiva: Modelo A vs Modelo B -->
+      <article class="figure-card" style="margin-bottom: var(--space-lg);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);">
+          <div>
+            <h3 class="chart-title" style="margin: 0;">Arquitectura Comparada: Modelo A (Caja Negra, Fig. 14.3) vs. Modelo B (Híbrido Estructural, Fig. 14.4)</h3>
+            <p class="chart-sub" style="margin: 0;">Los nodos se actualizan en tiempo real con tus controles de simulación.</p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
+            <button type="button" class="btn-pill-toggle" id="mmm-spec-mult" aria-pressed="true" onclick="setMMMSpec('mult')">EM Multiplicativo (Ch. 9)</button>
+            <button type="button" class="btn-pill-toggle" id="mmm-spec-add" aria-pressed="false" onclick="setMMMSpec('add')">EM Aditivo</button>
+          </div>
+        </div>
+
+        <div class="equal-grid">
+          <!-- Esquema SVG Modelo A -->
+          <div style="border: var(--card-border); border-radius: var(--rounded); padding: var(--space-md); background: var(--background);">
+            <div class="figure-label" style="margin-bottom: var(--space-sm);">
+              <span>Modelo A · Caja Negra Empírica Ingenua (Fig. 14.3)</span>
+              <span class="tag tag-err">Riesgo de opacidad</span>
+            </div>
+            <svg class="schematic-svg" viewBox="0 0 480 210" role="img" aria-label="Diagrama del Modelo A de caja negra">
+              <!-- Palancas -->
+              <rect x="10" y="14" width="130" height="34" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="75" y="35" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-ma-p">Precio: $50</text>
+
+              <rect x="10" y="60" width="130" height="34" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="75" y="81" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-ma-a">Publicidad: $220k</text>
+
+              <rect x="10" y="106" width="130" height="34" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="75" y="127" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-ma-sf">F. Ventas: $180k</text>
+
+              <rect x="10" y="152" width="130" height="34" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="75" y="173" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-ma-tp">Trade Promo: $120k</text>
+
+              <!-- Flechas opacas EM -->
+              <line x1="140" y1="31" x2="292" y2="95" stroke="var(--data-4)" stroke-width="2" stroke-dasharray="4 3"/>
+              <line x1="140" y1="77" x2="292" y2="100" stroke="var(--data-4)" stroke-width="2" stroke-dasharray="4 3"/>
+              <line x1="140" y1="123" x2="292" y2="108" stroke="var(--data-4)" stroke-width="2" stroke-dasharray="4 3"/>
+              <line x1="140" y1="169" x2="292" y2="115" stroke="var(--data-4)" stroke-width="2" stroke-dasharray="4 3"/>
+
+              <rect x="190" y="84" width="60" height="22" rx="3" fill="var(--gold-tint)" stroke="var(--warning-border)"/>
+              <text x="220" y="99" font-family="Geist Mono, monospace" font-size="10" font-weight="700" fill="var(--tertiary)" text-anchor="middle">Todo EM</text>
+
+              <!-- Caja Beneficio -->
+              <rect x="295" y="55" width="172" height="94" rx="4" fill="var(--error-tint)" stroke="var(--error)" stroke-width="1.5"/>
+              <text x="381" y="78" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="var(--error)" text-anchor="middle">OBJETIVO (CAJA NEGRA)</text>
+              <text x="381" y="103" font-family="Source Serif 4, serif" font-size="16" font-weight="600" fill="var(--on-surface)" text-anchor="middle">Beneficio = f(P, A, SF, TP)</text>
+              <text x="381" y="132" font-family="Geist Mono, monospace" font-size="10" fill="var(--error)" text-anchor="middle">Confunde +$1 margen con -Q</text>
+            </svg>
+          </div>
+
+          <!-- Esquema SVG Modelo B -->
+          <div style="border: var(--card-border); border-radius: var(--rounded); padding: var(--space-md); background: var(--background);">
+            <div class="figure-label" style="margin-bottom: var(--space-sm);">
+              <span>Modelo B · Híbrido Estructural Separado (Fig. 14.4)</span>
+              <span class="tag tag-pos">Transparencia causal</span>
+            </div>
+            <svg class="schematic-svg" viewBox="0 0 520 210" role="img" aria-label="Diagrama del Modelo B híbrido estructural">
+              <!-- Col 1: Decisiones -->
+              <rect x="6" y="10" width="108" height="28" rx="3" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="60" y="28" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-cvu">CVU: $22</text>
+
+              <rect x="6" y="46" width="108" height="28" rx="3" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="60" y="64" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-p">Precio: $50</text>
+
+              <rect x="6" y="88" width="108" height="28" rx="3" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="60" y="106" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-a">Pub: $220k</text>
+
+              <rect x="6" y="124" width="108" height="28" rx="3" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="60" y="142" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-sf">F.V.: $180k</text>
+
+              <rect x="6" y="160" width="108" height="28" rx="3" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+              <text x="60" y="178" font-family="Geist Mono, monospace" font-size="10" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-tp">Trade: $120k</text>
+
+              <!-- Col 2: Métricas Intermedias -->
+              <rect x="160" y="22" width="136" height="42" rx="3" fill="var(--secondary-tint)" stroke="var(--secondary)"/>
+              <text x="228" y="38" font-family="Geist Mono, monospace" font-size="9" font-weight="700" fill="var(--secondary)" text-anchor="middle">MARGEN UNIT. (ID)</text>
+              <text x="228" y="54" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-mu">$28.00 / ud</text>
+
+              <rect x="160" y="82" width="136" height="44" rx="3" fill="var(--gold-tint)" stroke="var(--data-2)"/>
+              <text x="228" y="98" font-family="Geist Mono, monospace" font-size="9" font-weight="700" fill="var(--tertiary)" text-anchor="middle">VOLUMEN Q (EM)</text>
+              <text x="228" y="115" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-q">48,200 uds</text>
+
+              <rect x="160" y="144" width="136" height="42" rx="3" fill="var(--secondary-tint)" stroke="var(--secondary)"/>
+              <text x="228" y="160" font-family="Geist Mono, monospace" font-size="9" font-weight="700" fill="var(--secondary)" text-anchor="middle">PRESUP. MKT (ID)</text>
+              <text x="228" y="176" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-mkt">$520,000</text>
+
+              <!-- Col 3: Margen Bruto & Beneficio Neto -->
+              <rect x="336" y="42" width="174" height="44" rx="3" fill="var(--secondary-tint)" stroke="var(--secondary)"/>
+              <text x="423" y="58" font-family="Geist Mono, monospace" font-size="9" font-weight="700" fill="var(--secondary)" text-anchor="middle">MARGEN BRUTO (ID)</text>
+              <text x="423" y="75" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-gm">$1,349,600</text>
+
+              <rect x="336" y="120" width="174" height="58" rx="3" fill="var(--positive-tint)" stroke="var(--positive)" stroke-width="1.5"/>
+              <text x="423" y="138" font-family="Geist Mono, monospace" font-size="9" font-weight="700" fill="var(--positive)" text-anchor="middle">BENEFICIO NETO (ID)</text>
+              <text x="423" y="162" font-family="Source Serif 4, serif" font-size="17" font-weight="600" fill="var(--on-surface)" text-anchor="middle" id="svg-mb-np">$829,600</text>
+
+              <!-- Conexiones ID (sólidas) y EM (punteadas) -->
+              <line x1="114" y1="24" x2="160" y2="36" stroke="var(--secondary)" stroke-width="1.8"/>
+              <line x1="114" y1="60" x2="160" y2="48" stroke="var(--secondary)" stroke-width="1.8"/>
+              <line x1="114" y1="64" x2="160" y2="96" stroke="var(--data-2)" stroke-width="1.8" stroke-dasharray="4 2"/>
+              <line x1="114" y1="102" x2="160" y2="102" stroke="var(--data-2)" stroke-width="1.8" stroke-dasharray="4 2"/>
+              <line x1="114" y1="138" x2="160" y2="108" stroke="var(--data-2)" stroke-width="1.8" stroke-dasharray="4 2"/>
+              <line x1="114" y1="174" x2="160" y2="114" stroke="var(--data-2)" stroke-width="1.8" stroke-dasharray="4 2"/>
+
+              <line x1="114" y1="106" x2="160" y2="156" stroke="var(--secondary)" stroke-width="1.5"/>
+              <line x1="114" y1="142" x2="160" y2="164" stroke="var(--secondary)" stroke-width="1.5"/>
+              <line x1="114" y1="178" x2="160" y2="172" stroke="var(--secondary)" stroke-width="1.5"/>
+
+              <line x1="296" y1="43" x2="336" y2="56" stroke="var(--secondary)" stroke-width="2"/>
+              <line x1="296" y1="104" x2="336" y2="70" stroke="var(--secondary)" stroke-width="2"/>
+              <line x1="423" y1="86" x2="423" y2="120" stroke="var(--positive)" stroke-width="2"/>
+              <line x1="296" y1="165" x2="336" y2="155" stroke="var(--secondary)" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+      </article>
+
+      <!-- Controles y Salidas del Simulador MMM -->
+      <div class="split-grid">
+        <article class="figure-card">
+          <div class="figure-label" style="margin-bottom: var(--space-md);">
+            <span>Palancas de Decisión del Marketing Mix</span>
+            <span class="tag tag-em">Entradas</span>
+          </div>
+
+          <div class="control-group">
+            <label for="mmm-price-num" class="control-label">
+              Precio Unitario P ($)
+              <span class="tip-wrap">
+                <button type="button" class="tip-btn" aria-label="Efecto dual del precio" onclick="toggleTip(this)">?</button>
+                <span class="tip-popover">Aumentar $1 el precio sube $1 el Margen Unitario (identidad exacta), pero reduce la demanda Q según la elasticidad (relación empírica).</span>
+              </span>
+            </label>
+            <div class="control-row">
+              <input type="range" id="mmm-price-slider" min="15" max="120" step="1" value="50" oninput="syncMMMFromSlider('price', this.value)">
+              <input type="number" id="mmm-price-num" min="15" max="120" step="1" value="50" oninput="syncMMMFromNumber('price', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="mmm-cvu-num" class="control-label">Costo Variable Unitario CVU ($)</label>
+            <div class="control-row">
+              <input type="range" id="mmm-cvu-slider" min="5" max="70" step="1" value="22" oninput="syncMMMFromSlider('cvu', this.value)">
+              <input type="number" id="mmm-cvu-num" min="5" max="70" step="1" value="22" oninput="syncMMMFromNumber('cvu', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="mmm-adv-num" class="control-label">Publicidad A ($ miles)</label>
+            <div class="control-row">
+              <input type="range" id="mmm-adv-slider" min="0" max="800" step="10" value="220" oninput="syncMMMFromSlider('adv', this.value)">
+              <input type="number" id="mmm-adv-num" min="0" max="800" step="10" value="220" oninput="syncMMMFromNumber('adv', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="mmm-sf-num" class="control-label">Fuerza de Ventas SF ($ miles)</label>
+            <div class="control-row">
+              <input type="range" id="mmm-sf-slider" min="0" max="800" step="10" value="180" oninput="syncMMMFromSlider('sf', this.value)">
+              <input type="number" id="mmm-sf-num" min="0" max="800" step="10" value="180" oninput="syncMMMFromNumber('sf', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="mmm-tp-num" class="control-label">Trade Promotion TP ($ miles)</label>
+            <div class="control-row">
+              <input type="range" id="mmm-tp-slider" min="0" max="600" step="10" value="120" oninput="syncMMMFromSlider('tp', this.value)">
+              <input type="number" id="mmm-tp-num" min="0" max="600" step="10" value="120" oninput="syncMMMFromNumber('tp', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="mmm-elas-num" class="control-label">Elasticidad Precio Empírica |ε|</label>
+            <div class="control-row">
+              <input type="range" id="mmm-elas-slider" min="1.2" max="4.0" step="0.1" value="2.1" oninput="syncMMMFromSlider('elas', this.value)">
+              <input type="number" id="mmm-elas-num" min="1.2" max="4.0" step="0.1" value="2.1" oninput="syncMMMFromNumber('elas', this.value)">
+            </div>
+          </div>
+
+          <div id="mmm-price-alert"></div>
+        </article>
+
+        <div style="display: grid; gap: var(--space-lg);">
+          <!-- Desglose tabular ID vs EM -->
+          <article class="figure-card">
+            <div class="figure-label" style="margin-bottom: var(--space-sm);">
+              <span>Descomposición Contable y Empírica en Vivo</span>
+              <span class="tag tag-id">Auditoría Estructural</span>
+            </div>
+            <div class="table-wrap">
+              <table class="briefing-table">
+                <thead>
+                  <tr>
+                    <th>Componente</th>
+                    <th>Naturaleza</th>
+                    <th>Ecuación</th>
+                    <th class="num">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Margen Unitario</td>
+                    <td><span class="tag tag-id">ID</span></td>
+                    <td><code>P − CVU</code></td>
+                    <td class="num" id="mmm-tbl-mu">$28.00</td>
+                  </tr>
+                  <tr>
+                    <td>Volumen Estimado Q</td>
+                    <td><span class="tag tag-em">EM</span></td>
+                    <td id="mmm-tbl-q-eq"><code>f(P, A, SF, TP)</code></td>
+                    <td class="num" id="mmm-tbl-q">48,200 uds</td>
+                  </tr>
+                  <tr>
+                    <td>Margen Bruto Total</td>
+                    <td><span class="tag tag-id">ID</span></td>
+                    <td><code>Q × Margen Unitario</code></td>
+                    <td class="num" id="mmm-tbl-gm">$1,349,600</td>
+                  </tr>
+                  <tr>
+                    <td>Presupuesto Total Mkt</td>
+                    <td><span class="tag tag-id">ID</span></td>
+                    <td><code>A + SF + TP</code></td>
+                    <td class="num" id="mmm-tbl-mkt">($520,000)</td>
+                  </tr>
+                  <tr class="row-total">
+                    <td>Beneficio Neto (Mod. B)</td>
+                    <td><span class="tag tag-id">ID</span></td>
+                    <td><code>Margen Bruto − Presup.</code></td>
+                    <td class="num" id="mmm-tbl-np">$829,600</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Gráficos MMM -->
+          <div class="equal-grid">
+            <article class="figure-card">
+              <h3 class="chart-title">Cascada de Identidades (ID)</h3>
+              <p class="chart-sub">Del Margen Bruto al Beneficio Neto ($ miles)</p>
+              <div class="chart-box">
+                <canvas id="chart-mmm-waterfall" aria-label="Cascada contable de marketing mix"></canvas>
+              </div>
+            </article>
+            <article class="figure-card">
+              <h3 class="chart-title">Curva Precio–Beneficio: Modelo B vs. Caja Negra</h3>
+              <p class="chart-sub">Efecto marginal del precio ($)</p>
+              <div class="chart-box">
+                <canvas id="chart-mmm-curve" aria-label="Curva de sensibilidad precio beneficio"></canvas>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 3: MERCADOS DE PRUEBA SIMULADOS (STM / BASES) Y LERNER          -->
+    <!-- ===================================================================== -->
+    <section id="mod-3" aria-labelledby="mod-3-title">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">MÓDULO 03</span>
+          <span class="dossier-meta">FIGURA 14.5 (STM / BASES) · SECCIÓN 14.4 · CUELLO DE BOTELLA Y CALIBRACIÓN LERNER</span>
+        </div>
+        <span class="index-num">03 / 04</span>
+      </div>
+
+      <h2 class="section-title" id="mod-3-title">Mercados de Prueba Simulados (STM / BASES), Sensibilidad de Canal y Regla de Lerner</h2>
+      <p class="section-deck">
+        En lanzamientos de nuevos productos, la identidad multiplicativa de los modelos STM combina estimaciones empíricas de encuesta/test con un embudo transparente de prueba y recompra. Cualquier restricción en disponibilidad de canal (ACV) se amplifica hacia la utilidad neta.
+      </p>
+
+      <!-- Fórmula viva BASES -->
+      <div class="formula-box">
+        <strong>Identidad Multiplicativa STM (Figura 14.5):</strong>
+        Forecast = N × Awareness (%) × ACV (%) × [(Trial Rate % × Trial Units) + (Repeat Rate % × Repeat Units)]
+        <span class="formula-live" id="stm-live-eq">Forecast = 1,000,000 × 60% × 75% × [(20% × 1.2) + (12% × 2.5)] = 243,000 uds</span>
+      </div>
+
+      <div class="split-grid" style="margin-bottom: var(--space-lg);">
+        <!-- Controles STM -->
+        <article class="figure-card">
+          <div class="figure-label" style="margin-bottom: var(--space-md);">
+            <span>Parámetros de Adopción y P&amp;L de Lanzamiento</span>
+            <span class="tag tag-em">Encuesta + Canal</span>
+          </div>
+
+          <div class="control-group">
+            <label for="stm-n-num" class="control-label">Prospectos del Mercado N (miles)</label>
+            <div class="control-row">
+              <input type="range" id="stm-n-slider" min="100" max="5000" step="50" value="1000" oninput="syncSTMFromSlider('n', this.value)">
+              <input type="number" id="stm-n-num" min="100" max="5000" step="50" value="1000" oninput="syncSTMFromNumber('n', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="stm-aw-num" class="control-label">Notoriedad / Awareness (%)</label>
+            <div class="control-row">
+              <input type="range" id="stm-aw-slider" min="5" max="100" step="1" value="60" oninput="syncSTMFromSlider('aw', this.value)">
+              <input type="number" id="stm-aw-num" min="5" max="100" step="1" value="60" oninput="syncSTMFromNumber('aw', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="stm-acv-num" class="control-label">
+              Disponibilidad en Canal / ACV (%)
+              <span class="tip-wrap">
+                <button type="button" class="tip-btn" aria-label="Definición de ACV" onclick="toggleTip(this)">?</button>
+                <span class="tip-popover">All Commodity Volume (%): porcentaje ponderado de puntos de venta donde el producto está físicamente disponible para compra.</span>
+              </span>
+            </label>
+            <div class="control-row">
+              <input type="range" id="stm-acv-slider" min="5" max="100" step="1" value="75" oninput="syncSTMFromSlider('acv', this.value)">
+              <input type="number" id="stm-acv-num" min="5" max="100" step="1" value="75" oninput="syncSTMFromNumber('acv', this.value)">
+            </div>
+          </div>
+
+          <div class="equal-grid" style="gap: var(--space-md);">
+            <div class="control-group">
+              <label for="stm-tr-num" class="control-label">Trial Rate (%)</label>
+              <div class="control-row">
+                <input type="range" id="stm-tr-slider" min="1" max="60" step="0.5" value="20" oninput="syncSTMFromSlider('tr', this.value)">
+                <input type="number" id="stm-tr-num" min="1" max="60" step="0.5" value="20" oninput="syncSTMFromNumber('tr', this.value)">
+              </div>
+            </div>
+            <div class="control-group">
+              <label for="stm-tu-num" class="control-label">Trial Units</label>
+              <div class="control-row">
+                <input type="range" id="stm-tu-slider" min="0.5" max="4.0" step="0.1" value="1.2" oninput="syncSTMFromSlider('tu', this.value)">
+                <input type="number" id="stm-tu-num" min="0.5" max="4.0" step="0.1" value="1.2" oninput="syncSTMFromNumber('tu', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="equal-grid" style="gap: var(--space-md);">
+            <div class="control-group">
+              <label for="stm-rr-num" class="control-label">Repeat Rate (%)</label>
+              <div class="control-row">
+                <input type="range" id="stm-rr-slider" min="1" max="60" step="0.5" value="12" oninput="syncSTMFromSlider('rr', this.value)">
+                <input type="number" id="stm-rr-num" min="1" max="60" step="0.5" value="12" oninput="syncSTMFromNumber('rr', this.value)">
+              </div>
+            </div>
+            <div class="control-group">
+              <label for="stm-ru-num" class="control-label">Repeat Units</label>
+              <div class="control-row">
+                <input type="range" id="stm-ru-slider" min="0.5" max="8.0" step="0.1" value="2.5" oninput="syncSTMFromSlider('ru', this.value)">
+                <input type="number" id="stm-ru-num" min="0.5" max="8.0" step="0.1" value="2.5" oninput="syncSTMFromNumber('ru', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <hr style="border: 0; border-top: 1px solid var(--outline-variant); margin: var(--space-md) 0;">
+
+          <div class="equal-grid" style="gap: var(--space-md);">
+            <div class="control-group">
+              <label for="stm-price-num" class="control-label">Precio Unitario ($)</label>
+              <div class="control-row">
+                <input type="range" id="stm-price-slider" min="10" max="100" step="1" value="25" oninput="syncSTMFromSlider('price', this.value)">
+                <input type="number" id="stm-price-num" min="10" max="100" step="1" value="25" oninput="syncSTMFromNumber('price', this.value)">
+              </div>
+            </div>
+            <div class="control-group">
+              <label for="stm-cogs-num" class="control-label">COGS Unitario ($)</label>
+              <div class="control-row">
+                <input type="range" id="stm-cogs-slider" min="2" max="60" step="1" value="10" oninput="syncSTMFromSlider('cogs', this.value)">
+                <input type="number" id="stm-cogs-num" min="2" max="60" step="1" value="10" oninput="syncSTMFromNumber('cogs', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="equal-grid" style="gap: var(--space-md);">
+            <div class="control-group" style="margin-bottom: 0;">
+              <label for="stm-fc-num" class="control-label">Costos Fijos ($ miles)</label>
+              <div class="control-row">
+                <input type="range" id="stm-fc-slider" min="50" max="2000" step="10" value="394" oninput="syncSTMFromSlider('fc', this.value)">
+                <input type="number" id="stm-fc-num" min="50" max="2000" step="10" value="394" oninput="syncSTMFromNumber('fc', this.value)">
+              </div>
+            </div>
+            <div class="control-group" style="margin-bottom: 0;">
+              <label for="stm-mkt-num" class="control-label">Presup. Mkt ($ miles)</label>
+              <div class="control-row">
+                <input type="range" id="stm-mkt-slider" min="50" max="2000" step="10" value="600" oninput="syncSTMFromSlider('mkt', this.value)">
+                <input type="number" id="stm-mkt-num" min="50" max="2000" step="10" value="600" oninput="syncSTMFromNumber('mkt', this.value)">
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Gráfico Embudo + P&L en vivo -->
+        <div style="display: grid; gap: var(--space-lg);">
+          <article class="figure-card">
+            <h3 class="chart-title">Embudo Multiplicativo de Adopción y Desglose Trial vs. Repeat</h3>
+            <p class="chart-sub" id="stm-split-sub">Trial: 108,000 uds (44.4%) · Repeat: 135,000 uds (55.6%)</p>
+            <div class="chart-box">
+              <canvas id="chart-stm-funnel" aria-label="Embudo de adopción BASES y volumen de prueba vs recompra"></canvas>
+            </div>
+          </article>
+
+          <article class="figure-card">
+            <div class="figure-label" style="margin-bottom: var(--space-sm);">
+              <span>Estado de Resultados (P&amp;L) Proyectado en Vivo</span>
+              <span class="tag tag-id" id="stm-ros-badge">ROS: 43.6%</span>
+            </div>
+            <div class="table-wrap">
+              <table class="briefing-table">
+                <thead>
+                  <tr>
+                    <th>Rubro Contable</th>
+                    <th>Fórmula</th>
+                    <th class="num">Monto ($)</th>
+                    <th class="num">% s/ Ingresos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Ingresos Totales</td>
+                    <td><code>Forecast × Precio</code></td>
+                    <td class="num" id="pnl-rev">$6,075,000</td>
+                    <td class="num">100.0%</td>
+                  </tr>
+                  <tr>
+                    <td>(−) Costo de Ventas (COGS)</td>
+                    <td><code>Forecast × COGS Unit.</code></td>
+                    <td class="num" id="pnl-cogs">($2,430,000)</td>
+                    <td class="num" id="pnl-cogs-pct">40.0%</td>
+                  </tr>
+                  <tr>
+                    <td><strong>(=) Margen Bruto</strong></td>
+                    <td><code>Ingresos − COGS</code></td>
+                    <td class="num" id="pnl-gm"><strong>$3,645,000</strong></td>
+                    <td class="num" id="pnl-gm-pct">60.0%</td>
+                  </tr>
+                  <tr>
+                    <td>(−) Costos Fijos Estructurales</td>
+                    <td><code>Dato operativo</code></td>
+                    <td class="num" id="pnl-fc">($394,000)</td>
+                    <td class="num" id="pnl-fc-pct">6.5%</td>
+                  </tr>
+                  <tr>
+                    <td>(−) Presupuesto de Marketing</td>
+                    <td><code>Inversión lanzamiento</code></td>
+                    <td class="num" id="pnl-mkt">($600,000)</td>
+                    <td class="num" id="pnl-mkt-pct">9.9%</td>
+                  </tr>
+                  <tr class="row-total">
+                    <td>(=) Beneficio Neto (Utilidad)</td>
+                    <td><code>Margen Bruto − Fijos − Mkt</code></td>
+                    <td class="num" id="pnl-np">$2,651,000</td>
+                    <td class="num" id="pnl-ros">43.6%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Analizador de Sensibilidad de Cuello de Botella + Calibrador de Lerner -->
+      <div class="equal-grid">
+        <!-- Cuello de Botella en Canal -->
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Analizador de Sensibilidad: Cuello de Botella en Canal (ACV)</span>
+            <span class="tag tag-warn">Apalancamiento Operativo</span>
+          </div>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: var(--space-sm) 0;">
+            Evalúa el impacto asimétrico de una restricción de distribución: una caída en <strong>ACV</strong> recorta proporcionalmente el volumen, pero amplifica la caída de la utilidad debido a los costos fijos y de marketing.
+          </p>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-sm); margin-bottom: var(--space-md);">
+            <div style="flex: 1 1 220px;">
+              <label for="stm-shock-num" class="control-label">ACV bajo Estrés de Canal (%)</label>
+              <div class="control-row">
+                <input type="range" id="stm-shock-slider" min="10" max="100" step="1" value="45" oninput="syncSTMShockFromSlider(this.value)">
+                <input type="number" id="stm-shock-num" min="10" max="100" step="1" value="45" oninput="syncSTMShockFromNumber(this.value)">
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="applyBottleneckReference()">
+              Escenario 75% → 45%
+            </button>
+          </div>
+
+          <div class="equal-grid" style="gap: var(--space-md); margin-bottom: var(--space-md);">
+            <div class="figure-card-tight">
+              <div class="figure-label">Impacto en Volumen</div>
+              <div class="figure-value" id="shock-vol-delta" style="color: var(--warning);">−40.0%</div>
+              <div class="figure-sub" id="shock-vol-sub">243,000 → 145,800 uds</div>
+            </div>
+            <div class="figure-card-tight">
+              <div class="figure-label">Impacto en Utilidad Neta</div>
+              <div class="figure-value" id="shock-np-delta" style="color: var(--error);">−55.0%</div>
+              <div class="figure-sub" id="shock-np-sub">$2.65M → $1.19M</div>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <canvas id="chart-stm-shock" aria-label="Comparativa de impacto por cuello de botella ACV"></canvas>
+          </div>
+        </article>
+
+        <!-- Calibrador Microeconómico de Lerner y Punto Medio -->
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Calibrador Microeconómico de Lerner y Demanda Lineal</span>
+            <span class="tag tag-id">Sección 14.4 · Óptimo P*</span>
+          </div>
+
+          <div class="formula-box" style="margin-top: var(--space-sm);">
+            <strong>1) Demanda Isoelástica (Lerner):</strong> Margen Óptimo = 1 / |ε| · P* = CVU / (1 − 1/|ε|)<br>
+            <strong>2) Demanda Lineal (Punto Medio):</strong> P* = (P<sub>máx</sub> + CVU) / 2
+            <span class="formula-live" id="lerner-live-eq">Con |ε|=2.5 y CVU=$10: Margen Óptimo = 40.0% · P* = $16.67</span>
+          </div>
+
+          <div class="control-group">
+            <label for="lerner-elas-num" class="control-label">
+              Elasticidad Precio Isoelástica |ε|
+              <span class="tip-wrap">
+                <button type="button" class="tip-btn" aria-label="Condición de Lerner" onclick="toggleTip(this)">?</button>
+                <span class="tip-popover">La condición de Lerner solo tiene solución finita cuando la demanda es elástica (|ε| &gt; 1). Si |ε| ≤ 1, subir el precio siempre aumenta el ingreso y la utilidad.</span>
+              </span>
+            </label>
+            <div class="control-row">
+              <input type="range" id="lerner-elas-slider" min="0.8" max="6.0" step="0.05" value="2.5" oninput="syncLernerFromSlider('elas', this.value)">
+              <input type="number" id="lerner-elas-num" min="0.8" max="6.0" step="0.05" value="2.5" oninput="syncLernerFromNumber('elas', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="lerner-pmax-num" class="control-label">Precio Máximo de Reserva Demanda Lineal P<sub>máx</sub> ($)</label>
+            <div class="control-row">
+              <input type="range" id="lerner-pmax-slider" min="20" max="150" step="1" value="50" oninput="syncLernerFromSlider('pmax', this.value)">
+              <input type="number" id="lerner-pmax-num" min="20" max="150" step="1" value="50" oninput="syncLernerFromNumber('pmax', this.value)">
+            </div>
+          </div>
+
+          <div class="triple-grid" style="margin-bottom: var(--space-md);">
+            <div class="figure-card-tight">
+              <div class="figure-label">Margen Óptimo</div>
+              <div class="figure-value" id="lerner-opt-margin" style="font-size: 1.35rem;">40.0%</div>
+              <div class="figure-sub">Regla 1 / |ε|</div>
+            </div>
+            <div class="figure-card-tight">
+              <div class="figure-label">P* Isoelástico</div>
+              <div class="figure-value" id="lerner-opt-p" style="font-size: 1.35rem; color: var(--secondary);">$16.67</div>
+              <div class="figure-sub" id="lerner-gap-sub">vs STM $25.00</div>
+            </div>
+            <div class="figure-card-tight">
+              <div class="figure-label">P* Punto Medio</div>
+              <div class="figure-value" id="lerner-mid-p" style="font-size: 1.35rem; color: var(--positive);">$30.00</div>
+              <div class="figure-sub">(P<sub>máx</sub> + CVU)/2</div>
+            </div>
+          </div>
+
+          <div id="lerner-alert"></div>
+
+          <div class="chart-box">
+            <canvas id="chart-lerner-linear" aria-label="Teorema del punto medio de demanda lineal y parábola de beneficio"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 4: GOBERNANZA, PRINCIPIO KISS Y CRITERIOS DE TIM AMBLER        -->
+    <!-- ===================================================================== -->
+    <section id="mod-4" aria-labelledby="mod-4-title">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">MÓDULO 04</span>
+          <span class="dossier-meta">GOBERNANZA ANALÍTICA · ARNOLD ZELLNER (KISS) · TIM AMBLER · CULTURA DE DATOS</span>
+        </div>
+        <span class="index-num">04 / 04</span>
+      </div>
+
+      <h2 class="section-title" id="mod-4-title">Tablero de Gobernanza, Principio KISS y Criterios de Tim Ambler</h2>
+      <p class="section-deck">
+        Un sistema de métricas solo crea valor si equilibra sofisticación analítica con simplicidad gerencial (<em>KISS</em>), valida estimaciones inciertas por triangulación y opera bajo una cultura organizacional que no castiga la transparencia.
+      </p>
+
+      <!-- Las tres razones del uso de identidades -->
+      <div class="triple-grid" style="margin-bottom: var(--space-lg);">
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Razón 01</span>
+            <span class="index-num">14.2</span>
+          </div>
+          <h3 class="chart-title" style="margin-top: var(--space-sm);">Diagnóstico Causa-Raíz</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            Descomponer una métrica agregada permite aislar si la caída de ingresos provino de menor precio, menor volumen, pérdida de clientes o expansión de competidores.
+          </p>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Razón 02</span>
+            <span class="index-num">14.2</span>
+          </div>
+          <h3 class="chart-title" style="margin-top: var(--space-sm);">Estimación Indirecta</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            Inferir variables difíciles de medir directamente (como el SOR % o la profundidad media de una piscina) a partir de identidades con datos observables y controles cruzados.
+          </p>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Razón 03</span>
+            <span class="index-num">14.2</span>
+          </div>
+          <h3 class="chart-title" style="margin-top: var(--space-sm);">Modelado Transparente (KISS)</h3>
+          <p style="font-size: 0.875rem; color: var(--on-surface-variant); margin: 0;">
+            Estructurar redes de métricas intermedias en tableros para separar lo contable exacto (ID) de las hipótesis causales (EM), manteniendo la disciplina <em>Keep It Sophisticatedly Simple</em> de Arnold Zellner.
+          </p>
+        </article>
+      </div>
+
+      <!-- Auditoría interactiva de Ambler + Triangulación + Semáforo Cultural -->
+      <div class="split-grid">
+        <article class="figure-card">
+          <div class="figure-label" style="margin-bottom: var(--space-md);">
+            <span>Auditoría de Cuadro de Mando: Criterios de Tim Ambler y Triangulación</span>
+            <span class="tag tag-pos" id="gov-score-badge">Madurez: 80%</span>
+          </div>
+
+          <div class="control-group">
+            <label for="gov-nec-num" class="control-label">1. Necesarias — Vinculadas a decisiones accionables (1–5)</label>
+            <div class="control-row">
+              <input type="range" id="gov-nec-slider" min="1" max="5" step="1" value="4" oninput="syncGovFromSlider('nec', this.value)">
+              <input type="number" id="gov-nec-num" min="1" max="5" step="1" value="4" oninput="syncGovFromNumber('nec', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="gov-pre-num" class="control-label">2. Precisas — Separación clara entre ID exactas y EM estimadas (1–5)</label>
+            <div class="control-row">
+              <input type="range" id="gov-pre-slider" min="1" max="5" step="1" value="4" oninput="syncGovFromSlider('pre', this.value)">
+              <input type="number" id="gov-pre-num" min="1" max="5" step="1" value="4" oninput="syncGovFromNumber('pre', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="gov-con-num" class="control-label">3. Consistentes — Definición homogénea en tiempo y áreas (1–5)</label>
+            <div class="control-row">
+              <input type="range" id="gov-con-slider" min="1" max="5" step="1" value="4" oninput="syncGovFromSlider('con', this.value)">
+              <input type="number" id="gov-con-num" min="1" max="5" step="1" value="4" oninput="syncGovFromNumber('con', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="gov-suf-num" class="control-label">4. Suficientes — Balance entre margen corto plazo y salud de marca (1–5)</label>
+            <div class="control-row">
+              <input type="range" id="gov-suf-slider" min="1" max="5" step="1" value="4" oninput="syncGovFromSlider('suf', this.value)">
+              <input type="number" id="gov-suf-num" min="1" max="5" step="1" value="4" oninput="syncGovFromNumber('suf', this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="gov-tri-num" class="control-label">
+              5. Regla de Triangulación — Validación por múltiples identidades (1–5)
+              <span class="tip-wrap">
+                <button type="button" class="tip-btn" aria-label="Regla de Triangulación" onclick="toggleTip(this)">?</button>
+                <span class="tip-popover">Construir una red de métricas interconectadas permite detectar errores de medición al cruzar, por ejemplo, Ventas = Clientes × Ticket vs. Cuota × Mercado.</span>
+              </span>
+            </label>
+            <div class="control-row">
+              <input type="range" id="gov-tri-slider" min="1" max="5" step="1" value="4" oninput="syncGovFromSlider('tri', this.value)">
+              <input type="number" id="gov-tri-num" min="1" max="5" step="1" value="4" oninput="syncGovFromNumber('tri', this.value)">
+            </div>
+          </div>
+
+          <div class="aside-box" style="margin-top: var(--space-md);">
+            <div class="figure-label" style="margin-bottom: var(--space-sm);">
+              <span>Semáforo de Desempeño y Cultura Organizacional</span>
+            </div>
+            <div class="gauge-row" role="group" aria-label="Estado del semáforo de métricas">
+              <button type="button" class="gauge-btn" data-state="green" id="gauge-green" aria-pressed="true" onclick="setGaugeState('green')">
+                <span class="dot-indicator dot-green"></span>
+                <span>Verde · Acelerar</span>
+              </button>
+              <button type="button" class="gauge-btn" data-state="yellow" id="gauge-yellow" aria-pressed="false" onclick="setGaugeState('yellow')">
+                <span class="dot-indicator dot-yellow"></span>
+                <span>Amarillo · Alerta</span>
+              </button>
+              <button type="button" class="gauge-btn" data-state="red" id="gauge-red" aria-pressed="false" onclick="setGaugeState('red')">
+                <span class="dot-indicator dot-red"></span>
+                <span>Rojo · Rediseñar</span>
+              </button>
+            </div>
+            <div id="gauge-advice" class="inline-alert inline-alert-pos" style="margin-top: var(--space-sm);">
+              <span><strong>Estado Verde:</strong> los indicadores internos confirman tracción. Marketing puede escalar inversión con confianza, siempre bajo un entorno cultural que use los datos para aprender y no como arma política.</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <h3 class="chart-title">Perfil de Gobernanza Analítica (Ambler + Triangulación)</h3>
+          <p class="chart-sub">Evaluación multidimensional sobre escala 1–5 y diagnóstico KISS</p>
+          <div class="chart-box-tall">
+            <canvas id="chart-gov-radar" aria-label="Gráfico radar de criterios de Tim Ambler y triangulación"></canvas>
+          </div>
+          <div id="gov-diagnostic-box" class="inline-alert inline-alert-info" style="margin-top: var(--space-md);"></div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer-sources">
+      <span>Fuentes: Farris, Bendle, Pfeifer &amp; Reibstein — Marketing Metrics (4.ª Ed., Cap. 2, 3, 4, 8, 9 y 14); Arnold Zellner (Principio KISS); Tim Ambler (Criterios de Tableros); Marketing Analytics Roadmap (Gobernanza y Semáforo de Desempeño).</span>
+      <span>Simulador analítico interactivo · Cálculos en vivo</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // ESTADO CENTRAL Y CONSTANTES DE ESCENARIOS
+    // =========================================================================
+    const DEFAULT_STATE = {
+      preset: 'base',
+      m1: {
+        customers: 18500,
+        ticket: 85,
+        freq: 3.2,
+        ros: 18,
+        assets: 3200,
+        lens: 'customers',
+        lensParam: 250,
+        poolMode: 'solve_sor',
+        share: 14,
+        pen: 28,
+        sor: 43.5,
+        usage: 1.15,
+        mkt: 36
+      },
+      m2: {
+        spec: 'mult',
+        price: 50,
+        cvu: 22,
+        adv: 220,
+        sf: 180,
+        tp: 120,
+        elas: 2.1
+      },
+      m3: {
+        n: 1000,
+        aw: 60,
+        acv: 75,
+        tr: 20,
+        tu: 1.2,
+        rr: 12,
+        ru: 2.5,
+        price: 25,
+        cogs: 10,
+        fc: 394,
+        mkt: 600,
+        shockAcv: 45,
+        lernerElas: 2.5,
+        lernerPmax: 50
+      },
+      m4: {
+        nec: 4,
+        pre: 4,
+        con: 4,
+        suf: 4,
+        tri: 4,
+        gauge: 'green'
+      }
+    };
+
+    const PRESETS = {
+      base: JSON.parse(JSON.stringify(DEFAULT_STATE)),
+      bottleneck: {
+        preset: 'bottleneck',
+        m1: { customers: 16200, ticket: 82, freq: 3.0, ros: 15, assets: 3200, lens: 'share', lensParam: 210, poolMode: 'solve_sor', share: 11, pen: 24, sor: 41.7, usage: 1.1, mkt: 36 },
+        m2: { spec: 'mult', price: 50, cvu: 22, adv: 200, sf: 150, tp: 90, elas: 2.1 },
+        m3: { n: 1000, aw: 60, acv: 45, tr: 20, tu: 1.2, rr: 12, ru: 2.5, price: 25, cogs: 10, fc: 394, mkt: 600, shockAcv: 45, lernerElas: 2.5, lernerPmax: 50 },
+        m4: { nec: 4, pre: 4, con: 3, suf: 4, tri: 4, gauge: 'yellow' }
+      },
+      price_war: {
+        preset: 'price_war',
+        m1: { customers: 21000, ticket: 72, freq: 3.3, ros: 12.5, assets: 3400, lens: 'customers', lensParam: 280, poolMode: 'solve_sor', share: 15.5, pen: 33, sor: 42.7, usage: 1.1, mkt: 32 },
+        m2: { spec: 'mult', price: 40, cvu: 22, adv: 260, sf: 190, tp: 180, elas: 2.8 },
+        m3: { n: 1200, aw: 65, acv: 75, tr: 22, tu: 1.2, rr: 10, ru: 2.2, price: 21, cogs: 10, fc: 394, mkt: 650, shockAcv: 45, lernerElas: 2.8, lernerPmax: 44 },
+        m4: { nec: 4, pre: 5, con: 4, suf: 3, tri: 4, gauge: 'red' }
+      },
+      loyalty_focus: {
+        preset: 'loyalty_focus',
+        m1: { customers: 19500, ticket: 96, freq: 3.8, ros: 21.5, assets: 3100, lens: 'customers', lensParam: 260, poolMode: 'solve_share', share: 19.6, pen: 28, sor: 56.0, usage: 1.25, mkt: 36 },
+        m2: { spec: 'mult', price: 56, cvu: 22, adv: 240, sf: 210, tp: 100, elas: 1.85 },
+        m3: { n: 1000, aw: 65, acv: 82, tr: 22, tu: 1.3, rr: 18, ru: 3.1, price: 28, cogs: 10, fc: 394, mkt: 620, shockAcv: 50, lernerElas: 1.9, lernerPmax: 58 },
+        m4: { nec: 5, pre: 5, con: 5, suf: 5, tri: 5, gauge: 'green' }
+      }
+    };
+
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let charts = {};
+    let saveTimer = null;
+
+    // Leer tokens CSS desde :root para mantener consistencia cromática
+    function cssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // Formateadores
+    function fmtCurrency(val) {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(Math.round(val));
+      return `${sign}$${abs.toLocaleString('en-US')}`;
+    }
+    function fmtCurrencyDec(val) {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      return `${sign}$${abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    function fmtCompact(val) {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+      if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(0)}k`;
+      return `${sign}$${abs.toFixed(0)}`;
+    }
+    function fmtNum(val) {
+      return Math.round(val).toLocaleString('en-US');
+    }
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    function setHtml(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+    function setVal(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
+    }
+
+    // Tooltips accesibles por clic/tap además de hover/focus
+    function toggleTip(btn) {
+      const wrap = btn ? btn.closest('.tip-wrap') : null;
+      if (!wrap) return;
+      const isOpen = wrap.getAttribute('data-open') === 'true';
+      document.querySelectorAll('.tip-wrap[data-open="true"]').forEach(function (w) {
+        w.setAttribute('data-open', 'false');
+      });
+      wrap.setAttribute('data-open', isOpen ? 'false' : 'true');
+    }
+
+    // =========================================================================
+    // PERSISTENCIA CON NOTEBOOKAPPAPI
+    // =========================================================================
+    function scheduleSave() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async function () {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          try {
+            await window.notebookAppApi.setAppState(appState);
+            const status = document.getElementById('persist-status');
+            if (status) {
+              const span = status.querySelector('span');
+              if (span) span.textContent = 'Cambios guardados en sesión';
+            }
+          } catch (err) {
+            // Silencioso en caso de restricción de entorno
+          }
+        }
+      }, 180);
+    }
+
+    function applyStateToInputs() {
+      // M1
+      setVal('preset-select', appState.preset || 'base');
+      setVal('m1-customers-slider', appState.m1.customers);
+      setVal('m1-customers-num', appState.m1.customers);
+      setVal('m1-ticket-slider', appState.m1.ticket);
+      setVal('m1-ticket-num', appState.m1.ticket);
+      setVal('m1-freq-slider', appState.m1.freq);
+      setVal('m1-freq-num', appState.m1.freq);
+      setVal('m1-ros-slider', appState.m1.ros);
+      setVal('m1-ros-num', appState.m1.ros);
+      setVal('m1-assets-slider', appState.m1.assets);
+      setVal('m1-assets-num', appState.m1.assets);
+      setVal('m1-lens-param-slider', appState.m1.lensParam);
+      setVal('m1-lens-param', appState.m1.lensParam);
+
+      setVal('m1-share-slider', appState.m1.share);
+      setVal('m1-share-num', appState.m1.share);
+      setVal('m1-pen-slider', appState.m1.pen);
+      setVal('m1-pen-num', appState.m1.pen);
+      setVal('m1-sor-slider', appState.m1.sor);
+      setVal('m1-sor-num', appState.m1.sor);
+      setVal('m1-usage-slider', appState.m1.usage);
+      setVal('m1-usage-num', appState.m1.usage);
+      setVal('m1-mkt-slider', appState.m1.mkt);
+      setVal('m1-mkt-num', appState.m1.mkt);
+
+      // M2
+      setVal('mmm-price-slider', appState.m2.price);
+      setVal('mmm-price-num', appState.m2.price);
+      setVal('mmm-cvu-slider', appState.m2.cvu);
+      setVal('mmm-cvu-num', appState.m2.cvu);
+      setVal('mmm-adv-slider', appState.m2.adv);
+      setVal('mmm-adv-num', appState.m2.adv);
+      setVal('mmm-sf-slider', appState.m2.sf);
+      setVal('mmm-sf-num', appState.m2.sf);
+      setVal('mmm-tp-slider', appState.m2.tp);
+      setVal('mmm-tp-num', appState.m2.tp);
+      setVal('mmm-elas-slider', appState.m2.elas);
+      setVal('mmm-elas-num', appState.m2.elas);
+
+      // M3
+      setVal('stm-n-slider', appState.m3.n);
+      setVal('stm-n-num', appState.m3.n);
+      setVal('stm-aw-slider', appState.m3.aw);
+      setVal('stm-aw-num', appState.m3.aw);
+      setVal('stm-acv-slider', appState.m3.acv);
+      setVal('stm-acv-num', appState.m3.acv);
+      setVal('stm-tr-slider', appState.m3.tr);
+      setVal('stm-tr-num', appState.m3.tr);
+      setVal('stm-tu-slider', appState.m3.tu);
+      setVal('stm-tu-num', appState.m3.tu);
+      setVal('stm-rr-slider', appState.m3.rr);
+      setVal('stm-rr-num', appState.m3.rr);
+      setVal('stm-ru-slider', appState.m3.ru);
+      setVal('stm-ru-num', appState.m3.ru);
+      setVal('stm-price-slider', appState.m3.price);
+      setVal('stm-price-num', appState.m3.price);
+      setVal('stm-cogs-slider', appState.m3.cogs);
+      setVal('stm-cogs-num', appState.m3.cogs);
+      setVal('stm-fc-slider', appState.m3.fc);
+      setVal('stm-fc-num', appState.m3.fc);
+      setVal('stm-mkt-slider', appState.m3.mkt);
+      setVal('stm-mkt-num', appState.m3.mkt);
+      setVal('stm-shock-slider', appState.m3.shockAcv);
+      setVal('stm-shock-num', appState.m3.shockAcv);
+      setVal('lerner-elas-slider', appState.m3.lernerElas);
+      setVal('lerner-elas-num', appState.m3.lernerElas);
+      setVal('lerner-pmax-slider', appState.m3.lernerPmax);
+      setVal('lerner-pmax-num', appState.m3.lernerPmax);
+
+      // M4
+      setVal('gov-nec-slider', appState.m4.nec);
+      setVal('gov-nec-num', appState.m4.nec);
+      setVal('gov-pre-slider', appState.m4.pre);
+      setVal('gov-pre-num', appState.m4.pre);
+      setVal('gov-con-slider', appState.m4.con);
+      setVal('gov-con-num', appState.m4.con);
+      setVal('gov-suf-slider', appState.m4.suf);
+      setVal('gov-suf-num', appState.m4.suf);
+      setVal('gov-tri-slider', appState.m4.tri);
+      setVal('gov-tri-num', appState.m4.tri);
+
+      // Botones de modo
+      updateToggleButtons();
+    }
+
+    function updateToggleButtons() {
+      const lenses = ['customers', 'share', 'dealers', 'reps'];
+      lenses.forEach(function (l) {
+        const b = document.getElementById(`lens-${l}`);
+        if (b) b.setAttribute('aria-pressed', appState.m1.lens === l ? 'true' : 'false');
+      });
+
+      const solveSorBtn = document.getElementById('pool-mode-solve-sor');
+      const solveShareBtn = document.getElementById('pool-mode-solve-share');
+      const shareGrp = document.getElementById('pool-share-group');
+      const sorGrp = document.getElementById('pool-sor-group');
+      if (appState.m1.poolMode === 'solve_sor') {
+        if (solveSorBtn) solveSorBtn.setAttribute('aria-pressed', 'true');
+        if (solveShareBtn) solveShareBtn.setAttribute('aria-pressed', 'false');
+        if (shareGrp) shareGrp.style.display = 'flex';
+        if (sorGrp) sorGrp.style.display = 'none';
+      } else {
+        if (solveSorBtn) solveSorBtn.setAttribute('aria-pressed', 'false');
+        if (solveShareBtn) solveShareBtn.setAttribute('aria-pressed', 'true');
+        if (shareGrp) shareGrp.style.display = 'none';
+        if (sorGrp) sorGrp.style.display = 'flex';
+      }
+
+      const multBtn = document.getElementById('mmm-spec-mult');
+      const addBtn = document.getElementById('mmm-spec-add');
+      if (multBtn) multBtn.setAttribute('aria-pressed', appState.m2.spec === 'mult' ? 'true' : 'false');
+      if (addBtn) addBtn.setAttribute('aria-pressed', appState.m2.spec === 'add' ? 'true' : 'false');
+
+      ['green', 'yellow', 'red'].forEach(function (g) {
+        const btn = document.getElementById(`gauge-${g}`);
+        if (btn) btn.setAttribute('aria-pressed', appState.m4.gauge === g ? 'true' : 'false');
+      });
+    }
+
+    // =========================================================================
+    // MANEJADORES DE CONTROLES (DEDICADOS SLIDER / NUMBER)
+    // =========================================================================
+    function applyPreset(key) {
+      const p = PRESETS[key] || DEFAULT_STATE;
+      appState = JSON.parse(JSON.stringify(p));
+      applyStateToInputs();
+      recomputeAll();
+      scheduleSave();
+    }
+
+    function handleReset(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        const span = btn.querySelector('span');
+        if (span) span.textContent = 'Confirmar reinicio';
+        setTimeout(function () {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            if (span) span.textContent = 'Restablecer';
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      const span = btn.querySelector('span');
+      if (span) span.textContent = 'Restablecer';
+      applyPreset('base');
+    }
+
+    // Módulo 1 handlers
+    function setSalesLens(lens) {
+      appState.m1.lens = lens;
+      updateToggleButtons();
+      updateModule1();
+      scheduleSave();
+    }
+    function syncM1LensFromSlider(val) {
+      const v = parseFloat(val) || 10;
+      appState.m1.lensParam = v;
+      setVal('m1-lens-param', v);
+      updateModule1();
+      scheduleSave();
+    }
+    function syncM1LensFromNumber(val) {
+      const v = Math.min(1000, Math.max(10, parseFloat(val) || 10));
+      appState.m1.lensParam = v;
+      setVal('m1-lens-param-slider', v);
+      updateModule1();
+      scheduleSave();
+    }
+
+    function syncM1FromSlider(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m1[field] = v;
+      setVal(`m1-${field}-num`, v);
+      updateModule1();
+      scheduleSave();
+    }
+    function syncM1FromNumber(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m1[field] = v;
+      setVal(`m1-${field}-slider`, v);
+      updateModule1();
+      scheduleSave();
+    }
+
+    function setPoolMode(mode) {
+      appState.m1.poolMode = mode;
+      updateToggleButtons();
+      updateModule1();
+      scheduleSave();
+    }
+    function syncPoolFromSlider(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      const map = { share: 'm1-share-num', pen: 'm1-pen-num', sor: 'm1-sor-num', usage: 'm1-usage-num', mkt: 'm1-mkt-num' };
+      appState.m1[field] = v;
+      setVal(map[field], v);
+      updateModule1();
+      scheduleSave();
+    }
+    function syncPoolFromNumber(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      const map = { share: 'm1-share-slider', pen: 'm1-pen-slider', sor: 'm1-sor-slider', usage: 'm1-usage-slider', mkt: 'm1-mkt-slider' };
+      appState.m1[field] = v;
+      setVal(map[field], v);
+      updateModule1();
+      scheduleSave();
+    }
+
+    // Módulo 2 handlers
+    function setMMMSpec(spec) {
+      appState.m2.spec = spec;
+      updateToggleButtons();
+      updateModule2();
+      scheduleSave();
+    }
+    function syncMMMFromSlider(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m2[field] = v;
+      setVal(`mmm-${field}-num`, v);
+      updateModule2();
+      scheduleSave();
+    }
+    function syncMMMFromNumber(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m2[field] = v;
+      setVal(`mmm-${field}-slider`, v);
+      updateModule2();
+      scheduleSave();
+    }
+
+    // Módulo 3 handlers
+    function syncSTMFromSlider(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m3[field] = v;
+      setVal(`stm-${field}-num`, v);
+      updateModule3();
+      scheduleSave();
+    }
+    function syncSTMFromNumber(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m3[field] = v;
+      setVal(`stm-${field}-slider`, v);
+      updateModule3();
+      scheduleSave();
+    }
+    function syncSTMShockFromSlider(val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m3.shockAcv = v;
+      setVal('stm-shock-num', v);
+      updateModule3();
+      scheduleSave();
+    }
+    function syncSTMShockFromNumber(val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      appState.m3.shockAcv = v;
+      setVal('stm-shock-slider', v);
+      updateModule3();
+      scheduleSave();
+    }
+    function applyBottleneckReference() {
+      appState.m3.acv = 75;
+      appState.m3.shockAcv = 45;
+      appState.m3.n = 1000;
+      appState.m3.aw = 60;
+      appState.m3.tr = 20;
+      appState.m3.tu = 1.2;
+      appState.m3.rr = 12;
+      appState.m3.ru = 2.5;
+      appState.m3.price = 25;
+      appState.m3.cogs = 10;
+      appState.m3.fc = 394;
+      appState.m3.mkt = 600;
+      applyStateToInputs();
+      updateModule3();
+      scheduleSave();
+    }
+    function syncLernerFromSlider(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      if (field === 'elas') {
+        appState.m3.lernerElas = v;
+        setVal('lerner-elas-num', v);
+      } else {
+        appState.m3.lernerPmax = v;
+        setVal('lerner-pmax-num', v);
+      }
+      updateModule3();
+      scheduleSave();
+    }
+    function syncLernerFromNumber(field, val) {
+      const v = parseFloat(val);
+      if (isNaN(v)) return;
+      if (field === 'elas') {
+        appState.m3.lernerElas = v;
+        setVal('lerner-elas-slider', v);
+      } else {
+        appState.m3.lernerPmax = v;
+        setVal('lerner-pmax-slider', v);
+      }
+      updateModule3();
+      scheduleSave();
+    }
+
+    // Módulo 4 handlers
+    function syncGovFromSlider(field, val) {
+      const v = parseInt(val, 10);
+      if (isNaN(v)) return;
+      appState.m4[field] = v;
+      setVal(`gov-${field}-num`, v);
+      updateModule4();
+      scheduleSave();
+    }
+    function syncGovFromNumber(field, val) {
+      const v = Math.min(5, Math.max(1, parseInt(val, 10) || 1));
+      appState.m4[field] = v;
+      setVal(`gov-${field}-slider`, v);
+      updateModule4();
+      scheduleSave();
+    }
+    function setGaugeState(state) {
+      appState.m4.gauge = state;
+      updateToggleButtons();
+      updateModule4();
+      scheduleSave();
+    }
+
+    // =========================================================================
+    // CÁLCULOS DE CADA MÓDULO
+    // =========================================================================
+    function updateModule1() {
+      const m1 = appState.m1;
+      const salesPerCust = m1.ticket * m1.freq;
+      const totalSales = m1.customers * salesPerCust;
+      const assetsDollars = m1.assets * 1000;
+      const netProfit = totalSales * (m1.ros / 100);
+      const assetTurnover = assetsDollars > 0 ? totalSales / assetsDollars : 0;
+      const roa = m1.ros * assetTurnover;
+
+      // DuPont y KPI global
+      setText('dupont-ros', `${m1.ros.toFixed(1)}%`);
+      setText('dupont-net-profit', `${fmtCurrency(netProfit)} utilidad`);
+      setText('dupont-turn', `${assetTurnover.toFixed(2)}×`);
+      setText('dupont-assets-label', `s/ ${fmtCompact(assetsDollars)} activos`);
+      setText('dupont-roa', `${roa.toFixed(1)}%`);
+      setText('dupont-live-eq', `ROA = ${m1.ros.toFixed(1)}% × ${assetTurnover.toFixed(2)}× = ${roa.toFixed(1)}%`);
+
+      setText('kpi-global-roa', `${roa.toFixed(1)}%`);
+      setText('kpi-global-roa-sub', `ROS ${m1.ros.toFixed(1)}% × Rotación ${assetTurnover.toFixed(2)}×`);
+
+      setText('fig142-sales-badge', fmtCurrency(totalSales));
+      setText('m1a-live-eq', `${fmtCurrency(totalSales)} = ${fmtNum(m1.customers)} × ${fmtCurrencyDec(m1.ticket)} × ${m1.freq.toFixed(1)}`);
+
+      // Lente Figura 14.2
+      const mktDollars = m1.mkt * 1000000;
+      const paramN = Math.max(1, m1.lensParam);
+      const paramGroup = document.getElementById('fig142-param-group');
+      if (m1.lens === 'customers') {
+        if (paramGroup) paramGroup.style.display = 'none';
+        setHtml('fig142-lens-box', `Ventas = Número de Clientes × Venta Promedio por Cliente<span class="formula-live">${fmtCurrency(totalSales)} = ${fmtNum(m1.customers)} clientes × ${fmtCurrencyDec(salesPerCust)} / cliente</span>`);
+      } else if (m1.lens === 'share') {
+        if (paramGroup) paramGroup.style.display = 'none';
+        const dollarShare = mktDollars > 0 ? (totalSales / mktDollars) * 100 : 0;
+        setHtml('fig142-lens-box', `Ventas = Nuestra Cuota en $ × Ventas Totales del Mercado<span class="formula-live">${fmtCurrency(totalSales)} = ${dollarShare.toFixed(2)}% × ${fmtCompact(mktDollars)} mercado total</span>`);
+      } else if (m1.lens === 'dealers') {
+        if (paramGroup) paramGroup.style.display = 'flex';
+        setText('fig142-param-label', 'Número de Distribuidores / Puntos de Venta (#)');
+        const perDealer = totalSales / paramN;
+        setHtml('fig142-lens-box', `Ventas = Número de Distribuidores × Venta Promedio por Distribuidor<span class="formula-live">${fmtCurrency(totalSales)} = ${fmtNum(paramN)} PDV × ${fmtCurrency(perDealer)} / PDV</span>`);
+      } else {
+        if (paramGroup) paramGroup.style.display = 'flex';
+        setText('fig142-param-label', 'Número de Vendedores Activos (#)');
+        const perRep = totalSales / paramN;
+        setHtml('fig142-lens-box', `Ventas = Número de Vendedores × Venta Promedio por Vendedor<span class="formula-live">${fmtCurrency(totalSales)} = ${fmtNum(paramN)} vendedores × ${fmtCurrency(perRep)} / vendedor</span>`);
+      }
+
+      // Principio de la Piscina
+      let sharePct = m1.share;
+      let sorPct = m1.sor;
+      const penDec = m1.pen / 100;
+      const usageIdx = m1.usage;
+
+      if (m1.poolMode === 'solve_sor') {
+        const denom = penDec * usageIdx;
+        sorPct = denom > 0 ? (m1.share / denom) : 0;
+        setHtml('pool-formula-box', `SOR (%) = Cuota de Mercado (%) / [Penetración (%) × Índice de Uso (I)]<span class="formula-live">SOR = ${m1.share.toFixed(1)}% / (${m1.pen.toFixed(1)}% × ${usageIdx.toFixed(2)}) = ${sorPct.toFixed(2)}%</span>`);
+      } else {
+        sharePct = (penDec * (m1.sor / 100) * usageIdx) * 100;
+        setHtml('pool-formula-box', `Cuota de Mercado (%) = Penetración (%) × SOR (%) × Índice de Uso (I)<span class="formula-live">Cuota = ${m1.pen.toFixed(1)}% × ${m1.sor.toFixed(1)}% × ${usageIdx.toFixed(2)} = ${sharePct.toFixed(2)}%</span>`);
+      }
+
+      const areaPct = penDec * usageIdx * 100;
+      const brandSalesM = (sharePct / 100) * m1.mkt;
+
+      setText('kpi-global-share', `${sharePct.toFixed(1)}%`);
+      setText('kpi-global-share-sub', `Pen ${m1.pen.toFixed(0)}% × SOR ${sorPct.toFixed(1)}% × I ${usageIdx.toFixed(2)}`);
+
+      // Actualizar SVG Piscina
+      const areaWidth = Math.min(220, Math.max(12, (areaPct / 100) * 220));
+      const depthH = Math.min(110, Math.max(8, (Math.min(100, sorPct) / 100) * 110));
+      const volH = Math.min(110, Math.max(8, (Math.min(100, sharePct) / 100) * 110));
+
+      const rectArea = document.getElementById('svg-pool-area');
+      const rectDepth = document.getElementById('svg-pool-depth');
+      const rectVol = document.getElementById('svg-pool-vol');
+      if (rectArea) rectArea.setAttribute('width', areaWidth.toFixed(1));
+      if (rectDepth) {
+        rectDepth.setAttribute('y', (128 - depthH).toFixed(1));
+        rectDepth.setAttribute('height', depthH.toFixed(1));
+      }
+      if (rectVol) {
+        rectVol.setAttribute('y', (128 - volH).toFixed(1));
+        rectVol.setAttribute('height', volH.toFixed(1));
+      }
+
+      setText('svg-pool-area-txt', `${areaPct.toFixed(1)}% base ponderada`);
+      setText('svg-pool-depth-txt', `${sorPct.toFixed(1)}%`);
+      setText('svg-pool-vol-txt', `${sharePct.toFixed(1)}%`);
+      setText('svg-pool-sales-txt', `$${brandSalesM.toFixed(2)}M marca`);
+
+      const badge = document.getElementById('pool-result-badge');
+      if (badge) {
+        badge.textContent = m1.poolMode === 'solve_sor' ? `SOR = ${sorPct.toFixed(1)}%` : `Cuota = ${sharePct.toFixed(1)}%`;
+        badge.className = sorPct > 100 ? 'tag tag-err' : 'tag tag-pos';
+      }
+
+      // Alertas de coherencia y Doble Peligro (Double Jeopardy)
+      let diagHtml = '';
+      if (sorPct > 100) {
+        diagHtml = `<div class="inline-alert inline-alert-err"><i data-lucide="alert-triangle" width="16" height="16" aria-hidden="true"></i><span><strong>Inconsistencia matemática (SOR &gt; 100%):</strong> es imposible que tu marca capture más del 100% de las compras de sus propios clientes. Si la cuota es ${m1.share.toFixed(1)}%, entonces la penetración (${m1.pen.toFixed(1)}%) o el índice de uso (${usageIdx.toFixed(2)}) están subestimados.</span></div>`;
+      } else if (m1.pen < 20 && sorPct < 35) {
+        diagHtml = `<div class="inline-alert inline-alert-warn"><i data-lucide="info" width="16" height="16" aria-hidden="true"></i><span><strong>Efecto «Doble Peligro» (Double Jeopardy):</strong> las marcas de baja cuota suelen sufrir simultáneamente menor penetración (${m1.pen.toFixed(1)}%) y menor lealtad SOR (${sorPct.toFixed(1)}%) por menor alcance en distribución.</span></div>`;
+      } else if (sorPct >= 70) {
+        diagHtml = `<div class="inline-alert inline-alert-pos"><i data-lucide="check-circle" width="16" height="16" aria-hidden="true"></i><span><strong>Alta concentración de lealtad:</strong> tu marca retiene el ${sorPct.toFixed(1)}% del gasto de categoría de sus compradores. El crecimiento futuro dependerá sobre todo de ampliar la penetración.</span></div>`;
+      }
+      setHtml('pool-diagnostic-alert', diagHtml);
+
+      // Gráfico de palancas M1
+      updateM1Chart(totalSales, m1.customers, m1.ticket, m1.freq);
+      refreshIcons();
+    }
+
+    function updateM1Chart(totalSales, customers, ticket, freq) {
+      const ctx = document.getElementById('chart-m1-sales');
+      if (!ctx) return;
+      const baseC = 18500, baseT = 85, baseF = 3.2;
+      const baseSales = baseC * baseT * baseF;
+      const effC = (customers - baseC) * baseT * baseF;
+      const effT = customers * (ticket - baseT) * baseF;
+      const effF = customers * ticket * (freq - baseF);
+
+      const dataVals = [baseSales / 1e6, effC / 1e6, effT / 1e6, effF / 1e6, totalSales / 1e6];
+      const colors = [
+        cssToken('--data-context'),
+        effC >= 0 ? cssToken('--data-3') : cssToken('--data-4'),
+        effT >= 0 ? cssToken('--data-3') : cssToken('--data-4'),
+        effF >= 0 ? cssToken('--data-3') : cssToken('--data-4'),
+        cssToken('--data-1')
+      ];
+
+      if (!charts.m1) {
+        charts.m1 = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Base Ref.', 'Δ Clientes', 'Δ Ticket', 'Δ Frecuencia', 'Ventas Actual'],
+            datasets: [{
+              label: 'Millones ($)',
+              data: dataVals,
+              backgroundColor: colors,
+              borderRadius: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function (c) {
+                    return `${c.raw >= 0 ? '+' : ''}$${c.raw.toFixed(2)}M`;
+                  }
+                }
+              }
+            },
+            scales: {
+              y: {
+                grid: { color: cssToken('--outline-variant') },
+                ticks: {
+                  font: { family: 'Geist Mono' },
+                  callback: function (v) { return `$${v.toFixed(1)}M`; }
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: 'Geist Mono', size: 11 } }
+              }
+            }
+          }
+        });
+      } else {
+        charts.m1.data.datasets[0].data = dataVals;
+        charts.m1.data.datasets[0].backgroundColor = colors;
+        charts.m1.update('none');
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 2: MARKETING MIX (MMM) — ID vs EM
+    // =========================================================================
+    function computeMMMVolume(price, adv, sf, tp, elas, spec) {
+      const refP = 50;
+      const baseQ = 30000;
+      const priceFactor = Math.pow(Math.max(10, price) / refP, -elas);
+      // Rendimientos decrecientes logarítmicos/raíz en inversión comercial
+      const liftA = 0.35 * Math.sqrt(Math.max(0, adv) / 220);
+      const liftSF = 0.25 * Math.sqrt(Math.max(0, sf) / 180);
+      const liftTP = 0.18 * Math.sqrt(Math.max(0, tp) / 120);
+
+      if (spec === 'mult') {
+        return Math.round(baseQ * priceFactor * (1 + liftA) * (1 + liftSF) * (1 + liftTP));
+      }
+      return Math.round(baseQ * priceFactor * (1 + liftA + liftSF + liftTP));
+    }
+
+    function updateModule2() {
+      const m2 = appState.m2;
+      const mu = m2.price - m2.cvu;
+      const q = computeMMMVolume(m2.price, m2.adv, m2.sf, m2.tp, m2.elas, m2.spec);
+      const gm = q * mu;
+      const mktBudget = (m2.adv + m2.sf + m2.tp) * 1000;
+      const netProfit = gm - mktBudget;
+
+      // KPI global
+      setText('kpi-global-mmm', fmtCurrency(netProfit));
+      setText('kpi-global-mmm-sub', `${fmtNum(q)} uds · Margen Unit. ${fmtCurrencyDec(mu)}`);
+
+      // SVG Modelo A y Modelo B
+      setText('svg-ma-p', `Precio: $${m2.price}`);
+      setText('svg-ma-a', `Publicidad: $${m2.adv}k`);
+      setText('svg-ma-sf', `F. Ventas: $${m2.sf}k`);
+      setText('svg-ma-tp', `Trade Promo: $${m2.tp}k`);
+
+      setText('svg-mb-cvu', `CVU: $${m2.cvu}`);
+      setText('svg-mb-p', `Precio: $${m2.price}`);
+      setText('svg-mb-a', `Pub: $${m2.adv}k`);
+      setText('svg-mb-sf', `F.V.: $${m2.sf}k`);
+      setText('svg-mb-tp', `Trade: $${m2.tp}k`);
+      setText('svg-mb-mu', `${fmtCurrencyDec(mu)} / ud`);
+      setText('svg-mb-q', `${fmtNum(q)} uds`);
+      setText('svg-mb-mkt', fmtCurrency(mktBudget));
+      setText('svg-mb-gm', fmtCurrency(gm));
+      setText('svg-mb-np', fmtCurrency(netProfit));
+
+      // Tabla
+      setText('mmm-tbl-mu', fmtCurrencyDec(mu));
+      setText('mmm-tbl-q', `${fmtNum(q)} uds`);
+      setHtml('mmm-tbl-q-eq', m2.spec === 'mult' ? `<code>Q₀·P⁻ᵉ·∏(1+Liftᵢ)</code>` : `<code>Q₀·P⁻ᵉ·(1+∑Liftᵢ)</code>`);
+      setText('mmm-tbl-gm', fmtCurrency(gm));
+      setText('mmm-tbl-mkt', `(${fmtCurrency(mktBudget)})`);
+      setText('mmm-tbl-np', fmtCurrency(netProfit));
+
+      // Alerta precio < CVU o punto óptimo
+      const optP = m2.elas > 1 ? m2.cvu / (1 - 1 / m2.elas) : 999;
+      let alertHtml = '';
+      if (mu <= 0) {
+        alertHtml = `<div class="inline-alert inline-alert-err"><i data-lucide="alert-octagon" width="16" height="16" aria-hidden="true"></i><span><strong>Margen unitario negativo o nulo:</strong> vender por debajo del CVU ($${m2.cvu}) destruye valor con cada unidad vendida.</span></div>`;
+      } else {
+        alertHtml = `<div class="inline-alert inline-alert-info"><i data-lucide="sliders" width="16" height="16" aria-hidden="true"></i><span><strong>Óptimo estructural de precio (Modelo B):</strong> con |ε| = ${m2.elas.toFixed(1)} y CVU = $${m2.cvu}, el precio que maximiza el beneficio es <strong>${fmtCurrencyDec(optP)}</strong>.</span></div>`;
+      }
+      setHtml('mmm-price-alert', alertHtml);
+
+      updateMMMCharts(gm, m2.adv * 1000, m2.sf * 1000, m2.tp * 1000, netProfit, optP);
+      refreshIcons();
+    }
+
+    function updateMMMCharts(gm, adv, sf, tp, netProfit, optP) {
+      const m2 = appState.m2;
+      const wfCtx = document.getElementById('chart-mmm-waterfall');
+      if (wfCtx) {
+        const wfData = [gm / 1000, -adv / 1000, -sf / 1000, -tp / 1000, netProfit / 1000];
+        const wfColors = [
+          cssToken('--data-1'),
+          cssToken('--data-2'),
+          cssToken('--data-2'),
+          cssToken('--data-2'),
+          netProfit >= 0 ? cssToken('--data-3') : cssToken('--data-4')
+        ];
+        if (!charts.mmmWf) {
+          charts.mmmWf = new Chart(wfCtx, {
+            type: 'bar',
+            data: {
+              labels: ['Margen Bruto', 'Publicidad', 'F. Ventas', 'Trade Promo', 'Beneficio Neto'],
+              datasets: [{ label: '$ miles', data: wfData, backgroundColor: wfColors, borderRadius: 2 }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                y: {
+                  grid: { color: cssToken('--outline-variant') },
+                  ticks: { font: { family: 'Geist Mono' }, callback: function (v) { return `$${v}k`; } }
+                },
+                x: { grid: { display: false }, ticks: { font: { family: 'Geist Mono', size: 10 } } }
+              }
+            }
+          });
+        } else {
+          charts.mmmWf.data.datasets[0].data = wfData;
+          charts.mmmWf.data.datasets[0].backgroundColor = wfColors;
+          charts.mmmWf.update('none');
+        }
+      }
+
+      // Curva Precio-Beneficio
+      const curveCtx = document.getElementById('chart-mmm-curve');
+      if (curveCtx) {
+        const prices = [];
+        const hybridProfits = [];
+        const naiveLinear = [];
+        const startP = Math.max(15, m2.cvu);
+        const endP = 110;
+        const mktB = (m2.adv + m2.sf + m2.tp) * 1000;
+        // Pendiente ingenua cerca del precio actual asumiendo Q constante
+        const qAtCurrent = computeMMMVolume(m2.price, m2.adv, m2.sf, m2.tp, m2.elas, m2.spec);
+
+        for (let p = startP; p <= endP; p += 5) {
+          prices.push(`$${p}`);
+          const qp = computeMMMVolume(p, m2.adv, m2.sf, m2.tp, m2.elas, m2.spec);
+          hybridProfits.push(Math.round((qp * (p - m2.cvu) - mktB) / 1000));
+          naiveLinear.push(Math.round((qAtCurrent * (p - m2.cvu) - mktB) / 1000));
+        }
+
+        if (!charts.mmmCurve) {
+          charts.mmmCurve = new Chart(curveCtx, {
+            type: 'line',
+            data: {
+              labels: prices,
+              datasets: [
+                {
+                  label: 'Modelo B Híbrido (EM+ID)',
+                  data: hybridProfits,
+                  borderColor: cssToken('--data-1'),
+                  backgroundColor: cssToken('--data-1'),
+                  borderWidth: 2.5,
+                  tension: 0.25,
+                  pointRadius: 2
+                },
+                {
+                  label: 'Extrapolación Ingenua (sin EM)',
+                  data: naiveLinear,
+                  borderColor: cssToken('--data-4'),
+                  borderDash: [5, 4],
+                  borderWidth: 1.8,
+                  tension: 0,
+                  pointRadius: 0
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'Geist Mono', size: 10 }, boxWidth: 12 } }
+              },
+              scales: {
+                y: {
+                  grid: { color: cssToken('--outline-variant') },
+                  ticks: { font: { family: 'Geist Mono' }, callback: function (v) { return `$${v}k`; } }
+                },
+                x: { grid: { display: false }, ticks: { font: { family: 'Geist Mono', size: 10 } } }
+              }
+            }
+          });
+        } else {
+          charts.mmmCurve.data.labels = prices;
+          charts.mmmCurve.data.datasets[0].data = hybridProfits;
+          charts.mmmCurve.data.datasets[1].data = naiveLinear;
+          charts.mmmCurve.update('none');
+        }
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 3: STM / BASES, CUELLO DE BOTELLA ACV Y CALIBRADOR LERNER
+    // =========================================================================
+    function computeSTM(nThou, awPct, acvPct, trPct, tu, rrPct, ru, price, cogs, fcThou, mktThou) {
+      const n = nThou * 1000;
+      const aware = n * (awPct / 100);
+      const avail = aware * (acvPct / 100);
+      const triers = avail * (trPct / 100);
+      const trialVol = triers * tu;
+      const repeatVol = avail * (rrPct / 100) * ru;
+      const totalVol = trialVol + repeatVol;
+
+      const rev = totalVol * price;
+      const totalCogs = totalVol * cogs;
+      const gm = rev - totalCogs;
+      const fc = fcThou * 1000;
+      const mkt = mktThou * 1000;
+      const np = gm - fc - mkt;
+      const ros = rev > 0 ? (np / rev) * 100 : 0;
+
+      return { n, aware, avail, triers, trialVol, repeatVol, totalVol, rev, totalCogs, gm, fc, mkt, np, ros };
+    }
+
+    function updateModule3() {
+      const m3 = appState.m3;
+      const res = computeSTM(m3.n, m3.aw, m3.acv, m3.tr, m3.tu, m3.rr, m3.ru, m3.price, m3.cogs, m3.fc, m3.mkt);
+
+      // Fórmula viva
+      setText('stm-live-eq', `Forecast = ${fmtNum(res.n)} × ${m3.aw}% × ${m3.acv}% × [(${m3.tr}% × ${m3.tu.toFixed(1)}) + (${m3.rr}% × ${m3.ru.toFixed(1)})] = ${fmtNum(res.totalVol)} uds`);
+
+      const trialShare = res.totalVol > 0 ? (res.trialVol / res.totalVol) * 100 : 0;
+      const repeatShare = res.totalVol > 0 ? (res.repeatVol / res.totalVol) * 100 : 0;
+      setText('stm-split-sub', `Trial: ${fmtNum(res.trialVol)} uds (${trialShare.toFixed(1)}%) · Repeat: ${fmtNum(res.repeatVol)} uds (${repeatShare.toFixed(1)}%)`);
+
+      // KPI global
+      setText('kpi-global-stm', fmtCurrency(res.np));
+      setText('kpi-global-stm-sub', `${fmtNum(res.totalVol)} uds · ROS ${res.ros.toFixed(1)}%`);
+
+      // P&L Tabla
+      setText('pnl-rev', fmtCurrency(res.rev));
+      setText('pnl-cogs', `(${fmtCurrency(res.totalCogs)})`);
+      setText('pnl-cogs-pct', res.rev > 0 ? `${((res.totalCogs / res.rev) * 100).toFixed(1)}%` : '0.0%');
+      setHtml('pnl-gm', `<strong>${fmtCurrency(res.gm)}</strong>`);
+      setText('pnl-gm-pct', res.rev > 0 ? `${((res.gm / res.rev) * 100).toFixed(1)}%` : '0.0%');
+      setText('pnl-fc', `(${fmtCurrency(res.fc)})`);
+      setText('pnl-fc-pct', res.rev > 0 ? `${((res.fc / res.rev) * 100).toFixed(1)}%` : '0.0%');
+      setText('pnl-mkt', `(${fmtCurrency(res.mkt)})`);
+      setText('pnl-mkt-pct', res.rev > 0 ? `${((res.mkt / res.rev) * 100).toFixed(1)}%` : '0.0%');
+      setText('pnl-np', fmtCurrency(res.np));
+      setText('pnl-ros', `${res.ros.toFixed(1)}%`);
+
+      const rosBadge = document.getElementById('stm-ros-badge');
+      if (rosBadge) {
+        rosBadge.textContent = `ROS: ${res.ros.toFixed(1)}%`;
+        rosBadge.className = res.np >= 0 ? 'tag tag-pos' : 'tag tag-err';
+      }
+
+      // Sensibilidad Cuello de Botella ACV
+      const shock = computeSTM(m3.n, m3.aw, m3.shockAcv, m3.tr, m3.tu, m3.rr, m3.ru, m3.price, m3.cogs, m3.fc, m3.mkt);
+      const volDeltaPct = res.totalVol > 0 ? ((shock.totalVol - res.totalVol) / res.totalVol) * 100 : 0;
+      const npDeltaPct = res.np !== 0 ? ((shock.np - res.np) / Math.abs(res.np)) * 100 : 0;
+
+      setText('shock-vol-delta', `${volDeltaPct >= 0 ? '+' : ''}${volDeltaPct.toFixed(1)}%`);
+      setText('shock-vol-sub', `${fmtNum(res.totalVol)} → ${fmtNum(shock.totalVol)} uds`);
+      setText('shock-np-delta', `${npDeltaPct >= 0 ? '+' : ''}${npDeltaPct.toFixed(1)}%`);
+      setText('shock-np-sub', `${fmtCompact(res.np)} → ${fmtCompact(shock.np)}`);
+
+      // Calibrador Microeconómico de Lerner y Punto Medio
+      const e = m3.lernerElas;
+      const c = m3.cogs;
+      const midP = (m3.lernerPmax + c) / 2;
+      setText('lerner-mid-p', fmtCurrencyDec(midP));
+
+      if (e <= 1.0) {
+        setText('lerner-opt-margin', 'Indefinido');
+        setText('lerner-opt-p', '∞ (|ε| ≤ 1)');
+        setText('lerner-gap-sub', 'Demanda inelástica');
+        setText('lerner-live-eq', `Atención: con |ε|=${e.toFixed(2)} ≤ 1, no existe precio finito óptimo de monopolio.`);
+        setHtml('lerner-alert', `<div class="inline-alert inline-alert-err"><i data-lucide="alert-triangle" width="16" height="16" aria-hidden="true"></i><span><strong>Demanda inelástica (|ε| ≤ 1):</strong> la regla de Lerner exige |ε| &gt; 1 para encontrar un margen óptimo acotado.</span></div>`);
+      } else {
+        const optM = (1 / e) * 100;
+        const optP = c / (1 - 1 / e);
+        const gap = m3.price - optP;
+        setText('lerner-opt-margin', `${optM.toFixed(1)}%`);
+        setText('lerner-opt-p', fmtCurrencyDec(optP));
+        setText('lerner-gap-sub', `vs STM $${m3.price} (${gap >= 0 ? '+' : ''}${fmtCurrencyDec(gap)})`);
+        setText('lerner-live-eq', `Con |ε|=${e.toFixed(2)} y CVU=$${c}: Margen Óptimo = ${optM.toFixed(1)}% · P* = ${fmtCurrencyDec(optP)}`);
+
+        const msg = Math.abs(gap) < 1.0
+          ? `<div class="inline-alert inline-alert-pos"><i data-lucide="check-circle" width="16" height="16" aria-hidden="true"></i><span>Tu precio de lanzamiento ($${m3.price}) está alineado con el óptimo de Lerner (${fmtCurrencyDec(optP)}).</span></div>`
+          : `<div class="inline-alert inline-alert-info"><i data-lucide="target" width="16" height="16" aria-hidden="true"></i><span>Tu precio actual ($${m3.price}) está ${gap > 0 ? 'por encima' : 'por debajo'} del óptimo isoelástico (${fmtCurrencyDec(optP)}).</span></div>`;
+        setHtml('lerner-alert', msg);
+      }
+
+      updateSTMCharts(res, shock, midP);
+      refreshIcons();
+    }
+
+    function updateSTMCharts(res, shock, midP) {
+      const m3 = appState.m3;
+      // 1. Embudo + Trial/Repeat
+      const fCtx = document.getElementById('chart-stm-funnel');
+      if (fCtx) {
+        const labels = ['Prospectos N', 'Conscientes', 'Disponibles ACV', 'Compradores Trial', 'Volumen Total'];
+        const trialSeries = [res.n / 1000, res.aware / 1000, res.avail / 1000, res.triers / 1000, res.trialVol / 1000];
+        const repeatSeries = [0, 0, 0, 0, res.repeatVol / 1000];
+
+        if (!charts.stmFunnel) {
+          charts.stmFunnel = new Chart(fCtx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                { label: 'Embudo / Trial (miles)', data: trialSeries, backgroundColor: cssToken('--data-1'), borderRadius: 2 },
+                { label: 'Volumen Repeat (miles)', data: repeatSeries, backgroundColor: cssToken('--data-2'), borderRadius: 2 }
+              ]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'Geist Mono', size: 10 }, boxWidth: 12 } }
+              },
+              scales: {
+                x: { stacked: true, grid: { color: cssToken('--outline-variant') }, ticks: { font: { family: 'Geist Mono' }, callback: function (v) { return `${v}k`; } } },
+                y: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Geist Mono', size: 10 } } }
+              }
+            }
+          });
+        } else {
+          charts.stmFunnel.data.datasets[0].data = trialSeries;
+          charts.stmFunnel.data.datasets[1].data = repeatSeries;
+          charts.stmFunnel.update('none');
+        }
+      }
+
+      // 2. Shock ACV (normalizado % vs escenario actual = 100% para evidenciar apalancamiento)
+      const sCtx = document.getElementById('chart-stm-shock');
+      if (sCtx) {
+        const volPct = res.totalVol > 0 ? (shock.totalVol / res.totalVol) * 100 : 0;
+        const gmPct = res.gm > 0 ? (shock.gm / res.gm) * 100 : 0;
+        const npPct = res.np !== 0 ? (shock.np / Math.abs(res.np)) * 100 : 0;
+        const baseNpPct = res.np >= 0 ? 100 : -100;
+        const labels = ['Volumen Total (%)', 'Margen Bruto (%)', 'Utilidad Neta (%)'];
+        const dBase = [100, 100, baseNpPct];
+        const dShock = [Number(volPct.toFixed(1)), Number(gmPct.toFixed(1)), Number(npPct.toFixed(1))];
+
+        if (!charts.stmShock) {
+          charts.stmShock = new Chart(sCtx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                { label: `ACV Actual (${m3.acv}%) = 100%`, data: dBase, backgroundColor: cssToken('--data-1'), borderRadius: 2 },
+                { label: `ACV Estrés (${m3.shockAcv}%)`, data: dShock, backgroundColor: cssToken('--data-4'), borderRadius: 2 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'Geist Mono', size: 10 }, boxWidth: 12 } },
+                tooltip: {
+                  callbacks: {
+                    label: function (c) {
+                      return `${c.dataset.label}: ${c.raw}%`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                y: {
+                  grid: { color: cssToken('--outline-variant') },
+                  ticks: { font: { family: 'Geist Mono' }, callback: function (v) { return `${v}%`; } }
+                },
+                x: { grid: { display: false }, ticks: { font: { family: 'Geist Mono', size: 10 } } }
+              }
+            }
+          });
+        } else {
+          charts.stmShock.data.datasets[0].label = `ACV Actual (${m3.acv}%) = 100%`;
+          charts.stmShock.data.datasets[1].label = `ACV Estrés (${m3.shockAcv}%)`;
+          charts.stmShock.data.datasets[0].data = dBase;
+          charts.stmShock.data.datasets[1].data = dShock;
+          charts.stmShock.update('none');
+        }
+      }
+
+      // 3. Parábola Punto Medio Lineal
+      const lCtx = document.getElementById('chart-lerner-linear');
+      if (lCtx) {
+        const c = m3.cogs;
+        const pMax = Math.max(c + 5, m3.lernerPmax);
+        const labels = [];
+        const contrib = [];
+        const b = 1000; // escala ilustrativa Q = b*(pMax - P)
+        const steps = 10;
+        for (let i = 0; i <= steps; i++) {
+          const p = c + ((pMax - c) * i) / steps;
+          labels.push(`$${p.toFixed(0)}`);
+          const q = b * Math.max(0, pMax - p);
+          contrib.push(Math.round(((p - c) * q) / 1000));
+        }
+
+        if (!charts.lerner) {
+          charts.lerner = new Chart(lCtx, {
+            type: 'line',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: `Contribución Lineal ($k) · P* = $${midP.toFixed(2)}`,
+                data: contrib,
+                borderColor: cssToken('--data-3'),
+                backgroundColor: cssToken('--positive-tint'),
+                fill: true,
+                borderWidth: 2.5,
+                tension: 0.3,
+                pointRadius: 3
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { font: { family: 'Geist Mono', size: 10 }, boxWidth: 12 } }
+              },
+              scales: {
+                y: { grid: { color: cssToken('--outline-variant') }, ticks: { font: { family: 'Geist Mono' }, callback: function (v) { return `$${v}k`; } } },
+                x: { grid: { display: false }, ticks: { font: { family: 'Geist Mono', size: 10 } } }
+              }
+            }
+          });
+        } else {
+          charts.lerner.data.labels = labels;
+          charts.lerner.data.datasets[0].label = `Contribución Lineal ($k) · P* = $${midP.toFixed(2)}`;
+          charts.lerner.data.datasets[0].data = contrib;
+          charts.lerner.update('none');
+        }
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 4: GOBERNANZA, AMBLER Y SEMÁFORO CULTURAL
+    // =========================================================================
+    function updateModule4() {
+      const m4 = appState.m4;
+      const total = m4.nec + m4.pre + m4.con + m4.suf + m4.tri;
+      const pct = Math.round((total / 25) * 100);
+
+      const badge = document.getElementById('gov-score-badge');
+      if (badge) {
+        badge.textContent = `Madurez: ${pct}% (${total}/25)`;
+        badge.className = pct >= 80 ? 'tag tag-pos' : pct >= 55 ? 'tag tag-warn' : 'tag tag-err';
+      }
+
+      const advice = document.getElementById('gauge-advice');
+      if (advice) {
+        if (m4.gauge === 'green') {
+          advice.className = 'inline-alert inline-alert-pos';
+          advice.innerHTML = `<span><strong>Estado Verde (Acelerar):</strong> las métricas internas confirman tracción. Marketing puede continuar o acelerar sus iniciativas con confianza, evitando que una cultura disfuncional penalice la transparencia de ciclos previos de aprendizaje.</span>`;
+        } else if (m4.gauge === 'yellow') {
+          advice.className = 'inline-alert inline-alert-warn';
+          advice.innerHTML = `<span><strong>Estado Amarillo (Alerta Temprana):</strong> señal de que un proceso está próximo a fallar y requiere diagnóstico causal por identidades antes de escalar el problema.</span>`;
+        } else {
+          advice.className = 'inline-alert inline-alert-err';
+          advice.innerHTML = `<span><strong>Estado Rojo (Proceso Roto):</strong> certeza de que el proceso actual falló y exige reestructuración o abandono. Requiere ciclos protegidos de análisis transparente sin represalias políticas.</span>`;
+        }
+      }
+
+      let diag = '';
+      if (m4.tri <= 2) {
+        diag = `<i data-lucide="alert-circle" width="16" height="16" aria-hidden="true"></i><span><strong>Alerta de Triangulación:</strong> puntaje bajo en validación cruzada. Verifica métricas inciertas combinando al menos dos identidades independientes (ej. Ventas por Clientes vs. Cuota × Mercado).</span>`;
+      } else if (pct < 60) {
+        diag = `<i data-lucide="shield-alert" width="16" height="16" aria-hidden="true"></i><span><strong>Brecha de Gobernanza:</strong> aplica el principio KISS de Arnold Zellner para podar indicadores superfluos y asegurar consistencia y suficiencia en el tablero.</span>`;
+      } else {
+        diag = `<i data-lucide="shield-check" width="16" height="16" aria-hidden="true"></i><span><strong>Tablero Robusto:</strong> cumple los criterios de Ambler y mantiene disciplina KISS, separando hechos contables (ID) de estimaciones estadísticas (EM).</span>`;
+      }
+      setHtml('gov-diagnostic-box', diag);
+
+      const rCtx = document.getElementById('chart-gov-radar');
+      if (rCtx) {
+        const vals = [m4.nec, m4.pre, m4.con, m4.suf, m4.tri];
+        if (!charts.govRadar) {
+          charts.govRadar = new Chart(rCtx, {
+            type: 'radar',
+            data: {
+              labels: ['Necesarias', 'Precisas', 'Consistentes', 'Suficientes', 'Triangulación'],
+              datasets: [{
+                label: 'Puntuación del Tablero (1–5)',
+                data: vals,
+                backgroundColor: cssToken('--secondary-tint'),
+                borderColor: cssToken('--data-1'),
+                pointBackgroundColor: cssToken('--data-2'),
+                borderWidth: 2
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                r: {
+                  min: 0,
+                  max: 5,
+                  ticks: { stepSize: 1, font: { family: 'Geist Mono', size: 10 } },
+                  pointLabels: { font: { family: 'Plus Jakarta Sans', size: 12, weight: '600' } },
+                  grid: { color: cssToken('--outline-variant') }
+                }
+              }
+            }
+          });
+        } else {
+          charts.govRadar.data.datasets[0].data = vals;
+          charts.govRadar.update('none');
+        }
+      }
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // EXPORTAR CSV MEDIANTE NOTEBOOKAPPAPI
+    // =========================================================================
+    function exportSimulationCSV() {
+      const m1 = appState.m1;
+      const salesM1 = m1.customers * m1.ticket * m1.freq;
+      const m2 = appState.m2;
+      const qM2 = computeMMMVolume(m2.price, m2.adv, m2.sf, m2.tp, m2.elas, m2.spec);
+      const npM2 = qM2 * (m2.price - m2.cvu) - (m2.adv + m2.sf + m2.tp) * 1000;
+      const m3 = appState.m3;
+      const res3 = computeSTM(m3.n, m3.aw, m3.acv, m3.tr, m3.tu, m3.rr, m3.ru, m3.price, m3.cogs, m3.fc, m3.mkt);
+
+      const rows = [
+        ['Modulo', 'Metrica', 'Tipo', 'Valor'],
+        ['DuPont & Ventas', 'Clientes Activos', 'Input', m1.customers],
+        ['DuPont & Ventas', 'Ticket Promedio ($)', 'Input', m1.ticket],
+        ['DuPont & Ventas', 'Frecuencia Anual', 'Input', m1.freq],
+        ['DuPont & Ventas', 'Ventas Totales ($)', 'ID', salesM1.toFixed(2)],
+        ['DuPont & Ventas', 'ROS (%)', 'Input', m1.ros],
+        ['DuPont & Ventas', 'ROA (%)', 'ID', (m1.ros * (salesM1 / (m1.assets * 1000))).toFixed(2)],
+        ['Marketing Mix', 'Precio Unitario ($)', 'Decision', m2.price],
+        ['Marketing Mix', 'Volumen Q', 'EM', qM2],
+        ['Marketing Mix', 'Margen Unitario ($)', 'ID', (m2.price - m2.cvu).toFixed(2)],
+        ['Marketing Mix', 'Beneficio Neto ($)', 'ID', npM2.toFixed(2)],
+        ['STM / BASES', 'Forecast Unidades', 'ID+EM', Math.round(res3.totalVol)],
+        ['STM / BASES', 'Ingresos ($)', 'ID', res3.rev.toFixed(2)],
+        ['STM / BASES', 'Beneficio Neto ($)', 'ID', res3.np.toFixed(2)],
+        ['STM / BASES', 'ROS (%)', 'ID', res3.ros.toFixed(2)]
+      ];
+      const csv = rows.map(function (r) { return r.join(','); }).join('\n');
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: 'simulador_sistema_metricas_cap14.csv'
+        });
+      }
+      const status = document.getElementById('persist-status');
+      if (status) {
+        const span = status.querySelector('span');
+        if (span) span.textContent = 'CSV exportado correctamente';
+      }
+    }
+
+    function recomputeAll() {
+      updateModule1();
+      updateModule2();
+      updateModule3();
+      updateModule4();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.tip-wrap')) {
+        document.querySelectorAll('.tip-wrap[data-open="true"]').forEach(function (w) {
+          w.setAttribute('data-open', 'false');
+        });
+      }
+    });
+
+    (async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object' && saved.m1 && saved.m2 && saved.m3 && saved.m4) {
+            appState = saved;
+            const status = document.getElementById('persist-status');
+            if (status) {
+              const span = status.querySelector('span');
+              if (span) span.textContent = 'Sesión anterior restaurada';
+            }
+          }
+        } catch (err) {
+          // Usar estado por defecto si falla la lectura
+        }
+      }
+
+      applyStateToInputs();
+      recomputeAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    })();
+  </script>
+</body>
+</html>
