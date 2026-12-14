@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="charter">
+  <title>Simulador de Valoración de Patrocinios y Retorno Mediático — Farris et al.</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Charter) */
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+
+      /* Ink */
+      --on-surface: #1c1f26;
+      --on-surface-variant: #4f5360;
+
+      /* Rules */
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+
+      /* Accents */
+      --primary: #14213d;
+      --on-primary: #f7f4ec;
+      --primary-container: #e3e6ee;
+      --on-primary-container: #14213d;
+      --secondary: #2d5a4a;
+      --tertiary: #8a6a35;
+      --error: #9b2c2c;
+      --on-error: #f7f4ec;
+
+      /* Data series, in order of use */
+      --data-1: #14213d;
+      --data-2: #8a6a35;
+      --data-3: #2d5a4a;
+      --data-4: #5b7aa0;
+      --data-context: #c2bba9;
+
+      /* Fonts */
+      --font-headline: 'Libre Caslon Text', serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+
+      /* Style effects */
+      --brass-rule: 2px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+
+      /* Shared semantic & state tokens */
+      --positive: #2d5a4a;
+      --positive-bg: color-mix(in srgb, var(--secondary) 10%, var(--surface-container-low));
+      --warning: #8a6a35;
+      --warning-bg: color-mix(in srgb, var(--tertiary) 11%, var(--surface-container-low));
+      --error-bg: color-mix(in srgb, var(--error) 9%, var(--surface-container-low));
+      --focus: #14213d;
+      --title-brass: color-mix(in srgb, var(--outline) 78%, var(--on-primary));
+      --title-lede: color-mix(in srgb, var(--on-primary) 80%, var(--primary));
+
+      /* Type scale (Focused Tool) */
+      --display-size:  clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size:  clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size:     clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size:    0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .container-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-left: var(--space-lg);
+      padding-right: var(--space-lg);
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Title Band (Charter #1) */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-xl) 0 var(--space-lg);
+      border-bottom: 3px solid var(--outline);
+    }
+    .title-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--title-brass);
+      margin: 0 0 var(--space-xs);
+    }
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--display-size);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--on-primary);
+      margin: 0 0 var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline);
+      max-width: 48ch;
+    }
+    .title-band .lede {
+      font-size: var(--body-size);
+      color: var(--title-lede);
+      max-width: 68ch;
+      margin: 0;
+    }
+
+    /* Preset & Utility Strip */
+    .control-strip {
+      background: var(--surface-container);
+      border-bottom: var(--hairline);
+      padding: var(--space-md) 0;
+    }
+    .control-strip-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .preset-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .strip-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .preset-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .utility-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons (Charter) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      border: 1px solid var(--primary);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+    }
+    .btn-secondary {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      border-color: var(--outline-variant);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .btn-preset {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+    }
+    .btn-preset:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .btn-preset[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-danger-armed {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn svg,
+    .audit-alert-title svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .inline-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      font-weight: 600;
+      align-self: center;
+      min-height: 1.25rem;
+    }
+
+    /* Scale selector */
+    .field-inline {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-inline label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .select-charter {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .select-charter:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 0 2px var(--primary-container);
+    }
+
+    /* Key Figures Row (Charter #3 & #4) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: clamp(1.65rem, 1.35rem + 1vw, 2.15rem);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--on-surface);
+    }
+    .figure-value.is-positive { color: var(--secondary); }
+    .figure-value.is-negative { color: var(--error); }
+    .figure-value.is-warning { color: var(--tertiary); }
+    .figure-delta {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+    .figure-delta strong {
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+    .figure-delta.is-positive strong { color: var(--secondary); }
+    .figure-delta.is-error strong { color: var(--error); }
+
+    /* Squared Charter stamp tags */
+    .tag-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: 2px var(--space-sm);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      background: transparent;
+      white-space: nowrap;
+    }
+    .tag-stamp.tag-positive {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      background: var(--positive-bg);
+    }
+    .tag-stamp.tag-error {
+      border-color: var(--error);
+      color: var(--error);
+      background: var(--error-bg);
+    }
+    .tag-stamp.tag-warning {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+      background: var(--warning-bg);
+    }
+
+    /* Section Headings (Charter #5) */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .section-ref {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+    .section-intro {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+    }
+
+    /* Asymmetric 2-column grids */
+    .split-grid-emv {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-grid-roi {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    /* Channel Rows (Module 1) */
+    .channel-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .channel-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: 2px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .channel-card.is-active {
+      border-top-color: var(--outline);
+    }
+    .channel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-xs);
+    }
+    .channel-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .channel-name {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+    .channel-hint {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .channel-result {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .channel-emv-val {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      color: var(--primary);
+    }
+    .channel-share-bar-track {
+      height: 4px;
+      background: var(--surface-container);
+      width: 100%;
+      overflow: hidden;
+    }
+    .channel-share-bar-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .channel-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    /* Slider + Number Input Controls */
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-field label {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-xs);
+    }
+    .control-inputs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .control-inputs.is-compact {
+      grid-template-columns: minmax(0, 1fr) 82px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+      margin: 0;
+    }
+    input[type="number"] {
+      width: 100%;
+      min-height: 38px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 0 2px var(--primary-container);
+    }
+    input[type="number"].is-invalid {
+      border-color: var(--error);
+      box-shadow: 0 0 0 2px var(--error-bg);
+    }
+
+    .emv-summary-bar {
+      background: var(--surface-container);
+      border-top: var(--brass-rule);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .summary-item-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .summary-item-val {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    /* Formula & Equation Cards */
+    .equation-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .equation-card.is-error-formula {
+      border-top-color: var(--error);
+      background: var(--error-bg);
+    }
+    .equation-card.is-canonical-formula {
+      border-top-color: var(--secondary);
+    }
+    .equation-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .equation-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      margin: 0;
+    }
+    .formula-symbolic {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-xs);
+    }
+    .formula-live {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-variant-numeric: tabular-nums;
+      padding: var(--space-xs) 0;
+    }
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      text-align: center;
+    }
+    .fraction .num {
+      border-bottom: 1.5px solid var(--on-surface);
+      padding: 0 var(--space-sm) 3px;
+    }
+    .fraction .den {
+      padding: 3px var(--space-sm) 0;
+    }
+    .formula-equals {
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    /* Audit Alert Banner */
+    .audit-alert {
+      padding: var(--space-md);
+      border-left: 4px solid var(--secondary);
+      background: var(--positive-bg);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .audit-alert.is-warning {
+      border-left-color: var(--tertiary);
+      background: var(--warning-bg);
+    }
+    .audit-alert.is-error {
+      border-left-color: var(--error);
+      background: var(--error-bg);
+    }
+    .audit-alert-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .audit-alert p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Toggle row */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Chart containers */
+    .chart-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .chart-card-head {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-xs);
+    }
+    .chart-card-head h3 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .chart-card-head p {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 300px;
+      height: 300px;
+    }
+    .chart-wrap.is-tall {
+      min-height: 340px;
+      height: 340px;
+    }
+
+    /* Tables (Charter) */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+    }
+    table.charter-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    table.charter-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--brass-rule);
+    }
+    table.charter-table thead th.num-col,
+    table.charter-table tbody td.num-col,
+    table.charter-table tfoot td.num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    table.charter-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+    table.charter-table tbody tr:hover {
+      background: var(--primary-container);
+    }
+    table.charter-table tfoot td {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--brass-rule);
+      font-weight: 600;
+      background: var(--surface-container);
+    }
+
+    /* Consistency checklist */
+    .consistency-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .check-item {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-left: 3px solid var(--secondary);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .check-item.is-warn { border-left-color: var(--tertiary); }
+    .check-item.is-fail { border-left-color: var(--error); }
+    .check-item-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .check-item-desc {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--brass-rule);
+      padding: var(--space-lg) 0 var(--space-xl);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 920px) {
+      .split-grid-emv,
+      .split-grid-roi {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .container-inner {
+        padding-left: var(--space-md);
+        padding-right: var(--space-md);
+      }
+      .channel-controls {
+        grid-template-columns: 1fr;
+      }
+      .control-strip-inner {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .utility-actions {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration:  0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior:     auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="title-band">
+    <div class="container-inner">
+      <p class="title-kicker">Farris, Bendle, Pfeifer y Reibstein · Secciones 10.9 y 10.10 · Auditoría de Retorno</p>
+      <h1>Simulador de Valoración de Patrocinios y Métricas de Retorno Mediático</h1>
+      <p class="lede">
+        Modelo interactivo para cuantificar el Valor Mediático Equivalente (EMV / AVE) multicanal, auditar la formulación canónica del Sponsorship ROI frente al sesgo contable de compensación («netting-off») y evaluar la eficiencia de exposición mediante MEROMI.
+      </p>
+    </div>
+  </header>
+
+  <section class="control-strip" aria-label="Escenarios predefinidos y acciones">
+    <div class="container-inner control-strip-inner">
+      <div class="preset-group">
+        <span class="strip-label">Casos Canónicos de Referencia (Presets)</span>
+        <div class="preset-buttons" role="group" aria-label="Cargar escenario de referencia">
+          <button type="button" class="btn btn-preset" id="preset-local_brew_std" aria-pressed="true" onclick="loadPreset('local_brew_std')">
+            Local Brew — Estándar ($50M / $10M / $90M)
+          </button>
+          <button type="button" class="btn btn-preset" id="preset-local_brew_extreme" aria-pressed="false" onclick="loadPreset('local_brew_extreme')">
+            Local Brew — Extremo ($60M Directos)
+          </button>
+          <button type="button" class="btn btn-preset" id="preset-general_image" aria-pressed="false" onclick="loadPreset('general_image')">
+            General Image Inc. ($500 EMV)
+          </button>
+          <button type="button" class="btn btn-preset" id="preset-f1_meromi" aria-pressed="false" onclick="loadPreset('f1_meromi')">
+            Portal Viajes F1 — MEROMI (¥10M)
+          </button>
+        </div>
+      </div>
+
+      <div class="utility-actions">
+        <div class="field-inline">
+          <label for="select-scale">Escala y Moneda</label>
+          <select id="select-scale" class="select-charter" onchange="changeScaleMode(this.value)">
+            <option value="millions_usd">Millones USD ($M) · OTS en M</option>
+            <option value="exact_usd">Unidades USD ($) · OTS en miles</option>
+            <option value="exact_jpy">Yenes JPY (¥) · OTS en miles</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="exportAuditCSV()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          Exportar CSV
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-reset" onclick="handleResetClick(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          Restablecer
+        </button>
+        <span class="inline-status" id="status-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <main class="page-grid">
+    <!-- KPI Headline Strip -->
+    <section aria-label="Indicadores principales de valoración">
+      <div class="kpi-grid">
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>EMV Total (Retorno Indirecto)</span>
+            <span class="tag-stamp" id="kpi-emv-tag">Multicanal</span>
+          </div>
+          <div class="figure-value" id="kpi-emv-total">$90.00 M</div>
+          <div class="figure-delta" id="kpi-emv-sub">
+            EMV bruto sin ponderar: <strong>$90.00 M</strong>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>Sponsorship ROI (Canónico)</span>
+            <span class="tag-stamp tag-positive" id="kpi-roi-tag">Fórmula Válida</span>
+          </div>
+          <div class="figure-value is-positive" id="kpi-canonical-roi">+100.0%</div>
+          <div class="figure-delta is-positive" id="kpi-canonical-sub">
+            Beneficio neto incremental: <strong>+$50.00 M</strong>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>ROI «Netting-Off» (Erróneo)</span>
+            <span class="tag-stamp tag-warning" id="kpi-netting-tag">Sesgo Detectado</span>
+          </div>
+          <div class="figure-value is-warning" id="kpi-netting-roi">+125.0%</div>
+          <div class="figure-delta is-error" id="kpi-netting-sub">
+            Distorsión contable: <strong>+25.0 pp</strong>
+          </div>
+        </article>
+
+        <article class="figure-card">
+          <div class="figure-label">
+            <span>MEROMI (Exposición)</span>
+            <span class="tag-stamp" id="kpi-meromi-tag">Sec. 10.10</span>
+          </div>
+          <div class="figure-value" id="kpi-meromi">+80.0%</div>
+          <div class="figure-delta" id="kpi-meromi-sub">
+            CPM efectivo logrado: <strong>$9.09</strong>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- MODULE 1: EMV / AVE -->
+    <section class="section-block" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <h2 id="sec1-heading">01 · Módulo de Valor Mediático Equivalente (EMV / AVE)</h2>
+        <span class="section-ref">Sección 10.9 · Exposición Multicanal</span>
+      </div>
+      <p class="section-intro">
+        Estima el valor publicitario equivalente que habría costado comprar las impresiones u Oportunidades de Ver (OTS) obtenidas mediante el patrocinio, ajustado por un coeficiente de atención y calidad editorial de cada soporte.
+      </p>
+
+      <div class="split-grid-emv">
+        <div>
+          <div class="channel-list" id="channel-list">
+            <!-- Rendered by JS -->
+          </div>
+          <div class="emv-summary-bar" style="margin-top: var(--space-md);">
+            <div>
+              <div class="summary-item-label">Impresiones Totales (OTS)</div>
+              <div class="summary-item-val" id="emv-total-ots">5,500 M</div>
+            </div>
+            <div>
+              <div class="summary-item-label">EMV Bruto (Factor 1.00×)</div>
+              <div class="summary-item-val" id="emv-gross-val">$90.00 M</div>
+            </div>
+            <div>
+              <div class="summary-item-label">EMV Ajustado por Atención</div>
+              <div class="summary-item-val" id="emv-weighted-val">$90.00 M</div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="chart-card">
+          <div class="chart-card-head">
+            <h3>Contribución al EMV por Soporte</h3>
+            <p>Comparación del valor ajustado por calidad de atención frente al bruto sin ponderar.</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-emv-channels" aria-label="Gráfico de barras de EMV por canal"></canvas>
+          </div>
+          <div class="audit-alert" style="margin-top: var(--space-xs);">
+            <div class="audit-alert-title">
+              <i data-lucide="book-open" aria-hidden="true"></i>
+              Referencia: Caso «General Image Inc.»
+            </div>
+            <p>
+              Vallas (400,000 OTS a $1 CPM = $400) más Programa de mano (25,000 OTS a $4 CPM = $100) producen un EMV total de $500 antes de ponderar calidad de atención.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- MODULE 2: SPONSORSHIP ROI & NETTING-OFF AUDIT -->
+    <section class="section-block" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <h2 id="sec2-heading">02 · Módulo de Sponsorship ROI y Auditoría del Error de «Netting-Off»</h2>
+        <span class="section-ref">Sección 10.10 · Rigor Contable</span>
+      </div>
+      <p class="section-intro">
+        Farris et al. advierten que los retornos directos (como derechos de vertido o concesiones) deben sumarse en el numerador junto al EMV, nunca restarse del costo en el denominador. Descontar retornos directos del costo reduce artificialmente la inversión base e incluso invierte el signo del ROI cuando los retornos directos superan al costo.
+      </p>
+
+      <div class="split-grid-roi">
+        <!-- Left: Financial Inputs -->
+        <div class="figure-card" style="gap: var(--space-md);">
+          <div class="figure-label">
+            <span>Parámetros de Inversión y Retornos Directos</span>
+            <span class="tag-stamp" id="roi-direct-total-badge">Directos: $10.00 M</span>
+          </div>
+
+          <div class="control-field">
+            <label for="num-cost">
+              <span>Costo Total del Patrocinio</span>
+              <span id="unit-cost-label">$M</span>
+            </label>
+            <div class="control-inputs">
+              <input type="range" id="slider-cost" min="1" max="150" step="1" value="50" oninput="syncCostFromSlider(this.value)">
+              <input type="number" id="num-cost" min="0.01" max="100000000" step="1" value="50" oninput="syncCostFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div style="border-top: var(--hairline); padding-top: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-md);">
+            <span class="strip-label">Desglose de Retornos Directos (Comerciales)</span>
+
+            <div class="control-field">
+              <label for="num-pouring">
+                <span>Derechos de Vertido (Pouring Rights)</span>
+                <span id="unit-pouring-label">$M</span>
+              </label>
+              <div class="control-inputs">
+                <input type="range" id="slider-pouring" min="0" max="120" step="1" value="10" oninput="syncDirectFromSlider('pouring', this.value)">
+                <input type="number" id="num-pouring" min="0" max="100000000" step="1" value="10" oninput="syncDirectFromNumber('pouring', this.value)">
+              </div>
+            </div>
+
+            <div class="control-field">
+              <label for="num-concessions">
+                <span>Concesiones, Hospitality y Licencias</span>
+                <span id="unit-concessions-label">$M</span>
+              </label>
+              <div class="control-inputs">
+                <input type="range" id="slider-concessions" min="0" max="80" step="1" value="0" oninput="syncDirectFromSlider('concessions', this.value)">
+                <input type="number" id="num-concessions" min="0" max="100000000" step="1" value="0" oninput="syncDirectFromNumber('concessions', this.value)">
+              </div>
+            </div>
+
+            <div class="control-field">
+              <label for="num-tickets">
+                <span>Venta de Boletos, Stand y Merchandising</span>
+                <span id="unit-tickets-label">$M</span>
+              </label>
+              <div class="control-inputs">
+                <input type="range" id="slider-tickets" min="0" max="80" step="1" value="0" oninput="syncDirectFromSlider('tickets', this.value)">
+                <input type="number" id="num-tickets" min="0" max="100000000" step="1" value="0" oninput="syncDirectFromNumber('tickets', this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top: var(--hairline); padding-top: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs);">
+            <span class="strip-label">Retornos Indirectos (EMV)</span>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-manual-emv" onchange="toggleManualEmv(this.checked)">
+              <span>Sobrescribir EMV manualmente (desacoplar del Módulo 1)</span>
+            </label>
+            <div class="control-field" id="manual-emv-field" style="display: none;">
+              <label for="num-manual-emv">
+                <span>EMV Manual para Prueba de ROI</span>
+                <span id="unit-manual-emv-label">$M</span>
+              </label>
+              <div class="control-inputs">
+                <input type="range" id="slider-manual-emv" min="0" max="200" step="1" value="90" oninput="syncManualEmvFromSlider(this.value)">
+                <input type="number" id="num-manual-emv" min="0" max="500000000" step="1" value="90" oninput="syncManualEmvFromNumber(this.value)">
+              </div>
+            </div>
+            <div class="figure-delta" id="roi-emv-source-note">
+              Vinculado en tiempo real al Módulo 1: <strong>$90.00 M</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Canonical vs Netting-off Comparison -->
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <article class="equation-card is-canonical-formula">
+            <div class="equation-header">
+              <h3 class="equation-title">Formulación Canónica Correcta</h3>
+              <span class="tag-stamp tag-positive">Estándar Farris et al.</span>
+            </div>
+            <div class="formula-symbolic">
+              Sponsorship ROI (%) = (Retornos Directos + Retornos Indirectos − Costo de Patrocinio) / Costo de Patrocinio
+            </div>
+            <div class="formula-live" id="formula-canonical-live">
+              <!-- Populated by JS -->
+            </div>
+          </article>
+
+          <article class="equation-card is-error-formula" id="card-netting-formula">
+            <div class="equation-header">
+              <h3 class="equation-title">Fórmula Errónea («Netting-Off»)</h3>
+              <span class="tag-stamp tag-error" id="badge-netting-status">Distorsión Activa</span>
+            </div>
+            <div class="formula-symbolic">
+              Netting-Off ROI (%) = [ Retornos Indirectos − (Costo − Directos) ] / (Costo − Directos)
+            </div>
+            <div class="formula-live" id="formula-netting-live">
+              <!-- Populated by JS -->
+            </div>
+          </article>
+
+          <div class="audit-alert" id="netting-audit-alert" role="status" aria-live="polite">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3 / CHARTS: WATERFALL & SENSITIVITY -->
+    <section class="section-block" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <h2 id="sec3-heading">03 · Desglose de Retornos y Sensibilidad del Sesgo de «Netting-Off»</h2>
+        <span class="section-ref">Visualización Analítica</span>
+      </div>
+      <div class="charts-grid">
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <h3>Cascada Financiera del Patrocinio</h3>
+            <p>Acumulación desde el costo inicial hasta el beneficio neto incremental (Directos + EMV − Costo).</p>
+          </div>
+          <div class="chart-wrap is-tall">
+            <canvas id="chart-waterfall" aria-label="Gráfico de cascada financiera de retornos y costos"></canvas>
+          </div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <h3>Curva de Sensibilidad: ROI Canónico vs. «Netting-Off»</h3>
+            <p>Evolución al variar los Retornos Directos de 0% a 150% del costo; la asíntota ocurre cuando Directos = Costo.</p>
+          </div>
+          <div class="chart-wrap is-tall">
+            <canvas id="chart-sensitivity" aria-label="Curva de sensibilidad del error de netting-off"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- MODULE 4: MEROMI -->
+    <section class="section-block" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <h2 id="sec4-heading">04 · Módulo MEROMI (Media Exposure Return on Marketing Investment)</h2>
+        <span class="section-ref">Sección 10.10 · Eficiencia de Exposición</span>
+      </div>
+      <p class="section-intro">
+        Cuando no existe una tarifa de mercado obvia para los resultados de la campaña, MEROMI contrasta el valor estimado de las exposiciones mediáticas logradas frente al costo de la campaña, complementando el costo efectivo por impresión frente a una referencia alternativa.
+      </p>
+
+      <div class="split-grid-roi">
+        <div class="figure-card" style="gap: var(--space-md);">
+          <div class="figure-label">
+            <span>Parámetros de Exposición MEROMI</span>
+            <span class="tag-stamp" id="meromi-mode-tag">Base Multicanal</span>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-meromi-benchmark" onchange="toggleMeromiBenchmark(this.checked)">
+            <span>Valorar exposiciones usando un CPM de Referencia Único (en lugar del EMV multicanal)</span>
+          </label>
+
+          <div class="control-field">
+            <label for="num-meromi-cpm-ref">
+              <span>CPM de Referencia Comparativa (Mercado)</span>
+              <span id="unit-meromi-cpm-label">$/1k imp.</span>
+            </label>
+            <div class="control-inputs">
+              <input type="range" id="slider-meromi-cpm-ref" min="1" max="100" step="0.5" value="20" oninput="syncMeromiCpmFromSlider(this.value)">
+              <input type="number" id="num-meromi-cpm-ref" min="0.1" max="100000" step="0.5" value="20" oninput="syncMeromiCpmFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="control-field">
+            <label for="num-meromi-cost">
+              <span>Costo de Campaña / Exposición Mediática</span>
+              <span id="unit-meromi-cost-label">$M</span>
+            </label>
+            <div class="control-inputs">
+              <input type="range" id="slider-meromi-cost" min="1" max="150" step="1" value="50" oninput="syncMeromiCostFromSlider(this.value)">
+              <input type="number" id="num-meromi-cost" min="0.01" max="100000000" step="1" value="50" oninput="syncMeromiCostFromNumber(this.value)">
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-meromi-sync-cost" checked onchange="toggleMeromiSyncCost(this.checked)">
+            <span>Igualar costo de campaña al Costo Total del Patrocinio</span>
+          </label>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <article class="equation-card">
+            <div class="equation-header">
+              <h3 class="equation-title">Cálculo de MEROMI</h3>
+              <span class="tag-stamp">Exposición Pura</span>
+            </div>
+            <div class="formula-symbolic">
+              MEROMI (%) = (Valor Estimado de Exposiciones Logradas − Costo de Campaña) / Costo de Campaña
+            </div>
+            <div class="formula-live" id="formula-meromi-live">
+              <!-- Populated by JS -->
+            </div>
+          </article>
+
+          <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));">
+            <article class="figure-card">
+              <div class="figure-label"><span>Costo por Impresión (CPI)</span></div>
+              <div class="figure-value" id="meromi-cpi">$0.009</div>
+              <div class="figure-delta" id="meromi-cpi-sub">Costo / Impresiones totales</div>
+            </article>
+            <article class="figure-card">
+              <div class="figure-label"><span>CPM Efectivo vs. Referencia</span></div>
+              <div class="figure-value" id="meromi-eff-cpm">$9.09</div>
+              <div class="figure-delta" id="meromi-cpm-delta">Referencia: <strong>$20.00</strong></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 5: AUDIT TABLE & FINANCIAL CONSISTENCY -->
+    <section class="section-block" aria-labelledby="sec5-heading">
+      <div class="section-head">
+        <h2 id="sec5-heading">05 · Tabla de Auditoría y Verificación de Consistencia Financiera</h2>
+        <span class="section-ref">Control Contable</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="charter-table">
+          <thead>
+            <tr>
+              <th>Concepto Contable / Métrica</th>
+              <th class="num-col">Método Canónico (Farris et al.)</th>
+              <th class="num-col">Método «Netting-Off»</th>
+              <th class="num-col">Desviación</th>
+              <th>Diagnóstico</th>
+            </tr>
+          </thead>
+          <tbody id="audit-table-body">
+            <!-- Populated by JS -->
+          </tbody>
+          <tfoot id="audit-table-foot">
+            <!-- Populated by JS -->
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="consistency-grid" id="consistency-grid">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="container-inner doc-footer">
+    <div>
+      <strong>Base metodológica:</strong> Farris, P. W., Bendle, N. T., Pfeifer, P. E., y Reibstein, D. J. — <em>Marketing Metrics</em> (Secciones 10.9 y 10.10: Equivalent Media Value, Sponsorship ROI y Media Exposure Return on Marketing Investment).
+    </div>
+    <div>
+      <strong>Casos de referencia incorporados:</strong> General Image Inc. (EMV multicanal de $500), Local Brew / City Football (ROI canónico de 100% frente a 125% y −500% por compensación) y Travel Portal en Fórmula 1 (MEROMI y costo de ¥20 por impresión).
+    </div>
+  </footer>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* ========================================================================
+       1. REFERENCE DATA & PRESETS (Template literals for safe strings)
+       ======================================================================== */
+    const CHANNEL_META = [
+      {
+        id: 'vallas',
+        name: `Vallas y Estática en Recinto`,
+        hint: `Exposición física perimetral y exterior`
+      },
+      {
+        id: 'programa',
+        name: `Programas de Mano / Impresos`,
+        hint: `Publicaciones oficiales del evento`
+      },
+      {
+        id: 'led',
+        name: `Pantallas LED y Marcadores`,
+        hint: `Impactos digitales en vivo dentro del estadio`
+      },
+      {
+        id: 'transmision',
+        name: `Menciones en Transmisión (TV / Stream)`,
+        hint: `Cobertura audiovisual orgánica y menciones`
+      },
+      {
+        id: 'social',
+        name: `Redes Sociales (Medios Ganados)`,
+        hint: `Impresiones virales y alcance compartido`
+      }
+    ];
+
+    const PRESETS = {
+      local_brew_std: {
+        id: 'local_brew_std',
+        label: `Local Brew — Estándar`,
+        scaleMode: 'millions_usd',
+        cost: 50,
+        direct: { pouring: 10, concessions: 0, tickets: 0 },
+        manualEmvEnabled: false,
+        manualEmv: 90,
+        meromiUseBenchmark: false,
+        meromiCpmRef: 20,
+        meromiSyncCost: true,
+        meromiCost: 50,
+        channels: {
+          vallas:      { ots: 0,    cpm: 10, coef: 1.00 },
+          programa:    { ots: 0,    cpm: 15, coef: 1.00 },
+          led:         { ots: 1000, cpm: 15, coef: 1.00 },
+          transmision: { ots: 3000, cpm: 20, coef: 1.00 },
+          social:      { ots: 1500, cpm: 10, coef: 1.00 }
+        }
+      },
+      local_brew_extreme: {
+        id: 'local_brew_extreme',
+        label: `Local Brew — Caso Extremo`,
+        scaleMode: 'millions_usd',
+        cost: 50,
+        direct: { pouring: 60, concessions: 0, tickets: 0 },
+        manualEmvEnabled: false,
+        manualEmv: 40,
+        meromiUseBenchmark: false,
+        meromiCpmRef: 20,
+        meromiSyncCost: true,
+        meromiCost: 50,
+        channels: {
+          vallas:      { ots: 0,    cpm: 10, coef: 1.00 },
+          programa:    { ots: 0,    cpm: 15, coef: 1.00 },
+          led:         { ots: 500,  cpm: 10, coef: 1.00 },
+          transmision: { ots: 1500, cpm: 20, coef: 1.00 },
+          social:      { ots: 500,  cpm: 10, coef: 1.00 }
+        }
+      },
+      general_image: {
+        id: 'general_image',
+        label: `General Image Inc.`,
+        scaleMode: 'exact_usd',
+        cost: 350,
+        direct: { pouring: 0, concessions: 0, tickets: 0 },
+        manualEmvEnabled: false,
+        manualEmv: 500,
+        meromiUseBenchmark: false,
+        meromiCpmRef: 2,
+        meromiSyncCost: true,
+        meromiCost: 350,
+        channels: {
+          vallas:      { ots: 400, cpm: 1, coef: 1.00 },
+          programa:    { ots: 25,  cpm: 4, coef: 1.00 },
+          led:         { ots: 0,   cpm: 5, coef: 1.00 },
+          transmision: { ots: 0,   cpm: 8, coef: 1.00 },
+          social:      { ots: 0,   cpm: 3, coef: 1.00 }
+        }
+      },
+      f1_meromi: {
+        id: 'f1_meromi',
+        label: `Portal de Viajes F1 — MEROMI`,
+        scaleMode: 'exact_jpy',
+        cost: 10000000,
+        direct: { pouring: 0, concessions: 0, tickets: 0 },
+        manualEmvEnabled: false,
+        manualEmv: 15000000,
+        meromiUseBenchmark: true,
+        meromiCpmRef: 30000,
+        meromiSyncCost: true,
+        meromiCost: 10000000,
+        channels: {
+          vallas:      { ots: 100, cpm: 25000, coef: 1.00 },
+          programa:    { ots: 0,   cpm: 10000, coef: 1.00 },
+          led:         { ots: 0,   cpm: 20000, coef: 1.00 },
+          transmision: { ots: 400, cpm: 31250, coef: 1.00 },
+          social:      { ots: 0,   cpm: 15000, coef: 1.00 }
+        }
+      }
+    };
+
+    const SCALE_CONFIG = {
+      millions_usd: {
+        currency: '$',
+        suffix: 'M',
+        otsUnit: 'M',
+        otsLabel: 'OTS (M)',
+        otsFullUnit: 'millones de imp.',
+        costMax: 150,
+        costStep: 1,
+        directMax: 120,
+        directStep: 1,
+        otsMax: 5000,
+        otsStep: 50,
+        cpmMax: 100,
+        cpmStep: 0.5,
+        meromiCpmMax: 100,
+        meromiCpmStep: 0.5
+      },
+      exact_usd: {
+        currency: '$',
+        suffix: '',
+        otsUnit: 'k',
+        otsLabel: 'OTS (miles)',
+        otsFullUnit: 'miles de imp.',
+        costMax: 5000,
+        costStep: 25,
+        directMax: 5000,
+        directStep: 25,
+        otsMax: 2000,
+        otsStep: 5,
+        cpmMax: 50,
+        cpmStep: 0.5,
+        meromiCpmMax: 50,
+        meromiCpmStep: 0.5
+      },
+      exact_jpy: {
+        currency: '¥',
+        suffix: '',
+        otsUnit: 'k',
+        otsLabel: 'OTS (miles)',
+        otsFullUnit: 'miles de imp.',
+        costMax: 30000000,
+        costStep: 500000,
+        directMax: 30000000,
+        directStep: 500000,
+        otsMax: 2000,
+        otsStep: 10,
+        cpmMax: 60000,
+        cpmStep: 500,
+        meromiCpmMax: 60000,
+        meromiCpmStep: 500
+      }
+    };
+
+    /* ========================================================================
+       2. STATE & CHART INSTANCES
+       ======================================================================== */
+    let appState = clonePreset(PRESETS.local_brew_std);
+    let emvChart = null;
+    let waterfallChart = null;
+    let sensitivityChart = null;
+    let saveTimer = null;
+
+    function clonePreset(p) {
+      return JSON.parse(JSON.stringify(p));
+    }
+
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    /* ========================================================================
+       3. FORMATTING HELPERS
+       ======================================================================== */
+    function formatMoney(val, scaleMode) {
+      const cfg = SCALE_CONFIG[scaleMode] || SCALE_CONFIG.millions_usd;
+      const abs = Math.abs(val);
+      const sign = val < 0 ? '−' : '';
+      if (scaleMode === 'millions_usd') {
+        return `${sign}${cfg.currency}${abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M`;
+      }
+      if (scaleMode === 'exact_jpy') {
+        return `${sign}${cfg.currency}${Math.round(abs).toLocaleString('en-US')}`;
+      }
+      return `${sign}${cfg.currency}${abs.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatSignedMoney(val, scaleMode) {
+      if (val > 0) return `+${formatMoney(val, scaleMode)}`;
+      return formatMoney(val, scaleMode);
+    }
+
+    function formatPct(val) {
+      if (val === null || !Number.isFinite(val)) return `Indeterminado (÷0)`;
+      const sign = val > 0 ? '+' : (val < 0 ? '−' : '');
+      return `${sign}${Math.abs(val).toFixed(1)}%`;
+    }
+
+    function formatPP(val) {
+      if (val === null || !Number.isFinite(val)) return `Indeterminado`;
+      const sign = val > 0 ? '+' : (val < 0 ? '−' : '');
+      return `${sign}${Math.abs(val).toFixed(1)} pp`;
+    }
+
+    function formatCPM(val, scaleMode) {
+      const cfg = SCALE_CONFIG[scaleMode] || SCALE_CONFIG.millions_usd;
+      if (val === null || !Number.isFinite(val)) return `—`;
+      if (scaleMode === 'exact_jpy') {
+        return `${cfg.currency}${Math.round(val).toLocaleString('en-US')}`;
+      }
+      return `${cfg.currency}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatCPI(val, scaleMode) {
+      const cfg = SCALE_CONFIG[scaleMode] || SCALE_CONFIG.millions_usd;
+      if (val === null || !Number.isFinite(val)) return `—`;
+      if (scaleMode === 'exact_jpy') {
+        return `${cfg.currency}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+      return `${cfg.currency}${val.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
+    }
+
+    /* ========================================================================
+       4. CORE FINANCIAL CALCULATIONS (Farris et al. Sec. 10.9 & 10.10)
+       ======================================================================== */
+    function computeModel() {
+      const mode = appState.scaleMode;
+      const cfg = SCALE_CONFIG[mode] || SCALE_CONFIG.millions_usd;
+
+      // 1. EMV Multichannel Calculation
+      // In millions_usd: ots is in Millions, money is in Millions -> (ots * 1e6 / 1000 * cpm) / 1e6 = ots * cpm / 1000
+      // In exact_usd / exact_jpy: ots is in Thousands (k), money is in exact units -> (ots * 1000 / 1000 * cpm) = ots * cpm
+      const channelFactor = (mode === 'millions_usd') ? (1 / 1000) : 1;
+
+      const channelResults = CHANNEL_META.map(meta => {
+        const ch = appState.channels[meta.id] || { ots: 0, cpm: 0, coef: 1 };
+        const ots = Math.max(0, Number(ch.ots) || 0);
+        const cpm = Math.max(0, Number(ch.cpm) || 0);
+        const coef = Math.max(0.05, Math.min(2.0, Number(ch.coef) || 1));
+        const gross = ots * cpm * channelFactor;
+        const weighted = gross * coef;
+        return {
+          id: meta.id,
+          name: meta.name,
+          hint: meta.hint,
+          ots,
+          cpm,
+          coef,
+          gross,
+          weighted
+        };
+      });
+
+      const totalOtsUnit = channelResults.reduce((acc, c) => acc + c.ots, 0);
+      const totalImpressions = (mode === 'millions_usd') ? totalOtsUnit * 1e6 : totalOtsUnit * 1e3;
+      const emvGross = channelResults.reduce((acc, c) => acc + c.gross, 0);
+      const emvWeighted = channelResults.reduce((acc, c) => acc + c.weighted, 0);
+
+      // Add shares
+      channelResults.forEach(c => {
+        c.share = emvWeighted > 0 ? (c.weighted / emvWeighted) * 100 : 0;
+      });
+
+      // 2. Sponsorship ROI & Netting-Off Audit
+      const cost = Math.max(0.0001, Number(appState.cost) || 0);
+      const dPouring = Math.max(0, Number(appState.direct.pouring) || 0);
+      const dConcessions = Math.max(0, Number(appState.direct.concessions) || 0);
+      const dTickets = Math.max(0, Number(appState.direct.tickets) || 0);
+      const totalDirect = dPouring + dConcessions + dTickets;
+
+      const indirectReturns = appState.manualEmvEnabled ? Math.max(0, Number(appState.manualEmv) || 0) : emvWeighted;
+      const totalReturns = totalDirect + indirectReturns;
+      const netProfit = totalReturns - cost;
+
+      // Canonical Formula: (Direct + Indirect - Cost) / Cost
+      const canonicalRoi = (netProfit / cost) * 100;
+
+      // Erroneous Netting-Off Formula: (Indirect - (Cost - Direct)) / (Cost - Direct)
+      const nettedCost = cost - totalDirect;
+      const nettingNumerator = indirectReturns - nettedCost; // algebraically equal to netProfit
+      let nettingRoi = null;
+      let nettingStatus = 'ok'; // 'ok' | 'inflated' | 'zero_div' | 'inverted'
+      let distortionPP = null;
+
+      if (Math.abs(nettedCost) < 1e-9) {
+        nettingRoi = null;
+        nettingStatus = 'zero_div';
+      } else {
+        nettingRoi = (nettingNumerator / nettedCost) * 100;
+        distortionPP = nettingRoi - canonicalRoi;
+        if (nettedCost < 0) {
+          nettingStatus = 'inverted';
+        } else if (totalDirect > 0) {
+          nettingStatus = 'inflated';
+        } else {
+          nettingStatus = 'ok';
+        }
+      }
+
+      // 3. MEROMI (Media Exposure Return on Marketing Investment)
+      const meromiCost = appState.meromiSyncCost ? cost : Math.max(0.0001, Number(appState.meromiCost) || 0);
+      const meromiCpmRef = Math.max(0, Number(appState.meromiCpmRef) || 0);
+      const benchmarkExposureVal = totalOtsUnit * meromiCpmRef * channelFactor;
+      const estimatedExposureVal = appState.meromiUseBenchmark ? benchmarkExposureVal : indirectReturns;
+      const meromiPct = ((estimatedExposureVal - meromiCost) / meromiCost) * 100;
+
+      // Cost per impression & Effective CPM (always in base currency units: USD or JPY)
+      const meromiCostBase = (mode === 'millions_usd') ? meromiCost * 1e6 : meromiCost;
+      const cpi = totalImpressions > 0 ? meromiCostBase / totalImpressions : null;
+      const effectiveCpm = totalImpressions > 0 ? (meromiCostBase / totalImpressions) * 1000 : null;
+
+      return {
+        mode,
+        cfg,
+        channelResults,
+        totalOtsUnit,
+        totalImpressions,
+        emvGross,
+        emvWeighted,
+        cost,
+        dPouring,
+        dConcessions,
+        dTickets,
+        totalDirect,
+        indirectReturns,
+        totalReturns,
+        netProfit,
+        canonicalRoi,
+        nettedCost,
+        nettingNumerator,
+        nettingRoi,
+        nettingStatus,
+        distortionPP,
+        meromiCost,
+        meromiCpmRef,
+        benchmarkExposureVal,
+        estimatedExposureVal,
+        meromiPct,
+        cpi,
+        effectiveCpm
+      };
+    }
+
+    /* ========================================================================
+       5. DOM RENDERING & BUILDERS
+       ======================================================================== */
+    function buildChannelCards() {
+      const container = document.getElementById('channel-list');
+      if (!container) return;
+      const cfg = SCALE_CONFIG[appState.scaleMode] || SCALE_CONFIG.millions_usd;
+
+      container.innerHTML = CHANNEL_META.map(meta => {
+        const ch = appState.channels[meta.id] || { ots: 0, cpm: 0, coef: 1 };
+        return `
+          <div class="channel-card" id="card-ch-${meta.id}">
+            <div class="channel-header">
+              <div class="channel-title-wrap">
+                <span class="channel-name">${meta.name}</span>
+                <span class="channel-hint">${meta.hint}</span>
+              </div>
+              <div class="channel-result">
+                <div class="channel-emv-val" id="val-ch-${meta.id}">$0</div>
+                <div class="channel-hint" id="share-ch-${meta.id}">0.0% del EMV</div>
+              </div>
+            </div>
+            <div class="channel-share-bar-track" aria-hidden="true">
+              <div class="channel-share-bar-fill" id="bar-ch-${meta.id}" style="width: 0%;"></div>
+            </div>
+            <div class="channel-controls">
+              <div class="control-field">
+                <label for="num-ots-${meta.id}">
+                  <span>Impresiones</span>
+                  <span class="ots-unit-lbl">${cfg.otsLabel}</span>
+                </label>
+                <div class="control-inputs is-compact">
+                  <input type="range" id="slider-ots-${meta.id}" min="0" max="${cfg.otsMax}" step="${cfg.otsStep}" value="${ch.ots}" oninput="syncChannelFromSlider('${meta.id}', 'ots', this.value)">
+                  <input type="number" id="num-ots-${meta.id}" min="0" max="1000000" step="${cfg.otsStep}" value="${ch.ots}" oninput="syncChannelFromNumber('${meta.id}', 'ots', this.value)">
+                </div>
+              </div>
+
+              <div class="control-field">
+                <label for="num-cpm-${meta.id}">
+                  <span>Tarifa CPM</span>
+                  <span class="cpm-unit-lbl">${cfg.currency}/1k</span>
+                </label>
+                <div class="control-inputs is-compact">
+                  <input type="range" id="slider-cpm-${meta.id}" min="0" max="${cfg.cpmMax}" step="${cfg.cpmStep}" value="${ch.cpm}" oninput="syncChannelFromSlider('${meta.id}', 'cpm', this.value)">
+                  <input type="number" id="num-cpm-${meta.id}" min="0" max="500000" step="${cfg.cpmStep}" value="${ch.cpm}" oninput="syncChannelFromNumber('${meta.id}', 'cpm', this.value)">
+                </div>
+              </div>
+
+              <div class="control-field">
+                <label for="num-coef-${meta.id}">
+                  <span>Calidad / Atención</span>
+                  <span>0.10–1.50×</span>
+                </label>
+                <div class="control-inputs is-compact">
+                  <input type="range" id="slider-coef-${meta.id}" min="0.10" max="1.50" step="0.05" value="${ch.coef}" oninput="syncChannelFromSlider('${meta.id}', 'coef', this.value)">
+                  <input type="number" id="num-coef-${meta.id}" min="0.10" max="2.00" step="0.05" value="${ch.coef}" oninput="syncChannelFromNumber('${meta.id}', 'coef', this.value)">
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function syncControlBoundsToState() {
+      const mode = appState.scaleMode;
+      const cfg = SCALE_CONFIG[mode] || SCALE_CONFIG.millions_usd;
+
+      const scaleSelect = document.getElementById('select-scale');
+      if (scaleSelect) scaleSelect.value = mode;
+
+      // Update unit labels
+      const unitStr = cfg.suffix ? `${cfg.currency}${cfg.suffix}` : cfg.currency;
+      const setTxt = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setTxt('unit-cost-label', unitStr);
+      setTxt('unit-pouring-label', unitStr);
+      setTxt('unit-concessions-label', unitStr);
+      setTxt('unit-tickets-label', unitStr);
+      setTxt('unit-manual-emv-label', unitStr);
+      setTxt('unit-meromi-cost-label', unitStr);
+      setTxt('unit-meromi-cpm-label', `${cfg.currency}/1k imp.`);
+
+      // Update ROI sliders & numbers
+      const bindPair = (sliderId, numId, val, minVal, maxVal, stepVal) => {
+        const sl = document.getElementById(sliderId);
+        const nm = document.getElementById(numId);
+        if (sl) {
+          sl.min = minVal;
+          sl.max = Math.max(maxVal, val);
+          sl.step = stepVal;
+          sl.value = val;
+        }
+        if (nm) {
+          nm.min = minVal;
+          nm.step = stepVal;
+          nm.value = val;
+        }
+      };
+
+      bindPair('slider-cost', 'num-cost', appState.cost, cfg.costStep, cfg.costMax, cfg.costStep);
+      bindPair('slider-pouring', 'num-pouring', appState.direct.pouring, 0, cfg.directMax, cfg.directStep);
+      bindPair('slider-concessions', 'num-concessions', appState.direct.concessions, 0, cfg.directMax, cfg.directStep);
+      bindPair('slider-tickets', 'num-tickets', appState.direct.tickets, 0, cfg.directMax, cfg.directStep);
+      bindPair('slider-manual-emv', 'num-manual-emv', appState.manualEmv, 0, cfg.costMax * 2, cfg.costStep);
+      bindPair('slider-meromi-cpm-ref', 'num-meromi-cpm-ref', appState.meromiCpmRef, 0.5, cfg.meromiCpmMax, cfg.meromiCpmStep);
+      bindPair('slider-meromi-cost', 'num-meromi-cost', appState.meromiCost, cfg.costStep, cfg.costMax, cfg.costStep);
+
+      // Checkboxes
+      const chkManual = document.getElementById('chk-manual-emv');
+      if (chkManual) chkManual.checked = Boolean(appState.manualEmvEnabled);
+      const manualWrap = document.getElementById('manual-emv-field');
+      if (manualWrap) manualWrap.style.display = appState.manualEmvEnabled ? 'flex' : 'none';
+
+      const chkBench = document.getElementById('chk-meromi-benchmark');
+      if (chkBench) chkBench.checked = Boolean(appState.meromiUseBenchmark);
+
+      const chkSync = document.getElementById('chk-meromi-sync-cost');
+      if (chkSync) chkSync.checked = Boolean(appState.meromiSyncCost);
+      const meromiCostSl = document.getElementById('slider-meromi-cost');
+      const meromiCostNm = document.getElementById('num-meromi-cost');
+      if (meromiCostSl) meromiCostSl.disabled = Boolean(appState.meromiSyncCost);
+      if (meromiCostNm) meromiCostNm.disabled = Boolean(appState.meromiSyncCost);
+
+      // Preset button states
+      Object.keys(PRESETS).forEach(k => {
+        const btn = document.getElementById(`preset-${k}`);
+        if (btn) btn.setAttribute('aria-pressed', appState.id === k ? 'true' : 'false');
+      });
+
+      // Channel inputs
+      buildChannelCards();
+    }
+
+    function renderAll() {
+      const m = computeModel();
+      const mode = m.mode;
+
+      // 1. Update KPI Cards
+      const kpiEmvTotal = document.getElementById('kpi-emv-total');
+      const kpiEmvSub = document.getElementById('kpi-emv-sub');
+      if (kpiEmvTotal) kpiEmvTotal.textContent = formatMoney(m.indirectReturns, mode);
+      if (kpiEmvSub) {
+        kpiEmvSub.innerHTML = appState.manualEmvEnabled
+          ? `Modo manual activo (Multicanal: <strong>${formatMoney(m.emvWeighted, mode)}</strong>)`
+          : `EMV bruto sin ponderar: <strong>${formatMoney(m.emvGross, mode)}</strong>`;
+      }
+
+      const kpiCanRoi = document.getElementById('kpi-canonical-roi');
+      const kpiCanSub = document.getElementById('kpi-canonical-sub');
+      const kpiRoiTag = document.getElementById('kpi-roi-tag');
+      if (kpiCanRoi) {
+        kpiCanRoi.textContent = formatPct(m.canonicalRoi);
+        kpiCanRoi.className = `figure-value ${m.canonicalRoi >= 0 ? 'is-positive' : 'is-negative'}`;
+      }
+      if (kpiCanSub) {
+        kpiCanSub.innerHTML = `Utilidad neta incremental: <strong>${formatSignedMoney(m.netProfit, mode)}</strong>`;
+      }
+      if (kpiRoiTag) {
+        kpiRoiTag.className = `tag-stamp ${m.canonicalRoi >= 0 ? 'tag-positive' : 'tag-error'}`;
+        kpiRoiTag.textContent = m.canonicalRoi >= 0 ? `Fórmula Válida` : `Pérdida Neta`;
+      }
+
+      const kpiNetRoi = document.getElementById('kpi-netting-roi');
+      const kpiNetSub = document.getElementById('kpi-netting-sub');
+      const kpiNetTag = document.getElementById('kpi-netting-tag');
+      if (kpiNetRoi) {
+        kpiNetRoi.textContent = formatPct(m.nettingRoi);
+        kpiNetRoi.className = `figure-value ${m.nettingStatus === 'ok' ? 'is-positive' : (m.nettingStatus === 'inflated' ? 'is-warning' : 'is-negative')}`;
+      }
+      if (kpiNetSub) {
+        if (m.nettingStatus === 'ok') {
+          kpiNetSub.innerHTML = `Sin distorsión (Directos = 0): <strong>0.0 pp</strong>`;
+        } else if (m.nettingStatus === 'zero_div') {
+          kpiNetSub.innerHTML = `Singularidad: <strong>Costo neto = 0</strong>`;
+        } else {
+          kpiNetSub.innerHTML = `Distorsión contable: <strong>${formatPP(m.distortionPP)}</strong>`;
+        }
+      }
+      if (kpiNetTag) {
+        if (m.nettingStatus === 'ok') {
+          kpiNetTag.className = 'tag-stamp tag-positive';
+          kpiNetTag.textContent = `Coincide (Sin Directos)`;
+        } else if (m.nettingStatus === 'inflated') {
+          kpiNetTag.className = 'tag-stamp tag-warning';
+          kpiNetTag.textContent = `Sesgo Inflacionario`;
+        } else {
+          kpiNetTag.className = 'tag-stamp tag-error';
+          kpiNetTag.textContent = `Anomalía Crítica`;
+        }
+      }
+
+      const kpiMeromi = document.getElementById('kpi-meromi');
+      const kpiMeromiSub = document.getElementById('kpi-meromi-sub');
+      if (kpiMeromi) {
+        kpiMeromi.textContent = formatPct(m.meromiPct);
+        kpiMeromi.className = `figure-value ${m.meromiPct >= 0 ? 'is-positive' : 'is-negative'}`;
+      }
+      if (kpiMeromiSub) {
+        kpiMeromiSub.innerHTML = m.effectiveCpm !== null
+          ? `CPM efectivo logrado: <strong>${formatCPM(m.effectiveCpm, mode)}</strong>`
+          : `Sin impresiones registradas`;
+      }
+
+      // 2. Update Module 1 Channel Cards & Totals
+      m.channelResults.forEach(c => {
+        const card = document.getElementById(`card-ch-${c.id}`);
+        const valEl = document.getElementById(`val-ch-${c.id}`);
+        const shareEl = document.getElementById(`share-ch-${c.id}`);
+        const barEl = document.getElementById(`bar-ch-${c.id}`);
+        if (card) card.classList.toggle('is-active', c.weighted > 0);
+        if (valEl) valEl.textContent = formatMoney(c.weighted, mode);
+        if (shareEl) shareEl.textContent = `${c.share.toFixed(1)}% del EMV (${c.coef.toFixed(2)}×)`;
+        if (barEl) barEl.style.width = `${Math.min(100, c.share).toFixed(1)}%`;
+      });
+
+      const elTotOts = document.getElementById('emv-total-ots');
+      const elGross = document.getElementById('emv-gross-val');
+      const elWeighted = document.getElementById('emv-weighted-val');
+      if (elTotOts) {
+        elTotOts.textContent = `${m.totalOtsUnit.toLocaleString('en-US')} ${m.cfg.otsFullUnit}`;
+      }
+      if (elGross) elGross.textContent = formatMoney(m.emvGross, mode);
+      if (elWeighted) elWeighted.textContent = formatMoney(m.emvWeighted, mode);
+
+      // 3. Update Module 2 Badges, Equations, and Alert
+      const directBadge = document.getElementById('roi-direct-total-badge');
+      if (directBadge) directBadge.textContent = `Directos: ${formatMoney(m.totalDirect, mode)}`;
+
+      const emvSrcNote = document.getElementById('roi-emv-source-note');
+      if (emvSrcNote) {
+        emvSrcNote.innerHTML = appState.manualEmvEnabled
+          ? `EMV manual activo en ROI: <strong>${formatMoney(m.indirectReturns, mode)}</strong>`
+          : `Vinculado en tiempo real al Módulo 1: <strong>${formatMoney(m.emvWeighted, mode)}</strong>`;
+      }
+
+      const canLive = document.getElementById('formula-canonical-live');
+      if (canLive) {
+        canLive.innerHTML = `
+          <span>ROI =</span>
+          <span class="fraction">
+            <span class="num">${formatMoney(m.totalDirect, mode)} + ${formatMoney(m.indirectReturns, mode)} − ${formatMoney(m.cost, mode)}</span>
+            <span class="den">${formatMoney(m.cost, mode)}</span>
+          </span>
+          <span>=</span>
+          <span class="fraction">
+            <span class="num">${formatSignedMoney(m.netProfit, mode)}</span>
+            <span class="den">${formatMoney(m.cost, mode)}</span>
+          </span>
+          <span class="formula-equals">= ${formatPct(m.canonicalRoi)}</span>
+        `;
+      }
+
+      const netCard = document.getElementById('card-netting-formula');
+      const netBadge = document.getElementById('badge-netting-status');
+      const netLive = document.getElementById('formula-netting-live');
+      if (netCard) {
+        netCard.classList.toggle('is-error-formula', m.nettingStatus !== 'ok');
+      }
+      if (netBadge) {
+        if (m.nettingStatus === 'ok') {
+          netBadge.className = 'tag-stamp tag-positive';
+          netBadge.textContent = `Sin compensación`;
+        } else if (m.nettingStatus === 'inflated') {
+          netBadge.className = 'tag-stamp tag-warning';
+          netBadge.textContent = `Sobreestimación (+${m.distortionPP.toFixed(1)} pp)`;
+        } else if (m.nettingStatus === 'zero_div') {
+          netBadge.className = 'tag-stamp tag-error';
+          netBadge.textContent = `División por cero`;
+        } else {
+          netBadge.className = 'tag-stamp tag-error';
+          netBadge.textContent = `Signo Invertido Absurdo`;
+        }
+      }
+      if (netLive) {
+        netLive.innerHTML = `
+          <span>ROI<sub>err</sub> =</span>
+          <span class="fraction">
+            <span class="num">${formatMoney(m.indirectReturns, mode)} − (${formatMoney(m.cost, mode)} − ${formatMoney(m.totalDirect, mode)})</span>
+            <span class="den">${formatMoney(m.cost, mode)} − ${formatMoney(m.totalDirect, mode)}</span>
+          </span>
+          <span>=</span>
+          <span class="fraction">
+            <span class="num">${formatSignedMoney(m.nettingNumerator, mode)}</span>
+            <span class="den">${formatMoney(m.nettedCost, mode)}</span>
+          </span>
+          <span class="formula-equals">= ${formatPct(m.nettingRoi)}</span>
+        `;
+      }
+
+      const alertBox = document.getElementById('netting-audit-alert');
+      if (alertBox) {
+        if (m.nettingStatus === 'ok') {
+          alertBox.className = 'audit-alert';
+          alertBox.innerHTML = `
+            <div class="audit-alert-title"><i data-lucide="check-circle-2" aria-hidden="true"></i> Consistencia Verificada</div>
+            <p>Al no existir retornos directos comerciales (${formatMoney(0, mode)}), ambos métodos producen exactamente el mismo resultado (${formatPct(m.canonicalRoi)}). Agregue retornos directos para observar cómo el netting-off distorsiona la base de inversión.</p>
+          `;
+        } else if (m.nettingStatus === 'inflated') {
+          alertBox.className = 'audit-alert is-warning';
+          alertBox.innerHTML = `
+            <div class="audit-alert-title"><i data-lucide="alert-triangle" aria-hidden="true"></i> Alerta de Sesgo Inflacionario (+${m.distortionPP.toFixed(1)} pp)</div>
+            <p>Al restar ${formatMoney(m.totalDirect, mode)} de retornos directos al costo (${formatMoney(m.cost, mode)}), el denominador se encoge artificialmente a ${formatMoney(m.nettedCost, mode)}. Esto eleva el ROI aparente de ${formatPct(m.canonicalRoi)} a ${formatPct(m.nettingRoi)} sin que haya cambiado la rentabilidad real de ${formatSignedMoney(m.netProfit, mode)}.</p>
+          `;
+        } else if (m.nettingStatus === 'zero_div') {
+          alertBox.className = 'audit-alert is-error';
+          alertBox.innerHTML = `
+            <div class="audit-alert-title"><i data-lucide="octagon-alert" aria-hidden="true"></i> Error Crítico: Denominador Nulo</div>
+            <p>Los retornos directos (${formatMoney(m.totalDirect, mode)}) igualan exactamente al costo del patrocinio (${formatMoney(m.cost, mode)}). La fórmula de netting-off colapsa por división entre cero, mientras que la formulación canónica reporta con precisión un ROI de ${formatPct(m.canonicalRoi)}.</p>
+          `;
+        } else {
+          alertBox.className = 'audit-alert is-error';
+          alertBox.innerHTML = `
+            <div class="audit-alert-title"><i data-lucide="octagon-alert" aria-hidden="true"></i> Alerta Matemática Crítica: Denominador Negativo (${formatMoney(m.nettedCost, mode)})</div>
+            <p>Los retornos directos (${formatMoney(m.totalDirect, mode)}) superan al costo total del patrocinio (${formatMoney(m.cost, mode)}). El netting-off genera un costo neto negativo (${formatMoney(m.nettedCost, mode)}) que invierte absurdamente el resultado a <strong>${formatPct(m.nettingRoi)}</strong>, pese a que la empresa obtiene una utilidad incremental positiva de <strong>${formatSignedMoney(m.netProfit, mode)}</strong> (ROI real de <strong>${formatPct(m.canonicalRoi)}</strong>).</p>
+          `;
+        }
+      }
+
+      // 4. Update Module 4 MEROMI
+      const meromiTag = document.getElementById('meromi-mode-tag');
+      if (meromiTag) {
+        meromiTag.textContent = appState.meromiUseBenchmark ? `CPM de Referencia` : `Base Multicanal`;
+      }
+      const meromiLive = document.getElementById('formula-meromi-live');
+      if (meromiLive) {
+        meromiLive.innerHTML = `
+          <span>MEROMI =</span>
+          <span class="fraction">
+            <span class="num">${formatMoney(m.estimatedExposureVal, mode)} − ${formatMoney(m.meromiCost, mode)}</span>
+            <span class="den">${formatMoney(m.meromiCost, mode)}</span>
+          </span>
+          <span class="formula-equals">= ${formatPct(m.meromiPct)}</span>
+        `;
+      }
+      const meromiCpi = document.getElementById('meromi-cpi');
+      const meromiCpiSub = document.getElementById('meromi-cpi-sub');
+      const meromiEffCpm = document.getElementById('meromi-eff-cpm');
+      const meromiCpmDelta = document.getElementById('meromi-cpm-delta');
+      if (meromiCpi) meromiCpi.textContent = formatCPI(m.cpi, mode);
+      if (meromiCpiSub) {
+        meromiCpiSub.textContent = `${m.totalImpressions.toLocaleString('en-US')} impresiones logradas`;
+      }
+      if (meromiEffCpm) meromiEffCpm.textContent = formatCPM(m.effectiveCpm, mode);
+      if (meromiCpmDelta) {
+        const diff = m.effectiveCpm !== null ? m.meromiCpmRef - m.effectiveCpm : 0;
+        const badgeWord = diff >= 0 ? `ahorro de ${formatCPM(diff, mode)}/1k` : `sobrecosto de ${formatCPM(Math.abs(diff), mode)}/1k`;
+        meromiCpmDelta.innerHTML = `Ref. mercado: <strong>${formatCPM(m.meromiCpmRef, mode)}</strong> (${badgeWord})`;
+      }
+
+      // 5. Update Audit Table & Consistency Cards
+      renderAuditTable(m);
+      renderConsistencyChecks(m);
+
+      // 6. Update Charts
+      updateCharts(m);
+
+      // 7. Refresh Lucide icons
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderAuditTable(m) {
+      const tbody = document.getElementById('audit-table-body');
+      const tfoot = document.getElementById('audit-table-foot');
+      if (!tbody || !tfoot) return;
+
+      const mode = m.mode;
+      const rows = [
+        {
+          concept: `Costo base reconocido en denominador`,
+          canonical: formatMoney(m.cost, mode),
+          netting: formatMoney(m.nettedCost, mode),
+          diff: formatSignedMoney(m.nettedCost - m.cost, mode),
+          diag: m.totalDirect === 0
+            ? `<span class="tag-stamp tag-positive">Idéntico</span>`
+            : (m.nettedCost <= 0
+                ? `<span class="tag-stamp tag-error">Base Inválida</span>`
+                : `<span class="tag-stamp tag-warning">Subestimado</span>`)
+        },
+        {
+          concept: `Retornos directos comerciales (Pouring / Concesiones / Tickets)`,
+          canonical: formatMoney(m.totalDirect, mode),
+          netting: `Neteado en costo`,
+          diff: `Desplazado al den.`,
+          diag: `<span class="tag-stamp">Debe ir en numerador</span>`
+        },
+        {
+          concept: `Retornos indirectos mediáticos (EMV ajustado)`,
+          canonical: formatMoney(m.indirectReturns, mode),
+          netting: formatMoney(m.indirectReturns, mode),
+          diff: formatMoney(0, mode),
+          diag: `<span class="tag-stamp tag-positive">Consistente</span>`
+        },
+        {
+          concept: `Utilidad neta incremental atribuible (Numerador)`,
+          canonical: formatSignedMoney(m.netProfit, mode),
+          netting: formatSignedMoney(m.nettingNumerator, mode),
+          diff: formatMoney(0, mode),
+          diag: `<span class="tag-stamp tag-positive">Numerador igual</span>`
+        },
+        {
+          concept: `MEROMI (Retorno solo sobre exposición mediática)`,
+          canonical: formatPct(m.meromiPct),
+          netting: `No aplica`,
+          diff: `${formatPP(m.meromiPct - m.canonicalRoi)} vs. ROI total`,
+          diag: `<span class="tag-stamp">Excluye directos</span>`
+        }
+      ];
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.concept}</td>
+          <td class="num-col">${r.canonical}</td>
+          <td class="num-col">${r.netting}</td>
+          <td class="num-col">${r.diff}</td>
+          <td>${r.diag}</td>
+        </tr>
+      `).join('');
+
+      const footDiag = m.nettingStatus === 'ok'
+        ? `<span class="tag-stamp tag-positive">Auditado OK</span>`
+        : (m.nettingStatus === 'inflated'
+            ? `<span class="tag-stamp tag-warning">Sobreestima ROI</span>`
+            : `<span class="tag-stamp tag-error">Error Matemático</span>`);
+
+      tfoot.innerHTML = `
+        <tr>
+          <td>Sponsorship ROI Final Reportado (%)</td>
+          <td class="num-col">${formatPct(m.canonicalRoi)}</td>
+          <td class="num-col">${formatPct(m.nettingRoi)}</td>
+          <td class="num-col">${formatPP(m.distortionPP)}</td>
+          <td>${footDiag}</td>
+        </tr>
+      `;
+    }
+
+    function renderConsistencyChecks(m) {
+      const grid = document.getElementById('consistency-grid');
+      if (!grid) return;
+
+      const avgCoef = m.emvGross > 0 ? (m.emvWeighted / m.emvGross) : 1;
+
+      const checks = [
+        {
+          title: `Positividad del Denominador`,
+          status: m.nettedCost > 0 ? 'pass' : 'fail',
+          badge: m.nettedCost > 0 ? (m.totalDirect > 0 ? `Riesgo Latente` : `Válido`) : `Falla Crítica`,
+          desc: m.nettedCost <= 0
+            ? `El costo neto (${formatMoney(m.nettedCost, m.mode)}) es ≤ 0; el método de netting-off queda matemáticamente invalidado.`
+            : `El costo total (${formatMoney(m.cost, m.mode)}) es estrictamente positivo; el denominador canónico es estable.`
+        },
+        {
+          title: `Regla de No-Compensación`,
+          status: m.totalDirect === 0 ? 'pass' : (m.nettedCost > 0 ? 'warn' : 'fail'),
+          badge: m.totalDirect === 0 ? `Cumple` : `Violación Netting-Off`,
+          desc: m.totalDirect === 0
+            ? `Sin retornos directos activos, el ROI canónico y el netting-off coinciden.`
+            : `Existen ${formatMoney(m.totalDirect, m.mode)} en retornos directos. Deben sumarse como ingreso en el numerador, no descontarse del gasto.`
+        },
+        {
+          title: `Conservadurismo de Atención EMV`,
+          status: avgCoef <= 1.0 ? 'pass' : 'warn',
+          badge: `${avgCoef.toFixed(2)}× promedio`,
+          desc: avgCoef <= 1.0
+            ? `El factor promedio ponderado (${avgCoef.toFixed(2)}×) no infla las impresiones sobre la tarifa bruta de mercado.`
+            : `El factor promedio ponderado (${avgCoef.toFixed(2)}×) asigna un premio sobre la tarifa CPM estándar; justifique este multiplicador.`
+        },
+        {
+          title: `Eficiencia MEROMI vs. Compra Directa`,
+          status: m.effectiveCpm !== null && m.effectiveCpm <= m.meromiCpmRef ? 'pass' : 'warn',
+          badge: m.effectiveCpm !== null && m.effectiveCpm <= m.meromiCpmRef ? `Eficiente` : `Por encima de ref.`,
+          desc: m.effectiveCpm !== null
+            ? `CPM efectivo del patrocinio (${formatCPM(m.effectiveCpm, m.mode)}) frente a la tarifa de referencia (${formatCPM(m.meromiCpmRef, m.mode)}).`
+            : `Registre impresiones (OTS) para evaluar el costo unitario de exposición.`
+        }
+      ];
+
+      grid.innerHTML = checks.map(ch => {
+        const cls = ch.status === 'pass' ? '' : (ch.status === 'warn' ? 'is-warn' : 'is-fail');
+        const tagCls = ch.status === 'pass' ? 'tag-positive' : (ch.status === 'warn' ? 'tag-warning' : 'tag-error');
+        return `
+          <div class="check-item ${cls}">
+            <div class="check-item-title">
+              <span>${ch.title}</span>
+              <span class="tag-stamp ${tagCls}">${ch.badge}</span>
+            </div>
+            <p class="check-item-desc">${ch.desc}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ========================================================================
+       6. CHARTS (Chart.js using Charter tokens)
+       ======================================================================== */
+    function updateCharts(m) {
+      if (typeof window.Chart === 'undefined') return;
+
+      const cNavy = getToken('--data-1');
+      const cBrass = getToken('--data-2');
+      const cGreen = getToken('--data-3');
+      const cSlate = getToken('--data-4');
+      const cContext = getToken('--data-context');
+      const cError = getToken('--error');
+      const cText = getToken('--on-surface');
+      const cMuted = getToken('--on-surface-variant');
+      const cGrid = getToken('--outline-variant');
+      const cFont = getToken('--font-body');
+
+      Chart.defaults.font.family = cFont;
+      Chart.defaults.color = cMuted;
+
+      // 1. EMV Channel Breakdown Horizontal Bar
+      const emvCanvas = document.getElementById('chart-emv-channels');
+      if (emvCanvas) {
+        const labels = m.channelResults.map(c => c.name.split('(')[0].trim());
+        const weightedData = m.channelResults.map(c => Number(c.weighted.toFixed(4)));
+        const grossData = m.channelResults.map(c => Number(c.gross.toFixed(4)));
+
+        if (emvChart) {
+          emvChart.data.labels = labels;
+          emvChart.data.datasets[0].data = weightedData;
+          emvChart.data.datasets[1].data = grossData;
+          emvChart.update('none');
+        } else {
+          emvChart = new Chart(emvCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: `EMV Ajustado (Ponderado)`,
+                  data: weightedData,
+                  backgroundColor: cNavy,
+                  borderRadius: 2
+                },
+                {
+                  label: `EMV Bruto (1.00×)`,
+                  data: grossData,
+                  backgroundColor: cContext,
+                  borderRadius: 2
+                }
+              ]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12 } },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.dataset.label}: ${formatMoney(ctx.parsed.x, appState.scaleMode)}`
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { color: cGrid },
+                  ticks: {
+                    callback: (v) => formatMoney(v, appState.scaleMode)
+                  }
+                },
+                y: {
+                  grid: { display: false }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // 2. Waterfall Breakdown Chart (Floating Bars)
+      const wfCanvas = document.getElementById('chart-waterfall');
+      if (wfCanvas) {
+        const startCost = [0, -m.cost];
+        const stepDirect = [-m.cost, -m.cost + m.totalDirect];
+        const stepIndirect = [-m.cost + m.totalDirect, m.netProfit];
+        const finalNet = [0, m.netProfit];
+
+        const wfData = [startCost, stepDirect, stepIndirect, finalNet];
+        const wfColors = [
+          cError,
+          cBrass,
+          cSlate,
+          m.netProfit >= 0 ? cGreen : cError
+        ];
+        const wfLabels = [
+          `Costo Patrocinio`,
+          `+ Retornos Directos`,
+          `+ Retornos Indirectos (EMV)`,
+          `= Utilidad Neta`
+        ];
+
+        if (waterfallChart) {
+          waterfallChart.data.labels = wfLabels;
+          waterfallChart.data.datasets[0].data = wfData;
+          waterfallChart.data.datasets[0].backgroundColor = wfColors;
+          waterfallChart.update('none');
+        } else {
+          waterfallChart = new Chart(wfCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: wfLabels,
+              datasets: [
+                {
+                  label: `Flujo de Valor`,
+                  data: wfData,
+                  backgroundColor: wfColors,
+                  borderRadius: 2
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => {
+                      const raw = ctx.raw;
+                      const delta = raw[1] - raw[0];
+                      return `Monto: ${formatSignedMoney(delta, appState.scaleMode)} (Acum: ${formatSignedMoney(raw[1], appState.scaleMode)})`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: { grid: { display: false } },
+                y: {
+                  grid: { color: cGrid },
+                  ticks: {
+                    callback: (v) => formatSignedMoney(v, appState.scaleMode)
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // 3. Sensitivity Curve: Direct Returns 0% -> 150% of Cost
+      const sensCanvas = document.getElementById('chart-sensitivity');
+      if (sensCanvas) {
+        const steps = [];
+        for (let pct = 0; pct <= 150; pct += 5) {
+          steps.push(pct);
+        }
+
+        const canonicalSeries = steps.map(pct => {
+          const d = (pct / 100) * m.cost;
+          return ((d + m.indirectReturns - m.cost) / m.cost) * 100;
+        });
+
+        // Break line at asymptote (pct === 100) by inserting null, and clamp extreme spikes
+        const nettingSeries = steps.map(pct => {
+          if (pct === 100) return null;
+          const d = (pct / 100) * m.cost;
+          const denom = m.cost - d;
+          const val = ((m.indirectReturns - denom) / denom) * 100;
+          return Math.max(-650, Math.min(650, val));
+        });
+
+        // Current point marker
+        const curPct = Math.min(150, Math.max(0, (m.totalDirect / m.cost) * 100));
+        const curIdx = Math.round(curPct / 5);
+        const curPointSeries = steps.map((_, idx) => (idx === curIdx ? m.canonicalRoi : null));
+
+        const labels = steps.map(p => `${p}%`);
+
+        if (sensitivityChart) {
+          sensitivityChart.data.labels = labels;
+          sensitivityChart.data.datasets[0].data = canonicalSeries;
+          sensitivityChart.data.datasets[1].data = nettingSeries;
+          sensitivityChart.data.datasets[2].data = curPointSeries;
+          sensitivityChart.update('none');
+        } else {
+          sensitivityChart = new Chart(sensCanvas.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: `ROI Canónico Correcto (%)`,
+                  data: canonicalSeries,
+                  borderColor: cNavy,
+                  backgroundColor: cNavy,
+                  borderWidth: 2.5,
+                  pointRadius: 0,
+                  tension: 0.1
+                },
+                {
+                  label: `ROI «Netting-Off» Erróneo (%)`,
+                  data: nettingSeries,
+                  borderColor: cError,
+                  backgroundColor: cError,
+                  borderWidth: 2,
+                  borderDash: [5, 4],
+                  pointRadius: 0,
+                  spanGaps: false,
+                  tension: 0.1
+                },
+                {
+                  label: `Posición Actual (Canónico)`,
+                  data: curPointSeries,
+                  borderColor: cBrass,
+                  backgroundColor: cBrass,
+                  pointRadius: 6,
+                  pointHoverRadius: 7,
+                  showLine: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 14 } },
+                tooltip: {
+                  callbacks: {
+                    title: (items) => `Directos = ${items[0].label} del Costo`,
+                    label: (ctx) => {
+                      if (ctx.parsed.y === null) return `${ctx.dataset.label}: Asíntota (÷ 0)`;
+                      return `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  title: { display: true, text: `Retornos Directos (% del Costo de Patrocinio)`, color: cText },
+                  grid: { color: cGrid }
+                },
+                y: {
+                  title: { display: true, text: `ROI Reportado (%)`, color: cText },
+                  grid: { color: cGrid },
+                  suggestedMin: -550,
+                  suggestedMax: 350,
+                  ticks: {
+                    callback: (v) => `${v}%`
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    /* ========================================================================
+       7. DEDICATED INPUT HANDLERS (Hoisted function declarations, no snap-back)
+       ======================================================================== */
+    function loadPreset(presetId) {
+      const preset = PRESETS[presetId];
+      if (!preset) return;
+      appState = clonePreset(preset);
+      syncControlBoundsToState();
+      renderAll();
+      schedulePersist();
+      flashStatus(`Escenario cargado: ${preset.label}`);
+    }
+
+    function changeScaleMode(newMode) {
+      if (!SCALE_CONFIG[newMode]) return;
+      appState.scaleMode = newMode;
+      appState.id = 'custom';
+      syncControlBoundsToState();
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncChannelFromSlider(chId, field, rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      if (!appState.channels[chId]) return;
+      appState.channels[chId][field] = val;
+      appState.id = 'custom';
+      const numEl = document.getElementById(`num-${field}-${chId}`);
+      if (numEl) {
+        numEl.value = val;
+        numEl.classList.remove('is-invalid');
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncChannelFromNumber(chId, field, rawVal) {
+      const numEl = document.getElementById(`num-${field}-${chId}`);
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val) || val < 0) {
+        if (numEl) numEl.classList.add('is-invalid');
+        return;
+      }
+      if (numEl) numEl.classList.remove('is-invalid');
+      const clamped = field === 'coef' ? Math.max(0.1, Math.min(2.0, val)) : Math.max(0, val);
+      if (!appState.channels[chId]) return;
+      appState.channels[chId][field] = clamped;
+      appState.id = 'custom';
+      const sliderEl = document.getElementById(`slider-${field}-${chId}`);
+      if (sliderEl) {
+        if (clamped > Number(sliderEl.max)) sliderEl.max = clamped;
+        sliderEl.value = clamped;
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncCostFromSlider(rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      appState.cost = Math.max(0.01, val);
+      appState.id = 'custom';
+      const numEl = document.getElementById('num-cost');
+      if (numEl) {
+        numEl.value = appState.cost;
+        numEl.classList.remove('is-invalid');
+      }
+      if (appState.meromiSyncCost) syncMeromiCostDisplay();
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncCostFromNumber(rawVal) {
+      const numEl = document.getElementById('num-cost');
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val) || val <= 0) {
+        if (numEl) numEl.classList.add('is-invalid');
+        return;
+      }
+      if (numEl) numEl.classList.remove('is-invalid');
+      appState.cost = val;
+      appState.id = 'custom';
+      const sliderEl = document.getElementById('slider-cost');
+      if (sliderEl) {
+        if (val > Number(sliderEl.max)) sliderEl.max = val;
+        sliderEl.value = val;
+      }
+      if (appState.meromiSyncCost) syncMeromiCostDisplay();
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncDirectFromSlider(key, rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      appState.direct[key] = Math.max(0, val);
+      appState.id = 'custom';
+      const numEl = document.getElementById(`num-${key}`);
+      if (numEl) {
+        numEl.value = appState.direct[key];
+        numEl.classList.remove('is-invalid');
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncDirectFromNumber(key, rawVal) {
+      const numEl = document.getElementById(`num-${key}`);
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val) || val < 0) {
+        if (numEl) numEl.classList.add('is-invalid');
+        return;
+      }
+      if (numEl) numEl.classList.remove('is-invalid');
+      appState.direct[key] = val;
+      appState.id = 'custom';
+      const sliderEl = document.getElementById(`slider-${key}`);
+      if (sliderEl) {
+        if (val > Number(sliderEl.max)) sliderEl.max = val;
+        sliderEl.value = val;
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function toggleManualEmv(checked) {
+      appState.manualEmvEnabled = Boolean(checked);
+      const wrap = document.getElementById('manual-emv-field');
+      if (wrap) wrap.style.display = checked ? 'flex' : 'none';
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncManualEmvFromSlider(rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      appState.manualEmv = Math.max(0, val);
+      const numEl = document.getElementById('num-manual-emv');
+      if (numEl) {
+        numEl.value = appState.manualEmv;
+        numEl.classList.remove('is-invalid');
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncManualEmvFromNumber(rawVal) {
+      const numEl = document.getElementById('num-manual-emv');
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val) || val < 0) {
+        if (numEl) numEl.classList.add('is-invalid');
+        return;
+      }
+      if (numEl) numEl.classList.remove('is-invalid');
+      appState.manualEmv = val;
+      const sliderEl = document.getElementById('slider-manual-emv');
+      if (sliderEl) {
+        if (val > Number(sliderEl.max)) sliderEl.max = val;
+        sliderEl.value = val;
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function toggleMeromiBenchmark(checked) {
+      appState.meromiUseBenchmark = Boolean(checked);
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncMeromiCpmFromSlider(rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      appState.meromiCpmRef = Math.max(0.1, val);
+      const numEl = document.getElementById('num-meromi-cpm-ref');
+      if (numEl) {
+        numEl.value = appState.meromiCpmRef;
+        numEl.classList.remove('is-invalid');
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncMeromiCpmFromNumber(rawVal) {
+      const numEl = document.getElementById('num-meromi-cpm-ref');
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val) || val < 0) {
+        if (numEl) numEl.classList.add('is-invalid');
+        return;
+      }
+      if (numEl) numEl.classList.remove('is-invalid');
+      appState.meromiCpmRef = val;
+      const sliderEl = document.getElementById('slider-meromi-cpm-ref');
+      if (sliderEl) {
+        if (val > Number(sliderEl.max)) sliderEl.max = val;
+        sliderEl.value = val;
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function toggleMeromiSyncCost(checked) {
+      appState.meromiSyncCost = Boolean(checked);
+      if (checked) syncMeromiCostDisplay();
+      const sl = document.getElementById('slider-meromi-cost');
+      const nm = document.getElementById('num-meromi-cost');
+      if (sl) sl.disabled = Boolean(checked);
+      if (nm) nm.disabled = Boolean(checked);
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncMeromiCostDisplay() {
+      appState.meromiCost = appState.cost;
+      const sl = document.getElementById('slider-meromi-cost');
+      const nm = document.getElementById('num-meromi-cost');
+      if (sl) {
+        if (appState.cost > Number(sl.max)) sl.max = appState.cost;
+        sl.value = appState.cost;
+      }
+      if (nm) nm.value = appState.cost;
+    }
+
+    function syncMeromiCostFromSlider(rawVal) {
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val)) return;
+      appState.meromiCost = Math.max(0.01, val);
+      const nm = document.getElementById('num-meromi-cost');
+      if (nm) {
+        nm.value = appState.meromiCost;
+        nm.classList.remove('is-invalid');
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function syncMeromiCostFromNumber(rawVal) {
+      const nm = document.getElementById('num-meromi-cost');
+      const val = parseFloat(rawVal);
+      if (Number.isNaN(val) || val <= 0) {
+        if (nm) nm.classList.add('is-invalid');
+        return;
+      }
+      if (nm) nm.classList.remove('is-invalid');
+      appState.meromiCost = val;
+      const sl = document.getElementById('slider-meromi-cost');
+      if (sl) {
+        if (val > Number(sl.max)) sl.max = val;
+        sl.value = val;
+      }
+      renderAll();
+      schedulePersist();
+    }
+
+    function handleResetClick(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.classList.add('btn-danger-armed');
+        btn.textContent = `Confirmar reinicio`;
+        setTimeout(() => {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.classList.remove('btn-danger-armed');
+            btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i> Restablecer`;
+            if (window.lucide) window.lucide.createIcons();
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.classList.remove('btn-danger-armed');
+      btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i> Restablecer`;
+      loadPreset('local_brew_std');
+      flashStatus(`Valores restablecidos al caso estándar`);
+    }
+
+    function flashStatus(msg) {
+      const el = document.getElementById('status-feedback');
+      if (!el) return;
+      el.textContent = msg;
+      setTimeout(() => {
+        if (el.textContent === msg) el.textContent = '';
+      }, 3500);
+    }
+
+    /* ========================================================================
+       8. CSV EXPORT & STATE PERSISTENCE (notebookAppApi)
+       ======================================================================== */
+    function exportAuditCSV() {
+      const m = computeModel();
+      const lines = [
+        [`Métrica / Concepto`, `Método Canónico`, `Método Netting-Off`, `Unidad / Nota`],
+        [`Escala del modelo`, m.mode, m.mode, m.cfg.currency],
+        [`Costo Total de Patrocinio`, m.cost, m.nettedCost, m.cfg.suffix || m.cfg.currency],
+        [`Retornos Directos Totales`, m.totalDirect, `Compensado en costo`, m.cfg.suffix || m.cfg.currency],
+        [`Retornos Indirectos (EMV Ajustado)`, m.indirectReturns, m.indirectReturns, m.cfg.suffix || m.cfg.currency],
+        [`EMV Bruto (sin ponderar)`, m.emvGross, m.emvGross, m.cfg.suffix || m.cfg.currency],
+        [`Utilidad Neta Incremental`, m.netProfit, m.nettingNumerator, m.cfg.suffix || m.cfg.currency],
+        [`Sponsorship ROI (%)`, m.canonicalRoi.toFixed(2), m.nettingRoi !== null ? m.nettingRoi.toFixed(2) : `Indeterminado`, `%`],
+        [`MEROMI (%)`, m.meromiPct.toFixed(2), `N/A`, `%`],
+        [`Impresiones Totales (OTS)`, m.totalImpressions, m.totalImpressions, `impresiones`],
+        [`CPM Efectivo Logrado`, m.effectiveCpm !== null ? m.effectiveCpm.toFixed(2) : `N/A`, `N/A`, `${m.cfg.currency}/1000`],
+        [],
+        [`Desglose EMV por Canal`, `OTS (${m.cfg.otsUnit})`, `CPM (${m.cfg.currency})`, `Coeficiente Atención`, `EMV Ajustado`]
+      ];
+      m.channelResults.forEach(c => {
+        lines.push([c.name, c.ots, c.cpm, c.coef.toFixed(2), c.weighted.toFixed(2)]);
+      });
+
+      const csvContent = lines.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: 'auditoria_patrocinios_farris.csv'
+        });
+        flashStatus(`CSV exportado`);
+      } else {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'auditoria_patrocinios_farris.csv';
+        link.click();
+        URL.revokeObjectURL(url);
+        flashStatus(`CSV descargado`);
+      }
+    }
+
+    function schedulePersist() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          try {
+            await window.notebookAppApi.setAppState(appState);
+          } catch (err) {
+            // Silently ignore if running outside host
+          }
+        }
+      }, 250);
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object' && saved.channels && saved.direct) {
+            appState = saved;
+          }
+        } catch (err) {
+          // Fallback to default preset
+        }
+      }
+
+      syncControlBoundsToState();
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
